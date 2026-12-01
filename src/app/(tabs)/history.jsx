@@ -7,19 +7,29 @@ import {
   RefreshControl,
   ActivityIndicator,
   Alert,
+  Modal,
+  Pressable,
+  AppState,
 } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { TopAppBar } from '../../components/TopAppBar';
 import ImageWithFallback from '../../components/ImageWithFallback';
 import { useThemeMode } from '../../store/theme-store';
 import { useAuth } from '../../store/auth';
 import { getApiBaseUrl } from '../../lib/api';
+import {
+  buildProofUploadUrl,
+  fetchPaymentStatus,
+  openInChrome,
+  syncMyOrders,
+  watchPayment,
+} from '../../lib/payment';
 import { T } from '../../store/language-store';
 
 // --- CHIP STATUS TRANSAKSI ---
-function StatusChip({ status }) {
+function StatusChip({ status, waitingReview }) {
   const normalized = (status || '').toLowerCase();
 
   let bgClass = 'bg-amber-100 dark:bg-amber-950/40';
@@ -54,6 +64,14 @@ function StatusChip({ status }) {
     label = 'Dibatalkan';
   }
 
+  // Bukti pembayaran sudah dikirim tapi belum diputuskan admin
+  if (waitingReview) {
+    bgClass = 'bg-violet-100 dark:bg-violet-950/40';
+    textClass = 'text-violet-800 dark:text-violet-300';
+    iconName = 'hourglass-top';
+    label = 'Menunggu Review';
+  }
+
   return (
     <View className={`flex-row items-center rounded-full px-2.5 py-1 ${bgClass}`}>
       <MaterialIcons name={iconName} size={14} className={textClass} />
@@ -64,8 +82,25 @@ function StatusChip({ status }) {
   );
 }
 
+// --- BARIS DETAIL PESANAN ---
+function DetailRow({ label, value, mono }) {
+  return (
+    <View className="flex-row items-center justify-between gap-3">
+      <Text className="text-xs text-outline dark:text-[#90CAF9]">{label}</Text>
+      <Text
+        className={`text-xs font-bold text-onSurface dark:text-[#E3F2FD] text-right flex-1 ${
+          mono ? 'font-mono' : ''
+        }`}
+        numberOfLines={1}
+      >
+        {value || '-'}
+      </Text>
+    </View>
+  );
+}
+
 // --- KARTU RIWAYAT PESANAN ---
-function OrderCard({ order, onConfirmDelivered, onCheckPayment, isUpdating }) {
+function OrderCard({ order, onOpen, onConfirmDelivered, onCheckPayment, isUpdating }) {
   const router = useRouter();
   const isDark = useThemeMode();
   const baseUrl = getApiBaseUrl();
@@ -79,7 +114,11 @@ function OrderCard({ order, onConfirmDelivered, onCheckPayment, isUpdating }) {
     : 'https://via.placeholder.com/150';
 
   return (
-    <View className="bg-white dark:bg-[#1E293B] rounded-[20px] p-4 shadow-sm border border-outlineVariant/50 dark:border-[#334155] gap-3">
+    <TouchableOpacity
+      activeOpacity={0.85}
+      onPress={() => onOpen(order)}
+      className="bg-white dark:bg-[#1E293B] rounded-[20px] p-4 shadow-sm border border-outlineVariant/50 dark:border-[#334155] gap-3"
+    >
       {/* Header: No. Transaksi + Status Badge */}
       <View className="flex-row items-center justify-between pb-2 border-b border-outlineVariant/40 dark:border-[#334155]">
         <View className="flex-1 pr-2">
@@ -90,7 +129,7 @@ function OrderCard({ order, onConfirmDelivered, onCheckPayment, isUpdating }) {
             {order.kode_transaksi || order.id}
           </Text>
         </View>
-        <StatusChip status={order.status} />
+        <StatusChip status={order.status} waitingReview={order.waitingReview} />
       </View>
 
       {/* Rincian Produk */}
@@ -117,7 +156,7 @@ function OrderCard({ order, onConfirmDelivered, onCheckPayment, isUpdating }) {
         </View>
         <View className="items-end">
           <Text className="text-xs text-outline dark:text-[#90CAF9]"><T>Total Tagihan</T></Text>
-          <Text className="text-sm font-black text-primary mt-0.5">
+          <Text className="text-xs font-black text-primary mt-0.5">
             {order.priceFormatted}
           </Text>
         </View>
@@ -164,7 +203,7 @@ function OrderCard({ order, onConfirmDelivered, onCheckPayment, isUpdating }) {
             </TouchableOpacity>
           )}
 
-          {/* Tombol Cek Bayar / Sinkronisasi (Jika status masih Pending) */}
+          {/* Tombol Bayar / Buka Snap Midtrans (Jika status masih Pending) */}
           {isPending && (
             <TouchableOpacity
               onPress={() => onCheckPayment(order.kode_transaksi || order.id)}
@@ -176,9 +215,9 @@ function OrderCard({ order, onConfirmDelivered, onCheckPayment, isUpdating }) {
                 <ActivityIndicator size="small" color="#FFFFFF" />
               ) : (
                 <>
-                  <MaterialIcons name="sync" size={14} color="#FFFFFF" />
+                  <MaterialIcons name="payment" size={14} color="#FFFFFF" />
                   <Text className="text-white text-xs font-bold">
-                    <T>Cek Status Bayar</T>
+                    <T>Bayar Sekarang</T>
                   </Text>
                 </>
               )}
@@ -200,7 +239,7 @@ function OrderCard({ order, onConfirmDelivered, onCheckPayment, isUpdating }) {
           )}
         </View>
       </View>
-    </View>
+    </TouchableOpacity>
   );
 }
 
@@ -217,56 +256,90 @@ export default function History() {
   const [activeTab, setActiveTab] = useState('Semua');
   const tabs = ['Semua', 'Pending', 'Dikirim', 'Selesai'];
 
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [showDetail, setShowDetail] = useState(false);
+
   // Ambil riwayat transaksi dari database
-  const fetchOrders = useCallback(async () => {
-    try {
-      const baseUrl = getApiBaseUrl();
-
-      // Ambil daftar order_id lokal dari AsyncStorage
-      let localOrderIds = [];
+  const fetchOrders = useCallback(
+    async ({ silent = false } = {}) => {
       try {
-        const rawLocal = await AsyncStorage.getItem('verse_local_orders');
-        if (rawLocal) localOrderIds = JSON.parse(rawLocal);
-      } catch (e) {
-        console.warn('Read local orders error:', e);
-      }
+        const baseUrl = getApiBaseUrl();
 
-      const params = new URLSearchParams();
-      if (user?.id_user || user?.id) {
-        params.append('id_user', String(user.id_user || user.id));
-      }
-      if (user?.username) {
-        params.append('username', String(user.username));
-      }
-      if (user?.email) {
-        params.append('email', String(user.email));
-      }
-      if (Array.isArray(localOrderIds) && localOrderIds.length > 0) {
-        params.append('order_ids', localOrderIds.join(','));
-      }
+        // Daftar order_id lokal (pesanan yang dibuat dari HP ini)
+        let localOrderIds = [];
+        try {
+          const rawLocal = await AsyncStorage.getItem('verse_local_orders');
+          if (rawLocal) localOrderIds = JSON.parse(rawLocal);
+        } catch (e) {
+          console.warn('Read local orders error:', e);
+        }
 
-      const url = `${baseUrl}/api/transaksi?${params.toString()}`;
-      console.log('[History] Fetching transaction history from:', url);
+        const userId = user?.id_user || user?.id || null;
 
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
+        const params = new URLSearchParams();
+        if (userId) params.append('id_user', String(userId));
+        if (user?.username) params.append('username', String(user.username));
+        if (user?.email) params.append('email', String(user.email));
+        // Tamu: batasi hanya pesanan yang tersimpan di perangkat ini
+        if (!userId && Array.isArray(localOrderIds) && localOrderIds.length > 0) {
+          params.append('order_ids', localOrderIds.join(','));
+        }
 
-      const data = await response.json();
-      if (Array.isArray(data)) {
+        const url = `${baseUrl}/api/transaksi?${params.toString()}`;
+        const readOrders = async () => {
+          const response = await fetch(`${url}&_t=${Date.now()}`, {
+            headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const data = await response.json();
+          return Array.isArray(data) ? data : [];
+        };
+
+        if (!silent) console.log('[History] Fetching transaction history from:', url);
+
+        const data = await readOrders();
         setOrders(data);
-      }
-    } catch (error) {
-      console.warn('[History] Error fetching orders:', error.message);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [user]);
 
+        // Rekonsiliasi dengan Midtrans di latar belakang. Inilah yang memulihkan
+        // pesanan yang sebenarnya sudah dibayar tapi masih Pending/Cancelled.
+        const needsSync = data.some(
+          (order) => order.status === 'Pending' || order.status === 'Cancelled'
+        );
+
+        if (needsSync) {
+          try {
+            await syncMyOrders({
+              idUser: userId,
+              orderIds: userId ? [] : localOrderIds,
+            });
+            setOrders(await readOrders());
+          } catch (syncError) {
+            console.warn('[History] Sinkronisasi Midtrans gagal:', syncError.message);
+          }
+        }
+      } catch (error) {
+        console.warn('[History] Error fetching orders:', error.message);
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [user]
+  );
+
+  // Muat ulang setiap tab Riwayat dibuka
+  useFocusEffect(
+    useCallback(() => {
+      fetchOrders();
+    }, [fetchOrders])
+  );
+
+  // Muat ulang saat aplikasi kembali aktif (mis. setelah unggah bukti di Chrome)
   useEffect(() => {
-    fetchOrders();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') fetchOrders({ silent: true });
+    });
+    return () => subscription.remove();
   }, [fetchOrders]);
 
   const onRefresh = () => {
@@ -314,29 +387,119 @@ export default function History() {
     );
   };
 
-  // Cek Status Pembayaran ke Midtrans
+  // Buka halaman bayar ulang di Chrome, lalu pantau statusnya
   const handleCheckPayment = async (orderId) => {
     setUpdatingId(orderId);
     try {
-      const res = await fetch(`${getApiBaseUrl()}/api/payment?order_id=${orderId}`);
-      const result = await res.json();
-      console.log('[History] Check payment status:', result);
+      const baseUrl = getApiBaseUrl();
 
-      if (result.status === 'Success') {
-        Alert.alert('Pembayaran Berhasil', 'Pembayaran transaksi ini telah terverifikasi sukses!');
+      // 1. Server selalu bertanya ke Midtrans lebih dulu
+      const status = await fetchPaymentStatus(orderId);
+      console.log('[History] Check payment status:', status);
+
+      if (['Process', 'Success', 'Shipped', 'Delivered'].includes(status.status)) {
+        Alert.alert('Status Pembayaran', `Pembayaran berhasil. Pesanan berstatus ${status.status}.`);
         fetchOrders();
-      } else if (result.status === 'Cancelled') {
-        Alert.alert('Transaksi Dibatalkan', 'Waktu pembayaran transaksi telah habis atau dibatalkan.');
+        return;
+      }
+
+      if (status.waiting_review) {
+        Alert.alert(
+          'Menunggu Review Admin',
+          'Bukti pembayaran sudah diterima. Admin akan memverifikasi pesanan Anda.'
+        );
+        return;
+      }
+
+      // 2. Minta halaman pembayaran (dipakai ulang bila masih berlaku)
+      const snapRes = await fetch(
+        `${baseUrl}/api/payment/redirect?order_id=${encodeURIComponent(orderId)}&_t=${Date.now()}`
+      );
+      const snapData = await snapRes.json();
+
+      if (snapData.already_paid || snapData.paid) {
+        Alert.alert('Status Pembayaran', 'Pembayaran berhasil. Pesanan sedang diproses.');
         fetchOrders();
+        return;
+      }
+
+      if (!snapData.redirectUrl) {
+        Alert.alert(
+          'Pembayaran Tidak Bisa Dilanjutkan',
+          snapData.error ||
+            'Batas 60 menit sudah lewat. Silakan kirim bukti pembayaran untuk direview admin.'
+        );
+        return;
+      }
+
+      // 3. Buka di Chrome (bukan webview), lalu tunggu status final
+      const trackId = snapData.order_id || orderId;
+      await openInChrome(snapData.redirectUrl);
+
+      const finalStatus = await watchPayment(trackId, { maxPolls: 20, intervalMs: 4000 });
+      const statusName = finalStatus?.status || 'Pending';
+
+      if (['Process', 'Success', 'Shipped', 'Delivered'].includes(statusName)) {
+        Alert.alert('Pembayaran Berhasil', `Status pesanan: ${statusName}.`);
+      } else if (statusName === 'Cancelled') {
+        Alert.alert(
+          'Pembayaran Tidak Terdeteksi',
+          'Anda masih bisa mengirim bukti pembayaran dari kartu pesanan ini untuk direview admin.'
+        );
       } else {
         Alert.alert(
           'Menunggu Pembayaran',
-          `Pesanan ${orderId} masih menunggu pembayaran.\nSilakan selesaikan pembayaran sesuai metode yang dipilih.`
+          'Pembayaran belum terdeteksi. Sisa waktu 60 menit sejak pesanan dibuat.'
         );
       }
+      fetchOrders();
     } catch (err) {
       console.warn('Check Payment Error:', err);
-      Alert.alert('Error', 'Gagal memeriksa status pembayaran.');
+      Alert.alert('Gagal Memeriksa Status', err.message || 'Tidak bisa menghubungi server.');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  // Buka detail pesanan (seluruh kartu bisa ditekan)
+  const openOrderDetail = (order) => {
+    setSelectedOrder(order);
+    setShowDetail(true);
+  };
+
+  // Kirim bukti pembayaran lewat form di Chrome
+  const handleUploadProof = async (order) => {
+    if (!order) return;
+    const orderId = order.kode_transaksi || order.id;
+    try {
+      await openInChrome(buildProofUploadUrl(orderId, user?.id_user || user?.id));
+      setShowDetail(false);
+      Alert.alert(
+        'Unggah Bukti Pembayaran',
+        'Kirim gambar bukti transfer di halaman Chrome. Setelah selesai, kembali ke aplikasi untuk memperbarui status.'
+      );
+    } catch (error) {
+      Alert.alert('Gagal Membuka Browser', error.message || 'Chrome tidak bisa dibuka.');
+    }
+  };
+
+  // Cek ulang status tanpa membuka halaman pembayaran
+  const handleRefreshStatus = async (order) => {
+    if (!order) return;
+    const orderId = order.kode_transaksi || order.id;
+    setUpdatingId(orderId);
+    try {
+      const status = await fetchPaymentStatus(orderId);
+      setShowDetail(false);
+      Alert.alert(
+        'Status Pembayaran',
+        `Status saat ini: ${status.status}${
+          status.waiting_review ? '\nBukti pembayaran menunggu review admin.' : ''
+        }`
+      );
+      fetchOrders();
+    } catch (error) {
+      Alert.alert('Gagal Cek Status', error.message || 'Tidak bisa menghubungi server.');
     } finally {
       setUpdatingId(null);
     }
@@ -424,6 +587,7 @@ export default function History() {
               <OrderCard
                 key={order.kode_transaksi || order.id_transaksi || order.id}
                 order={order}
+                onOpen={openOrderDetail}
                 onConfirmDelivered={handleConfirmDelivered}
                 onCheckPayment={handleCheckPayment}
                 isUpdating={updatingId === (order.kode_transaksi || order.id)}
@@ -432,6 +596,102 @@ export default function History() {
           )}
         </ScrollView>
       )}
+
+      {/* MODAL DETAIL + AKSI PESANAN */}
+      <Modal
+        visible={showDetail}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowDetail(false)}
+      >
+        <Pressable className="flex-1 justify-end bg-black/50" onPress={() => setShowDetail(false)}>
+          <Pressable className="bg-surface dark:bg-[#0F172A] rounded-t-[24px] p-6 gap-3">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-lg font-bold text-onSurface dark:text-[#E3F2FD]">Detail Pesanan</Text>
+              <TouchableOpacity onPress={() => setShowDetail(false)}>
+                <MaterialIcons name="close" size={22} color="#90CAF9" />
+              </TouchableOpacity>
+            </View>
+
+            {selectedOrder ? (
+              <>
+                <View className="bg-surfaceContainerLow dark:bg-[#1E293B] rounded-[16px] p-4 gap-2">
+                  <DetailRow
+                    label="Kode Pesanan"
+                    value={selectedOrder.kode_transaksi || selectedOrder.id}
+                    mono
+                  />
+                  <DetailRow label="Status" value={selectedOrder.status} />
+                  <DetailRow label="Total" value={selectedOrder.priceFormatted} />
+                  <DetailRow label="Tanggal" value={selectedOrder.date} />
+                  <DetailRow label="Produk" value={selectedOrder.name} />
+                </View>
+
+                {selectedOrder.waitingReview ? (
+                  <View className="flex-row items-start gap-2 bg-violet-50 dark:bg-violet-950/40 rounded-[14px] p-3">
+                    <MaterialIcons name="hourglass-top" size={16} color="#7C3AED" />
+                    <Text className="text-[11px] text-violet-700 dark:text-violet-300 flex-1 leading-4">
+                      Bukti pembayaran sudah terkirim dan sedang menunggu review admin. Status
+                      berubah menjadi Diproses setelah disetujui.
+                    </Text>
+                  </View>
+                ) : null}
+
+                {['Pending', 'Cancelled'].includes(selectedOrder.status) && !selectedOrder.waitingReview ? (
+                  <View className="flex-row items-start gap-2 bg-amber-50 dark:bg-amber-950/40 rounded-[14px] p-3">
+                    <MaterialIcons name="info-outline" size={16} color="#D97706" />
+                    <Text className="text-[11px] text-amber-700 dark:text-amber-300 flex-1 leading-4">
+                      Sudah transfer tapi status belum berubah? Kirim gambar bukti pembayaran agar
+                      admin dapat memverifikasi dan mengubah status menjadi Diproses.
+                    </Text>
+                  </View>
+                ) : null}
+
+                {!['Process', 'Shipped', 'Delivered', 'Success'].includes(selectedOrder.status) ? (
+                  <TouchableOpacity
+                    onPress={() => handleUploadProof(selectedOrder)}
+                    activeOpacity={0.85}
+                    className="bg-primary w-full py-3.5 rounded-[16px] items-center justify-center flex-row gap-2"
+                  >
+                    <MaterialIcons name="receipt-long" size={16} color="#FFFFFF" />
+                    <Text className="text-white font-bold text-sm">Kirim Bukti Pembayaran</Text>
+                  </TouchableOpacity>
+                ) : null}
+
+                <View className="flex-row gap-2">
+                  <TouchableOpacity
+                    onPress={() => handleRefreshStatus(selectedOrder)}
+                    disabled={updatingId === (selectedOrder.kode_transaksi || selectedOrder.id)}
+                    activeOpacity={0.85}
+                    className="flex-1 py-3 rounded-[16px] items-center border border-outlineVariant dark:border-[#334155] flex-row justify-center gap-1.5"
+                  >
+                    {updatingId === (selectedOrder.kode_transaksi || selectedOrder.id) ? (
+                      <ActivityIndicator size="small" color="#2196F3" />
+                    ) : (
+                      <MaterialIcons name="sync" size={16} color="#2196F3" />
+                    )}
+                    <Text className="text-onSurface dark:text-[#E3F2FD] font-bold text-xs">Cek Status</Text>
+                  </TouchableOpacity>
+
+                  {['Process', 'Shipped'].includes(selectedOrder.status) ? (
+                    <TouchableOpacity
+                      onPress={() => {
+                        setShowDetail(false);
+                        handleConfirmDelivered(selectedOrder.kode_transaksi || selectedOrder.id);
+                      }}
+                      activeOpacity={0.85}
+                      className="flex-1 py-3 rounded-[16px] items-center bg-emerald-600 flex-row justify-center gap-1.5"
+                    >
+                      <MaterialIcons name="check" size={16} color="#FFFFFF" />
+                      <Text className="text-white font-bold text-xs">Pesanan Diterima</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              </>
+            ) : null}
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }

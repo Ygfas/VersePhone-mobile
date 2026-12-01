@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Image, Modal, TextInput, Pressable, Alert, ActivityIndicator } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import * as Linking from 'expo-linking';
 import { useCart, removeFromCart } from '../store/cart';
 import { useThemeMode } from '../store/theme-store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +10,7 @@ import { useAddresses } from '../store/address';
 import { useAuth } from '../store/auth';
 import { TopAppBar } from '../components/TopAppBar';
 import { getApiBaseUrl } from '../lib/api';
-import * as WebBrowser from 'expo-web-browser';
+import { buildProofUploadUrl, fetchPaymentStatus, openInChrome, watchPayment } from '../lib/payment';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export default function CheckoutScreen() {
@@ -82,6 +83,22 @@ export default function CheckoutScreen() {
 
   // Success modal state
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [pendingOrderId, setPendingOrderId] = useState(null);
+  const [lastOrderId, setLastOrderId] = useState(null);
+  const [pendingStatus, setPendingStatus] = useState('Pending');
+  const [showPendingModal, setShowPendingModal] = useState(false);
+  const [liveStatus, setLiveStatus] = useState(null);
+
+  // Setelah lunas, kembali ke beranda otomatis (tanpa perlu klik apa pun).
+  useEffect(() => {
+    if (!showSuccessModal) return undefined;
+    const timer = setTimeout(() => {
+      setShowSuccessModal(false);
+      router.replace('/(tabs)');
+    }, 2200);
+    return () => clearTimeout(timer);
+  }, [showSuccessModal, router]);
 
   const handleApplyVoucher = () => {
     if (voucherCode.toUpperCase() === 'VERSEHEMAT') {
@@ -101,7 +118,7 @@ export default function CheckoutScreen() {
   const adminFee = 1000;
   const totalPayment = Math.max(0, productsSubtotal + shippingCost + adminFee - discount);
 
-  const handlePayOrder = async () => {
+  const handlePayOrder = () => {
     if (checkoutItems.length === 0) {
       Alert.alert('Checkout Kosong', 'Tidak ada produk yang dipilih untuk di-checkout.');
       return;
@@ -114,21 +131,89 @@ export default function CheckoutScreen() {
       return;
     }
 
+    setShowConfirmModal(true);
+  };
+
+  // Buka form unggah bukti pembayaran di Chrome
+  const handleOpenProofUpload = async () => {
+    const orderId = lastOrderId || pendingOrderId;
+    if (!orderId) return;
+    try {
+      await openInChrome(buildProofUploadUrl(orderId, user?.id_user || user?.id));
+      setShowPendingModal(false);
+      Alert.alert(
+        'Unggah Bukti Pembayaran',
+        'Kirim gambar bukti transfer di halaman Chrome yang terbuka. Setelah itu kembali ke aplikasi dan buka Riwayat Pesanan.',
+        [{ text: 'OK' }]
+      );
+    } catch (error) {
+      Alert.alert('Gagal Membuka Browser', error.message || 'Chrome tidak bisa dibuka.');
+    }
+  };
+
+  // Cek ulang status pembayaran tanpa menunggu pemantauan selesai
+  const handleCheckAgain = async () => {
+    const orderId = lastOrderId || pendingOrderId;
+    if (!orderId) return;
+    setIsProcessing(true);
+    try {
+      const result = await fetchPaymentStatus(orderId);
+      setLiveStatus(result);
+
+      if (['Process', 'Success', 'Shipped', 'Delivered'].includes(result.status)) {
+        setShowPendingModal(false);
+        setShowSuccessModal(true);
+      } else if (result.status === 'Cancelled') {
+        setPendingStatus('Cancelled');
+        Alert.alert(
+          'Pesanan Dibatalkan',
+          'Pembayaran tidak terdeteksi sampai batas 60 menit. Anda masih bisa mengirim bukti pembayaran untuk direview admin.'
+        );
+      } else if (result.waiting_review) {
+        Alert.alert(
+          'Menunggu Review Admin',
+          'Bukti pembayaran sudah diterima dan sedang diperiksa admin.'
+        );
+      } else {
+        Alert.alert(
+          'Masih Menunggu Pembayaran',
+          'Pembayaran belum terdeteksi di Midtrans. Selesaikan pembayaran atau kirim bukti transfer.'
+        );
+      }
+    } catch (error) {
+      Alert.alert('Gagal Cek Status', error.message || 'Tidak bisa menghubungi server.');
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const executeCheckout = async () => {
     setIsProcessing(true);
 
     try {
+      const resolvedUserId = user?.id_user || user?.id || null;
+      if (!resolvedUserId) {
+        Alert.alert(
+          'Login Diperlukan',
+          'Silakan login terlebih dahulu agar transaksi terhubung ke akun Anda.',
+          [{ text: 'OK' }]
+        );
+        setIsProcessing(false);
+        return;
+      }
+
       const payload = {
         id_produk: checkoutItems[0].id,
         first_name: selectedAddress.name,
         user_name: user?.username || selectedAddress.name || 'User',
         alamat: selectedAddress.detail,
-        no_tlp_or_email: selectedAddress.phone,
+        no_tlp_or_email: selectedAddress.phone || user?.email || '',
         payment_type: selectedPayment.id,
         price: totalPayment,
         shipping_cost: shippingCost,
         admin_fee: adminFee,
         discount: discount,
-        id_user: user?.id || user?.id_user || null,
+        id_user: resolvedUserId,
         id_alamat: selectedAddress.id && !isNaN(Number(selectedAddress.id)) ? Number(selectedAddress.id) : null,
         items: checkoutItems.map(i => ({
           id: i.id,
@@ -146,11 +231,19 @@ export default function CheckoutScreen() {
         body: JSON.stringify(payload),
       });
 
-      const data = await response.json();
+      let data;
+      try {
+        const textResponse = await response.text();
+        data = textResponse ? JSON.parse(textResponse) : {};
+      } catch (parseErr) {
+        console.error('[Checkout] Failed to parse JSON response:', parseErr);
+        throw new Error('Server mengembalikan respons yang bukan JSON.');
+      }
+
       console.log('[Checkout] API Response:', data);
 
       if (!response.ok || !data.success) {
-        throw new Error(data.error || 'Pembayaran gagal diproses oleh server.');
+        throw new Error(data.error || `Server error (${response.status})`);
       }
 
       // Simpan riwayat ID pesanan ke AsyncStorage lokal
@@ -175,43 +268,41 @@ export default function CheckoutScreen() {
         });
       }
 
-      // Jika metode COD atau tidak ada redirectUrl Midtrans
+      // COD / metode tanpa halaman Midtrans: langsung anggap selesai
       if (!data.redirectUrl) {
         setShowSuccessModal(true);
         return;
       }
 
-      // Buka halaman pembayaran Midtrans Snap di in-app browser
-      console.log('[Checkout] Opening Midtrans Snap URL:', data.redirectUrl);
-      const browserResult = await WebBrowser.openBrowserAsync(data.redirectUrl);
-      console.log('[Checkout] Browser closed with result:', browserResult);
+      setPendingOrderId(data.order_id);
+      setLastOrderId(data.order_id);
 
-      // Sinkronkan status pembayaran terbaru dari server/Midtrans
+      // 1. Buka Midtrans Snap di Chrome (browser penuh, di luar aplikasi).
+      //    Ini menghindari webview Expo yang sering macet saat kembali.
+      console.log('[Checkout] Membuka halaman pembayaran di Chrome:', data.redirectUrl);
       try {
-        const checkRes = await fetch(`${getApiBaseUrl()}/api/payment?order_id=${data.order_id}`);
-        const checkData = await checkRes.json();
-        console.log('[Checkout] Payment verification status:', checkData);
+        await openInChrome(data.redirectUrl);
+      } catch (browserErr) {
+        console.warn('[Checkout] Gagal membuka halaman pembayaran:', browserErr);
+      }
 
-        if (checkData.status === 'Success') {
-          setShowSuccessModal(true);
-        } else if (checkData.status === 'Cancelled') {
-          Alert.alert('Pembayaran Dibatalkan', 'Transaksi ini telah dibatalkan atau waktu pembayaran kadaluarsa.');
-        } else {
-          // Status Pending (misal transfer bank / QRIS menunggu pembayaran)
-          Alert.alert(
-            'Pesanan Berhasil Dibuat',
-            `Kode Transaksi: ${data.order_id}\n\nStatus pesanan Anda saat ini "Menunggu Pembayaran". Silakan selesaikan pembayaran sesuai instruksi.`,
-            [
-              {
-                text: 'Selesai',
-                onPress: () => setShowSuccessModal(true),
-              },
-            ]
-          );
-        }
-      } catch (err) {
-        console.warn('[Checkout] Failed to sync status after browser close:', err);
+      // 2. Pantau status. Sinkronisasi otomatis berjalan begitu pengguna
+      //    kembali dari Chrome, tanpa perlu menekan tombol apa pun.
+      const finalStatus = await watchPayment(data.order_id, {
+        maxPolls: 40,
+        intervalMs: 4000,
+        onUpdate: (status) => setLiveStatus(status),
+      });
+
+      const status = finalStatus?.status || 'Pending';
+      console.log('[Checkout] Status akhir pembayaran:', status, finalStatus);
+
+      if (['Process', 'Success', 'Shipped', 'Delivered'].includes(status)) {
         setShowSuccessModal(true);
+      } else {
+        // Pending (belum dibayar) atau Cancelled (lewat 60 menit / gagal).
+        setPendingStatus(status === 'Cancelled' ? 'Cancelled' : 'Pending');
+        setShowPendingModal(true);
       }
     } catch (e) {
       console.error('[Checkout] Pay Order Error:', e);
@@ -393,8 +484,8 @@ export default function CheckoutScreen() {
           )}
           <View className="h-[1px] bg-outlineVariant dark:bg-[#334155] my-2" />
           <View className="flex-row justify-between items-center">
-            <Text className="font-bold text-sm text-onSurface dark:text-[#E3F2FD]">Total Pembayaran</Text>
-            <Text className="text-lg font-black text-primary">Rp {totalPayment.toLocaleString('id-ID')}</Text>
+            <Text className="font-bold text-sm text-onSurface dark:text-[#E3F2FD]">Total</Text>
+            <Text className="text-sm font-black text-primary">Rp {totalPayment.toLocaleString('id-ID')}</Text>
           </View>
         </View>
       </ScrollView>
@@ -428,7 +519,15 @@ export default function CheckoutScreen() {
       </View>
 
       {/* MODAL SUCCESS ORDER */}
-      <Modal visible={showSuccessModal} transparent animationType="fade">
+      <Modal
+        visible={showSuccessModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          setShowSuccessModal(false);
+          router.replace('/(tabs)');
+        }}
+      >
         <View className="flex-1 bg-black/60 items-center justify-center p-6">
           <View className="bg-surface dark:bg-[#1E293B] rounded-[24px] p-6 w-full max-w-sm items-center shadow-2xl">
             <View className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950/60 items-center justify-center mb-4">
@@ -458,6 +557,119 @@ export default function CheckoutScreen() {
             >
               <Text className="text-white font-bold text-sm">Kembali ke Beranda</Text>
             </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* MODAL MENUNGGU / BELUM TERVERIFIKASI */}
+      <Modal
+        visible={showPendingModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowPendingModal(false)}
+      >
+        <View className="flex-1 bg-black/60 items-center justify-center p-6">
+          <View className="bg-surface dark:bg-[#1E293B] rounded-[24px] p-6 w-full max-w-sm shadow-2xl">
+            <View className="w-14 h-14 rounded-full bg-amber-100 dark:bg-amber-950/50 items-center justify-center mb-3">
+              <MaterialIcons
+                name={pendingStatus === 'Cancelled' ? 'error-outline' : 'hourglass-top'}
+                size={30}
+                color={pendingStatus === 'Cancelled' ? '#F43F5E' : '#F59E0B'}
+              />
+            </View>
+            <Text className="text-lg font-black text-onSurface dark:text-[#E3F2FD]">
+              {pendingStatus === 'Cancelled' ? 'Pembayaran Belum Terverifikasi' : 'Menunggu Pembayaran'}
+            </Text>
+            <Text className="text-xs text-outline dark:text-[#90CAF9] mt-1 leading-5">
+              {pendingStatus === 'Cancelled'
+                ? 'Status pesanan ini belum lunas. Jika Anda sudah transfer, kirim bukti pembayaran agar admin memverifikasi dan mengubah status menjadi Diproses.'
+                : 'Pembayaran belum terdeteksi. Selesaikan pembayaran, atau kirim bukti transfer bila sudah membayar.'}
+            </Text>
+
+            {lastOrderId ? (
+              <View className="w-full bg-surfaceContainerLow dark:bg-[#0F172A] p-3 rounded-[16px] my-3 gap-1.5">
+                <View className="flex-row justify-between">
+                  <Text className="text-xs text-outline dark:text-[#90CAF9]">Kode Pesanan</Text>
+                  <Text className="text-xs font-bold text-onSurface dark:text-[#E3F2FD]">{lastOrderId}</Text>
+                </View>
+                <View className="flex-row justify-between">
+                  <Text className="text-xs text-outline dark:text-[#90CAF9]">Status</Text>
+                  <Text className="text-xs font-bold text-primary">{liveStatus?.status || pendingStatus}</Text>
+                </View>
+              </View>
+            ) : null}
+
+            <TouchableOpacity
+              onPress={handleOpenProofUpload}
+              activeOpacity={0.85}
+              className="bg-primary w-full py-3 rounded-[16px] items-center justify-center flex-row gap-2 mt-1"
+            >
+              <MaterialIcons name="receipt-long" size={16} color="#FFFFFF" />
+              <Text className="text-white font-bold text-sm">Kirim Bukti Pembayaran</Text>
+            </TouchableOpacity>
+
+            <View className="flex-row gap-2 w-full mt-2">
+              <TouchableOpacity
+                onPress={handleCheckAgain}
+                activeOpacity={0.85}
+                className="flex-1 py-2.5 rounded-[16px] items-center border border-outlineVariant"
+              >
+                <Text className="text-onSurface dark:text-[#E3F2FD] font-bold text-xs">Cek Status</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => {
+                  setShowPendingModal(false);
+                  router.replace('/(tabs)/history');
+                }}
+                activeOpacity={0.85}
+                className="flex-1 py-2.5 rounded-[16px] items-center border border-outlineVariant"
+              >
+                <Text className="text-onSurface dark:text-[#E3F2FD] font-bold text-xs">Riwayat</Text>
+              </TouchableOpacity>
+            </View>
+
+            <TouchableOpacity
+              onPress={() => {
+                setShowPendingModal(false);
+                router.replace('/(tabs)');
+              }}
+              className="mt-3"
+            >
+              <Text className="text-xs text-outline dark:text-[#90CAF9]">Kembali ke Beranda</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* MODAL CONFIRMATION */}
+      <Modal visible={showConfirmModal} transparent animationType="fade">
+        <View className="flex-1 bg-black/60 items-center justify-center p-6">
+          <View className="bg-surface dark:bg-[#1E293B] rounded-[24px] p-6 w-full max-w-sm shadow-2xl">
+            <Text className="text-xl font-black text-onSurface dark:text-[#E3F2FD] mb-2">Konfirmasi Pembelian</Text>
+            <Text className="text-md text-onSurfaceVariant dark:text-[#90CAF9] mb-6">
+              Apakah Anda yakin ingin melanjutkan pembelian produk ini dengan total{' '}
+              <Text className=" text-lg font-bold ">
+                Rp.{totalPayment?.toLocaleString('id-ID') ?? 0}
+              ?
+              </Text>
+            </Text>
+            <View className="flex-row gap-3">
+              <TouchableOpacity
+                onPress={() => setShowConfirmModal(false)}
+                className="flex-1 py-3.5 rounded-[16px] items-center border border-outlineVariant"
+              >
+                <Text className="text-onSurface dark:text-[#E3F2FD] font-bold text-sm">Batal</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => {
+                  setShowConfirmModal(false);
+                  executeCheckout();
+                }}
+                className="flex-1 bg-primary py-3.5 rounded-[16px] items-center"
+              >
+                <Text className="text-white font-bold text-sm">Ya, Beli</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>
