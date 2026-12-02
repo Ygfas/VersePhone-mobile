@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Switch } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Switch, Alert, Share } from 'react-native';
 import { useRouter } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { TopAppBar } from '../../components/TopAppBar';
@@ -193,14 +193,38 @@ export default function More() {
         </SettingsSection>
 
         {/* LAINNYA */}
-                <SettingsSection title="Lainnya">
-                  <SettingsRow icon="location-on" title="Alamat Pengiriman" onPress={() => router.push('/alamat-pengiriman')} />
-                  <SettingsRow icon="help-outline" title="Pusat Bantuan" onPress={() => {}} />
-                  <SettingsRow icon="support-agent" title="Hubungi Kami" onPress={() => {}} />
-                  <SettingsRow icon="info-outline" title="Tentang Aplikasi" onPress={() => {}} />
-                  <SettingsRow icon="star-border" title="Beri Rating" onPress={() => {}} />
-                  <SettingsRow icon="share" title="Bagikan Aplikasi" onPress={() => {}} isLast />
-                </SettingsSection>
+        <SettingsSection title="Lainnya">
+          <SettingsRow icon="location-on" title="Alamat Pengiriman" onPress={() => router.push('/alamat-pengiriman')} />
+          <SettingsRow icon="help-outline" title="Pusat Bantuan" onPress={() => router.push('/pusat-bantuan')} />
+          <SettingsRow icon="support-agent" title="Hubungi Kami" onPress={() => router.push('/hubungi-kami')} />
+          <SettingsRow icon="info-outline" title="Tentang Aplikasi" onPress={() => router.push('/tentang-aplikasi')} />
+          <SettingsRow
+            icon="star-border"
+            title="Beri Rating"
+            onPress={() => {
+              Alert.alert(
+                'Beri Rating',
+                'Terima kasih atas antusiasme Anda! Fitur rating akan segera hadir di toko aplikasi (Play Store / App Store).',
+                [{ text: 'OK' }]
+              );
+            }}
+          />
+          <SettingsRow
+            icon="share"
+            title="Bagikan Aplikasi"
+            onPress={async () => {
+              try {
+                await Share.share({
+                  message: 'Temukan smartphone impianmu dengan harga terbaik di VersePhone! Unduh sekarang: https://versephone.com/download',
+                  title: 'Bagikan VersePhone',
+                });
+              } catch (e) {
+                // ponytail: abaikan share dismiss / error minor
+              }
+            }}
+            isLast
+          />
+        </SettingsSection>
 
         <Text className="text-center text-xs text-onSurfaceVariant dark:text-[#90CAF9] mt-2">
           Versi 1.0.0

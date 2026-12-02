@@ -276,14 +276,18 @@ export default function History() {
 
         const userId = user?.id_user || user?.id || null;
 
+        // Tanpa login: riwayat dikosongkan, pengguna harus login dulu
+        if (!userId) {
+          setOrders([]);
+          setLoading(false);
+          setRefreshing(false);
+          return;
+        }
+
         const params = new URLSearchParams();
         if (userId) params.append('id_user', String(userId));
         if (user?.username) params.append('username', String(user.username));
         if (user?.email) params.append('email', String(user.email));
-        // Tamu: batasi hanya pesanan yang tersimpan di perangkat ini
-        if (!userId && Array.isArray(localOrderIds) && localOrderIds.length > 0) {
-          params.append('order_ids', localOrderIds.join(','));
-        }
 
         const url = `${baseUrl}/api/transaksi?${params.toString()}`;
         const readOrders = async () => {

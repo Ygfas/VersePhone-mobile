@@ -6,6 +6,7 @@ import { TopAppBar } from '../../components/TopAppBar';
 import { useWishlist, removeFromWishlist } from '../../store/wishlist';
 import { useTranslatedText } from '../../store/language-store';
 import { useRouter } from 'expo-router';
+import { useAuth } from '../../store/auth';
 
 // Kartu wishlist grid 2 kolom dengan gaya Neumorphism & card bisa diklik ke detail
 function WishlistCard({ item }) {
@@ -71,6 +72,9 @@ function WishlistCard({ item }) {
 
 export default function Wishlist() {
   const items = useWishlist();
+  const auth = useAuth();
+  const user = auth?.user;
+  const router = useRouter();
   const tTitle = useTranslatedText('Wishlist Kosong');
   const tDesc = useTranslatedText('Ketuk ikon hati di halaman detail produk untuk menyimpannya di sini.');
 
@@ -78,7 +82,25 @@ export default function Wishlist() {
     <View className="flex-1 bg-surface dark:bg-[#0F172A]">
       <TopAppBar title="Wishlist" />
 
-      {items.length === 0 ? (
+      {!user ? (
+        <View className="flex-1 items-center justify-center px-8" style={{ paddingBottom: 100 }}>
+          <View className="w-24 h-24 rounded-full bg-surfaceContainerHigh dark:bg-[#1E293B] items-center justify-center shadow-inner">
+            <MaterialIcons name="lock" size={44} color="#2196F3" />
+          </View>
+          <Text className="text-lg font-bold text-onSurface dark:text-[#E3F2FD] mt-5">Silakan Login</Text>
+          <Text className="text-sm text-onSurfaceVariant dark:text-[#90CAF9] text-center mt-2 leading-5">
+            Login terlebih dahulu untuk menyimpan produk ke wishlist Anda.
+          </Text>
+          <TouchableOpacity
+            onPress={() => router.push('/login')}
+            activeOpacity={0.8}
+            className="mt-6 bg-primary px-6 py-3.5 rounded-[16px] shadow-md flex-row items-center justify-center gap-2 self-center flex-shrink-0"
+          >
+            <MaterialIcons name="login" size={20} color="#FFFFFF" />
+            <Text className="text-white font-bold text-base">Masuk</Text>
+          </TouchableOpacity>
+        </View>
+      ) : items.length === 0 ? (
         <View className="flex-1 items-center justify-center px-8" style={{ paddingBottom: 100 }}>
           <View className="w-24 h-24 rounded-full bg-surfaceContainerHigh dark:bg-[#1E293B] items-center justify-center shadow-inner">
             <MaterialIcons name="favorite-border" size={44} color="#2196F3" />

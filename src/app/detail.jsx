@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/refs */
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { View, ScrollView, Text, TouchableOpacity, Image, Modal, Pressable, Share, Linking, Animated, Easing } from 'react-native';
+import { View, ScrollView, Text, TouchableOpacity, Image, Modal, Pressable, Share, Linking, Alert, Animated, Easing } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createURL } from 'expo-linking';
@@ -11,6 +11,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useWishlist, addToWishlist, removeFromWishlist } from '../store/wishlist';
 import { addToCart } from '../store/cart';
+import { useAuth } from '../store/auth';
 import { useThemeMode } from '../store/theme-store';
 import { useTranslatedText } from '../store/language-store';
 import { IconButton } from '../components/Button';
@@ -32,6 +33,8 @@ export default function Detail() {
   const [cartQty, setCartQty] = useState(1);
   const [buyQty, setBuyQty] = useState(1);
   const [copied, setCopied] = useState(false);
+  const auth = useAuth();
+  const user = auth?.user;
 
   // State for product detail from API
   const [product, setProduct] = useState(null);
@@ -165,6 +168,14 @@ export default function Detail() {
   };
   
   const handleDirectBuy = () => {
+    if (!user) {
+      Alert.alert(
+        'Login Diperlukan',
+        'Silakan login terlebih dahulu sebelum membeli produk.',
+        [{ text: 'OK', onPress: () => router.push('/login') }]
+      );
+      return;
+    }
       const numericPrice = typeof product?.price === 'number' ? product.price : 21999000;
       closeBuySheet();
       router.push({
@@ -185,7 +196,15 @@ export default function Detail() {
     };
 
   const handleAddToCart = () => {
-    const item = {
+    if (!user) {
+      Alert.alert(
+        'Login Diperlukan',
+        'Silakan login terlebih dahulu sebelum memasukkan produk ke keranjang.',
+        [{ text: 'OK', onPress: () => router.push('/login') }]
+      );
+      return;
+    }
+   const item = {
       id: product?.id || `product-${slug}`,
       slug: slug,
       brand: productBrand,
@@ -282,9 +301,17 @@ export default function Detail() {
     const saved = wishlist.some((i) => i.id === WISHLIST_ID);
 
     const toggleWishlist = () => {
-                const item = {
-                  id: WISHLIST_ID,
-                  slug: slug,
+       if (!user) {
+         Alert.alert(
+           'Login Diperlukan',
+           'Silakan login terlebih dahulu sebelum menambahkan produk ke wishlist.',
+           [{ text: 'OK', onPress: () => router.push('/login') }]
+         );
+         return;
+       }
+                 const item = {
+                   id: WISHLIST_ID,
+                   slug: slug,
                   brand: productBrand,
                   name: productName,
                   ram: productVariant,

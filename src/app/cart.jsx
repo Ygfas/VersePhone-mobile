@@ -5,6 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { TopAppBar } from '../components/TopAppBar';
 import { useRouter } from 'expo-router';
 import { useCart, updateCartQty, removeFromCart, toggleCartItemCheck, toggleAllCartCheck, clearCart } from '../store/cart';
+import { useAuth } from '../store/auth';
 import { useThemeMode } from '../store/theme-store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,6 +14,8 @@ export default function CartScreen() {
   const isDark = useThemeMode();
   const insets = useSafeAreaInsets();
   const cart = useCart();
+  const auth = useAuth();
+  const user = auth?.user;
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   const totalHarga = cart.reduce((acc, i) => {
@@ -35,7 +38,25 @@ export default function CartScreen() {
     <View className="flex-1 bg-surface dark:bg-[#0F172A]">
       <TopAppBar title="Keranjang Belanja" leftIcon="arrow-back" />
 
-      {cart.length > 0 ? (
+      {!user ? (
+        <View className="flex-1 items-center justify-center px-8" style={{ paddingBottom: 100 }}>
+          <View className="w-24 h-24 rounded-full bg-surfaceContainerHigh dark:bg-[#1E293B] items-center justify-center shadow-inner">
+            <MaterialIcons name="lock" size={44} color="#2196F3" />
+          </View>
+          <Text className="text-lg font-bold text-onSurface dark:text-[#E3F2FD] mt-5">Silakan Login</Text>
+          <Text className="text-sm text-onSurfaceVariant dark:text-[#90CAF9] text-center mt-2 leading-5">
+            Login terlebih dahulu untuk menggunakan keranjang belanja.
+          </Text>
+          <TouchableOpacity
+            onPress={() => router.push('/login')}
+            activeOpacity={0.8}
+            className="mt-6 bg-primary px-6 py-3.5 rounded-[16px] shadow-md flex-row items-center justify-center gap-2 self-center flex-shrink-0"
+          >
+            <MaterialIcons name="login" size={20} color="#FFFFFF" />
+            <Text className="text-white font-bold text-base">Masuk</Text>
+          </TouchableOpacity>
+        </View>
+      ) : cart.length > 0 ? (
         <View className="flex-1">
           <ScrollView contentContainerStyle={{ paddingBottom: 140, paddingHorizontal: 16, paddingTop: 12, gap: 12 }}>
             {/* Pilih Semua Bar */}
