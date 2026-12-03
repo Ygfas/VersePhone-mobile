@@ -6,6 +6,8 @@ import { useColorScheme } from 'nativewind';
 import { useThemeMode } from '../store/theme-store';
 import * as SplashScreen from 'expo-splash-screen';
 import '../global.css';
+import CustomAlert from '../components/CustomAlert';
+import { useVerseAlert } from '../hooks/useVerseAlert';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -60,6 +62,7 @@ export default function RootLayout() {
   const { setColorScheme } = useColorScheme();
   const [appReady, setAppReady] = useState(false);
   const [splashFinished, setSplashFinished] = useState(false);
+  const { alertConfig, hide } = useVerseAlert();
 
   useEffect(() => {
     setColorScheme(isDark ? 'dark' : 'light');
@@ -78,8 +81,9 @@ export default function RootLayout() {
   return (
     <View className={isDark ? 'dark flex-1' : 'flex-1'} style={{ flex: 1 }}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <Stack screenOptions={{ 
-              headerShown: false, 
+      {alertConfig && <CustomAlert visible title={alertConfig.title} message={alertConfig.message} buttons={alertConfig.buttons} onClose={hide} />}
+      <Stack screenOptions={{
+                    headerShown: false,
               animation: 'slide_from_right',
               cardStyle: { backgroundColor: isDark ? '#0F172A' : '#FFFFFF' }
             }}>

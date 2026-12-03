@@ -1,11 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Alert, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
 import { WebView } from 'react-native-webview';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { TopAppBar } from '../components/TopAppBar';
 import { useThemeMode } from '../store/theme-store';
 import { useRouter } from 'expo-router';
 import { setPendingMapLocation } from '../store/address';
+import { useVerseAlert } from '../hooks/useVerseAlert';
 
 const MAP_HTML = `
 <!DOCTYPE html>
@@ -137,6 +138,7 @@ const MAP_HTML = `
 export default function PilihLokasiPetaScreen() {
   const router = useRouter();
   const isDark = useThemeMode();
+  const { alert } = useVerseAlert();
   const webViewRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [selectedLocation, setSelectedLocation] = useState(null);
@@ -172,7 +174,7 @@ export default function PilihLokasiPetaScreen() {
   const onError = (err) => {
     console.warn('WebView error:', err);
     setLoading(false);
-    Alert.alert('Error', 'Gagal memuat peta. Coba lagi atau gunakan GPS otomatis.');
+    alert('Error', 'Gagal memuat peta. Coba lagi atau gunakan GPS otomatis.');
   };
 
   return (

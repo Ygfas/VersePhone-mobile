@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   AppState,
@@ -26,6 +25,7 @@ import {
   syncMyOrders,
   watchPayment,
 } from '../../lib/payment';
+import { useVerseAlert } from '../../hooks/useVerseAlert';
 import { T } from '../../store/language-store';
 
 // --- CHIP STATUS TRANSAKSI ---
@@ -245,6 +245,7 @@ function OrderCard({ order, onOpen, onConfirmDelivered, onCheckPayment, isUpdati
 
 export default function History() {
   const router = useRouter();
+  const { alert } = useVerseAlert();
   const auth = useAuth();
   const user = auth?.user;
 
@@ -353,7 +354,7 @@ export default function History() {
 
   // Konfirmasi Terima Pesanan oleh User
   const handleConfirmDelivered = (orderId) => {
-    Alert.alert(
+    alert(
       'Konfirmasi Penerimaan',
       'Apakah Anda yakin barang pesanan ini sudah sampai dan telah Anda terima dengan baik?',
       [
@@ -374,14 +375,14 @@ export default function History() {
 
               const result = await res.json();
               if (res.ok && result.success) {
-                Alert.alert('Sukses', 'Pesanan telah berhasil dikonfirmasi selesai!');
+                alert('Sukses', 'Pesanan telah berhasil dikonfirmasi selesai!');
                 fetchOrders();
               } else {
-                Alert.alert('Gagal', result.error || 'Gagal mengonfirmasi pesanan.');
+                alert('Gagal', result.error || 'Gagal mengonfirmasi pesanan.');
               }
             } catch (err) {
               console.error('Confirm Delivered Error:', err);
-              Alert.alert('Error', 'Gagal terhubung ke server.');
+              alert('Error', 'Gagal terhubung ke server.');
             } finally {
               setUpdatingId(null);
             }
@@ -402,13 +403,13 @@ export default function History() {
       console.log('[History] Check payment status:', status);
 
       if (['Process', 'Success', 'Shipped', 'Delivered'].includes(status.status)) {
-        Alert.alert('Status Pembayaran', `Pembayaran berhasil. Pesanan berstatus ${status.status}.`);
+        alert('Status Pembayaran', `Pembayaran berhasil. Pesanan berstatus ${status.status}.`);
         fetchOrders();
         return;
       }
 
       if (status.waiting_review) {
-        Alert.alert(
+        alert(
           'Menunggu Review Admin',
           'Bukti pembayaran sudah diterima. Admin akan memverifikasi pesanan Anda.'
         );
@@ -422,13 +423,13 @@ export default function History() {
       const snapData = await snapRes.json();
 
       if (snapData.already_paid || snapData.paid) {
-        Alert.alert('Status Pembayaran', 'Pembayaran berhasil. Pesanan sedang diproses.');
+        alert('Status Pembayaran', 'Pembayaran berhasil. Pesanan sedang diproses.');
         fetchOrders();
         return;
       }
 
       if (!snapData.redirectUrl) {
-        Alert.alert(
+        alert(
           'Pembayaran Tidak Bisa Dilanjutkan',
           snapData.error ||
             'Batas 60 menit sudah lewat. Silakan kirim bukti pembayaran untuk direview admin.'
@@ -444,14 +445,14 @@ export default function History() {
       const statusName = finalStatus?.status || 'Pending';
 
       if (['Process', 'Success', 'Shipped', 'Delivered'].includes(statusName)) {
-        Alert.alert('Pembayaran Berhasil', `Status pesanan: ${statusName}.`);
+        alert('Pembayaran Berhasil', `Status pesanan: ${statusName}.`);
       } else if (statusName === 'Cancelled') {
-        Alert.alert(
+        alert(
           'Pembayaran Tidak Terdeteksi',
           'Anda masih bisa mengirim bukti pembayaran dari kartu pesanan ini untuk direview admin.'
         );
       } else {
-        Alert.alert(
+        alert(
           'Menunggu Pembayaran',
           'Pembayaran belum terdeteksi. Sisa waktu 60 menit sejak pesanan dibuat.'
         );
@@ -459,7 +460,7 @@ export default function History() {
       fetchOrders();
     } catch (err) {
       console.warn('Check Payment Error:', err);
-      Alert.alert('Gagal Memeriksa Status', err.message || 'Tidak bisa menghubungi server.');
+      alert('Gagal Memeriksa Status', err.message || 'Tidak bisa menghubungi server.');
     } finally {
       setUpdatingId(null);
     }
@@ -478,12 +479,12 @@ export default function History() {
     try {
       await openInChrome(buildProofUploadUrl(orderId, user?.id_user || user?.id));
       setShowDetail(false);
-      Alert.alert(
+      alert(
         'Unggah Bukti Pembayaran',
         'Kirim gambar bukti transfer di halaman Chrome. Setelah selesai, kembali ke aplikasi untuk memperbarui status.'
       );
     } catch (error) {
-      Alert.alert('Gagal Membuka Browser', error.message || 'Chrome tidak bisa dibuka.');
+      alert('Gagal Membuka Browser', error.message || 'Chrome tidak bisa dibuka.');
     }
   };
 
@@ -495,7 +496,7 @@ export default function History() {
     try {
       const status = await fetchPaymentStatus(orderId);
       setShowDetail(false);
-      Alert.alert(
+      alert(
         'Status Pembayaran',
         `Status saat ini: ${status.status}${
           status.waiting_review ? '\nBukti pembayaran menunggu review admin.' : ''
@@ -503,7 +504,7 @@ export default function History() {
       );
       fetchOrders();
     } catch (error) {
-      Alert.alert('Gagal Cek Status', error.message || 'Tidak bisa menghubungi server.');
+      alert('Gagal Cek Status', error.message || 'Tidak bisa menghubungi server.');
     } finally {
       setUpdatingId(null);
     }

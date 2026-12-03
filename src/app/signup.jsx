@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { View, Text, TextInput, TouchableOpacity, Alert, Platform, KeyboardAvoidingView, ScrollView } from "react-native";
+import { View, Text, TextInput, TouchableOpacity, Platform, KeyboardAvoidingView, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
 import { TopAppBar } from "../components/TopAppBar";
 import { Button } from "../components/Button";
@@ -9,10 +9,12 @@ import { useThemeMode } from "../store/theme-store";
 import { useTranslatedText } from "../store/language-store";
 import { register, loginWithGoogle } from "../store/auth";
 import Constants from "expo-constants";
+import { useVerseAlert } from "../hooks/useVerseAlert";
 
 export default function SignUp() {
   const isDark = useThemeMode();
   const router = useRouter();
+  const { alert } = useVerseAlert();
   const [isChecked, setIsChecked] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [password, setPassword] = useState("");
@@ -108,7 +110,7 @@ export default function SignUp() {
 
     if (!canSubmit) {
       const firstError = nameError || phoneError || emailError || passwordError || termsError;
-      Alert.alert(tSignUpFailed, firstError || tFillAllFields);
+      alert(tSignUpFailed, firstError || tFillAllFields);
       return;
     }
 
@@ -117,13 +119,13 @@ export default function SignUp() {
     setIsSubmitting(false);
 
     if (result.success) {
-      Alert.alert("Berhasil", `Akun ${result.username} berhasil dibuat! Silakan login.`, [
+      alert("Berhasil", `Akun ${result.username} berhasil dibuat! Silakan login.`, [
         { text: "OK", onPress: () => router.replace("/login") },
       ]);
     } else {
       let errorMsg = result.error;
       if (errorMsg.includes("sudah terdaftar")) errorMsg = tUserExists;
-      Alert.alert(tSignUpFailed, errorMsg);
+      alert(tSignUpFailed, errorMsg);
     }
   };
 
@@ -139,10 +141,10 @@ export default function SignUp() {
           router.replace("/");
         }
       } else {
-        Alert.alert(tSignUpFailed, result.error);
+        alert(tSignUpFailed, result.error);
       }
     } catch (error) {
-      Alert.alert(tSignUpFailed, error.message || "Gagal login dengan Google");
+      alert(tSignUpFailed, error.message || "Gagal login dengan Google");
     } finally {
       setIsSubmitting(false);
     }

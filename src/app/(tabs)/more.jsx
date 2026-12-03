@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Switch, Alert, Share } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Switch, Share } from 'react-native';
 import { useRouter } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { TopAppBar } from '../../components/TopAppBar';
 import { useThemeMode, setDarkMode } from '../../store/theme-store';
 import { useLanguage, setLanguage, useTranslatedText } from '../../store/language-store';
 import { useAuth, logout, checkSession } from '../../store/auth';
+import { useVerseAlert } from '../../hooks/useVerseAlert';
 
 // --- ROW MENU SETTINGS ---
 function SettingsRow({ icon, title, value, onPress, right, isLast = false }) {
@@ -55,6 +56,7 @@ function SettingsSection({ title, children }) {
 export default function More() {
   const router = useRouter();
   const isDarkMode = useThemeMode();
+  const { alert } = useVerseAlert();
   const lang = useLanguage();
   const { user } = useAuth();
   const [isNotifOn, setIsNotifOn] = useState(true);
@@ -202,7 +204,7 @@ export default function More() {
             icon="star-border"
             title="Beri Rating"
             onPress={() => {
-              Alert.alert(
+              alert(
                 'Beri Rating',
                 'Terima kasih atas antusiasme Anda! Fitur rating akan segera hadir di toko aplikasi (Play Store / App Store).',
                 [{ text: 'OK' }]

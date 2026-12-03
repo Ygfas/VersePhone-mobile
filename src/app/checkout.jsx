@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, Modal, TextInput, Pressable, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Image, Modal, TextInput, Pressable, ActivityIndicator } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Linking from 'expo-linking';
@@ -12,10 +12,12 @@ import { TopAppBar } from '../components/TopAppBar';
 import { getApiBaseUrl } from '../lib/api';
 import { buildProofUploadUrl, fetchPaymentStatus, openInChrome, watchPayment } from '../lib/payment';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useVerseAlert } from '../hooks/useVerseAlert';
 
 export default function CheckoutScreen() {
   const router = useRouter();
   const isDark = useThemeMode();
+  const { alert } = useVerseAlert();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams();
   const cart = useCart() || [];
@@ -120,11 +122,11 @@ export default function CheckoutScreen() {
 
   const handlePayOrder = () => {
     if (checkoutItems.length === 0) {
-      Alert.alert('Checkout Kosong', 'Tidak ada produk yang dipilih untuk di-checkout.');
+      alert('Checkout Kosong', 'Tidak ada produk yang dipilih untuk di-checkout.');
       return;
     }
     if (!selectedAddress) {
-      Alert.alert('Alamat Diperlukan', 'Silakan pilih atau tambah alamat pengiriman terlebih dahulu sebelum checkout.', [
+      alert('Alamat Diperlukan', 'Silakan pilih atau tambah alamat pengiriman terlebih dahulu sebelum checkout.', [
         { text: 'Batal', style: 'cancel' },
         { text: 'Tambah Alamat', onPress: () => router.push('/alamat-pengiriman') },
       ]);
@@ -141,13 +143,13 @@ export default function CheckoutScreen() {
     try {
       await openInChrome(buildProofUploadUrl(orderId, user?.id_user || user?.id));
       setShowPendingModal(false);
-      Alert.alert(
+      alert(
         'Unggah Bukti Pembayaran',
         'Kirim gambar bukti transfer di halaman Chrome yang terbuka. Setelah itu kembali ke aplikasi dan buka Riwayat Pesanan.',
         [{ text: 'OK' }]
       );
     } catch (error) {
-      Alert.alert('Gagal Membuka Browser', error.message || 'Chrome tidak bisa dibuka.');
+      alert('Gagal Membuka Browser', error.message || 'Chrome tidak bisa dibuka.');
     }
   };
 
@@ -165,23 +167,23 @@ export default function CheckoutScreen() {
         setShowSuccessModal(true);
       } else if (result.status === 'Cancelled') {
         setPendingStatus('Cancelled');
-        Alert.alert(
+        alert(
           'Pesanan Dibatalkan',
           'Pembayaran tidak terdeteksi sampai batas 60 menit. Anda masih bisa mengirim bukti pembayaran untuk direview admin.'
         );
       } else if (result.waiting_review) {
-        Alert.alert(
+        alert(
           'Menunggu Review Admin',
           'Bukti pembayaran sudah diterima dan sedang diperiksa admin.'
         );
       } else {
-        Alert.alert(
+        alert(
           'Masih Menunggu Pembayaran',
           'Pembayaran belum terdeteksi di Midtrans. Selesaikan pembayaran atau kirim bukti transfer.'
         );
       }
     } catch (error) {
-      Alert.alert('Gagal Cek Status', error.message || 'Tidak bisa menghubungi server.');
+      alert('Gagal Cek Status', error.message || 'Tidak bisa menghubungi server.');
     } finally {
       setIsProcessing(false);
     }
@@ -193,7 +195,7 @@ export default function CheckoutScreen() {
     try {
       const resolvedUserId = user?.id_user || user?.id || null;
       if (!resolvedUserId) {
-        Alert.alert(
+        alert(
           'Login Diperlukan',
           'Silakan login terlebih dahulu agar transaksi terhubung ke akun Anda.',
           [{ text: 'OK' }]
@@ -306,7 +308,7 @@ export default function CheckoutScreen() {
       }
     } catch (e) {
       console.error('[Checkout] Pay Order Error:', e);
-      Alert.alert('Gagal Memproses Pembayaran', e.message || 'Gagal terhubung ke server pembayaran Midtrans.');
+      alert('Gagal Memproses Pembayaran', e.message || 'Gagal terhubung ke server pembayaran Midtrans.');
     } finally {
       setIsProcessing(false);
     }

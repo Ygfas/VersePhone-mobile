@@ -4,7 +4,6 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  Alert,
   ActivityIndicator,
   Platform,
   Image,
@@ -25,11 +24,13 @@ import {
   checkSession,
 } from "../store/auth";
 import Constants from "expo-constants";
+import { useVerseAlert } from "../hooks/useVerseAlert";
 
 export default function Login() {
   const isDark = useThemeMode();
   const router = useRouter();
   const { user, isLoading, error } = useAuth();
+  const { alert } = useVerseAlert();
   const [showPassword, setShowPassword] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -62,7 +63,7 @@ export default function Login() {
 
   const handleLogin = async () => {
     if (!username.trim() || !password.trim()) {
-      Alert.alert(tLoginFailed, tFillAllFields);
+      alert(tLoginFailed, tFillAllFields);
       return;
     }
 
@@ -78,7 +79,7 @@ export default function Login() {
         router.replace("/");
       }
     } else {
-      Alert.alert(tLoginFailed, result.error);
+      alert(tLoginFailed, result.error);
     }
   };
 
@@ -94,10 +95,10 @@ export default function Login() {
           router.replace("/");
         }
       } else {
-        Alert.alert(tLoginFailed, result.error);
+        alert(tLoginFailed, result.error);
       }
     } catch (error) {
-      Alert.alert(tLoginFailed, error.message || "Gagal login dengan Google");
+      alert(tLoginFailed, error.message || "Gagal login dengan Google");
     } finally {
       setIsSubmitting(false);
     }

@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Modal, TextInput, Alert, Pressable } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Modal, TextInput, Pressable } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter } from 'expo-router';
 import { TopAppBar } from '../components/TopAppBar';
 import { useThemeMode } from '../store/theme-store';
 import { useAddresses, addAddress, updateAddress, deleteAddress, setDefaultAddress, detectCurrentLocationAddress, getPendingMapLocation } from '../store/address';
+import { useVerseAlert } from '../hooks/useVerseAlert';
 
 export default function AlamatPengirimanScreen() {
   const router = useRouter();
   const isDark = useThemeMode();
+  const { alert } = useVerseAlert();
   const addresses = useAddresses();
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingAddress, setEditingAddress] = useState(null);
@@ -75,7 +77,7 @@ export default function AlamatPengirimanScreen() {
 
   const handleSave = async () => {
     if (!formData.name.trim() || !formData.phone.trim() || !formData.detail.trim()) {
-      Alert.alert('Error', 'Semua field wajib diisi');
+      alert('Error', 'Semua field wajib diisi');
       return;
     }
 
@@ -88,17 +90,17 @@ export default function AlamatPengirimanScreen() {
       setShowAddModal(false);
       setEditingAddress(null);
     } catch (e) {
-      Alert.alert('Error', 'Gagal menyimpan alamat');
+      alert('Error', 'Gagal menyimpan alamat');
     }
   };
 
   const handleDelete = (id) => {
-    Alert.alert(
+    alert(
       'Hapus Alamat',
       'Yakin ingin menghapus alamat ini?',
       [
         { text: 'Batal', style: 'cancel' },
-        { text: 'Hapus', style: 'destructive', onPress: () => deleteAddress(id) },
+        { text: 'Hapus', variant: 'primary', onPress: () => deleteAddress(id) },
       ]
     );
   };

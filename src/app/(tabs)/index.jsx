@@ -339,7 +339,7 @@ export default function Home() {
     const popupTimer = useRef(null);
 
     const tRemovedWishlist = useTranslatedText('Dihapus dari wishlist');
-    const tAddedWishlist = useTranslatedText('Ditambahkan ke wishlist');
+    const tAddedWishlist = useTranslatedText('Menambahkan ke wishlist');
     const tUndo = useTranslatedText('Batal');
 
     const hideSnackbar = useCallback(() => {
@@ -1192,11 +1192,25 @@ export default function Home() {
             zIndex: 100,
           }}
         >
-          <View className="bg-white dark:bg-[#1E293B] rounded-[16px] px-6 py-4 items-center shadow-xl elevation-8 flex-row gap-3">
-            <View className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/30 items-center justify-center">
-              <MaterialIcons name="check" size={24} color="#2196F3" />
+          
+          <View className="w-[50%] max-w-[220px] bg-white dark:bg-[#1E293B] rounded-3xl p-7 items-center shadow-2xl elevation-10 border border-slate-100 dark:border-slate-700/80">
+            {/* Lingkaran Luar (Halo Effect) */}
+            <View className="w-20 h-20 rounded-full bg-emerald-50 dark:bg-emerald-500/10 items-center justify-center mb-4">
+              {/* Lingkaran Dalam Solid */}
+              <View className="w-14 h-14 rounded-full bg-emerald-500 items-center justify-center shadow-md shadow-emerald-500/40">
+                <MaterialIcons name="check" size={32} color="#FFFFFF" />
+              </View>
             </View>
-            <Text className="text-lg font-bold text-onSurface dark:text-[#E3F2FD]">{successPopup.message}</Text>
+
+            {/* Judul Status */}
+            <Text className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight text-center mb-1.5">
+              Berhasil!
+            </Text>
+
+            {/* Pesan Utama */}
+            <Text className="text-base font-medium text-slate-600 dark:text-slate-300 text-center leading-6">
+              {successPopup.message}
+            </Text>
           </View>
         </Animated.View>
       )}

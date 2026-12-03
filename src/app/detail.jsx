@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/refs */
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { View, ScrollView, Text, TouchableOpacity, Image, Modal, Pressable, Share, Linking, Alert, Animated, Easing } from 'react-native';
+import { View, ScrollView, Text, TouchableOpacity, Image, Modal, Pressable, Share, Linking, Animated, Easing } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createURL } from 'expo-linking';
@@ -18,10 +18,12 @@ import { IconButton } from '../components/Button';
 import { Card } from '../components/Card';
 import ImageWithFallback from '../components/ImageWithFallback';
 import { getApiBaseUrl } from '../lib/api';
+import { useVerseAlert } from '../hooks/useVerseAlert';
 
 export default function Detail() {
   const isDark = useThemeMode();
   const router = useRouter();
+  const { alert } = useVerseAlert();
   const { slug } = useLocalSearchParams();
   const insets = useSafeAreaInsets();
   const [selectedColor, setSelectedColor] = useState('Blue');
@@ -169,7 +171,7 @@ export default function Detail() {
   
   const handleDirectBuy = () => {
     if (!user) {
-      Alert.alert(
+      alert(
         'Login Diperlukan',
         'Silakan login terlebih dahulu sebelum membeli produk.',
         [{ text: 'OK', onPress: () => router.push('/login') }]
@@ -197,7 +199,7 @@ export default function Detail() {
 
   const handleAddToCart = () => {
     if (!user) {
-      Alert.alert(
+      alert(
         'Login Diperlukan',
         'Silakan login terlebih dahulu sebelum memasukkan produk ke keranjang.',
         [{ text: 'OK', onPress: () => router.push('/login') }]
@@ -302,7 +304,7 @@ export default function Detail() {
 
     const toggleWishlist = () => {
        if (!user) {
-         Alert.alert(
+         alert(
            'Login Diperlukan',
            'Silakan login terlebih dahulu sebelum menambahkan produk ke wishlist.',
            [{ text: 'OK', onPress: () => router.push('/login') }]
