@@ -139,6 +139,19 @@ export default function More() {
           </View>
         )}
 
+        {/* BANNER ADMIN (jika role admin sedang melihat halaman user) */}
+        {String(user?.role || '').toLowerCase() === 'admin' && (
+          <SettingsSection title="Mode Pengelola">
+            <SettingsRow
+              icon="admin-panel-settings"
+              title="Buka Dashboard Admin"
+              value="Kelola toko"
+              onPress={() => router.replace('/(admin)/overview')}
+              isLast
+            />
+          </SettingsSection>
+        )}
+
         {/* PESANAN */}
         <SettingsSection title="Pesanan">
           <SettingsRow
@@ -220,7 +233,7 @@ export default function More() {
                   message: 'Temukan smartphone impianmu dengan harga terbaik di VersePhone! Unduh sekarang: https://versephone.com/download',
                   title: 'Bagikan VersePhone',
                 });
-              } catch (e) {
+              } catch {
                 // ponytail: abaikan share dismiss / error minor
               }
             }}

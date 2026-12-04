@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 
 // Ambil host (IP) dari hostUri dev server Expo.
 // Mengutamakan IPv4: hotspot/WiFi selalu punya IPv4 yang bisa diakses HP.
@@ -26,6 +27,11 @@ function getHostFromHostUri(hostUri) {
 // Strategi: host dev server Expo mengikuti IP laptop saat ini secara dinamis,
 // jadi ganti jaringan (WiFi / hotspot portabel) tanpa mengubah .env sama sekali.
 export function getApiBaseUrl() {
+  if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.hostname) {
+    const port = process.env.EXPO_PUBLIC_API_PORT || '3000';
+    return `${window.location.protocol}//${window.location.hostname}:${port}`;
+  }
+
   const hostUri =
     Constants.expoConfig?.hostUri ??
     Constants.expoGoConfig?.debuggerHost ??

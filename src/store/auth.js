@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getApiBaseUrl } from "../lib/api";
 import * as AuthSession from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
@@ -7,12 +8,13 @@ import { setWishlistUser, clearWishlistUser } from "./wishlist";
 import { setCartUser, clearCartUser } from "./cart";
 import { setAddressUser, clearAddressUser } from "./address";
 
-// Supaya auth session bisa jalan di Expo Go
 WebBrowser.maybeCompleteAuthSession();
 
-// Auth store menggunakan useSyncExternalStore (mirip wishlist.js)
+const AUTH_STORAGE_KEY = "@versephone_auth_v1";
+
 let authState = {
   user: null,
+  token: null,
   isLoading: true,
   error: null,
 };
@@ -32,18 +34,49 @@ function getSnapshot() {
   return authState;
 }
 
+export function getAuthToken() {
+  return authState.token;
+}
+
+export function getAuthHeaders(extra = {}) {
+  const headers = { ...extra };
+  if (authState.token) {
+    headers.Authorization = `Bearer ${authState.token}`;
+  }
+  return headers;
+}
+
+async function persistAuth(user, token) {
+  try {
+    if (user) {
+      await AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ user, token: token || null }));
+    } else {
+      await AsyncStorage.removeItem(AUTH_STORAGE_KEY);
+    }
+  } catch {
+    // Abaikan error penyimpanan lokal agar tidak memblokir login
+  }
+}
+
 async function apiRequest(endpoint, options = {}) {
   const baseUrl = getApiBaseUrl();
   const url = `${baseUrl}${endpoint}`;
 
   const defaultOptions = {
-    headers: {
+    headers: getAuthHeaders({
       "Content-Type": "application/json",
-    },
-    credentials: "include", // Penting untuk cookie session
+    }),
+    credentials: "include",
   };
 
-  const response = await fetch(url, { ...defaultOptions, ...options });
+  const response = await fetch(url, {
+    ...defaultOptions,
+    ...options,
+    headers: {
+      ...defaultOptions.headers,
+      ...(options.headers || {}),
+    },
+  });
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
@@ -53,11 +86,14 @@ async function apiRequest(endpoint, options = {}) {
   return response.json();
 }
 
-export function setAuth(user, error = null) {
-  authState = { user, isLoading: false, error };
-  setWishlistUser(user);
-  setCartUser(user);
-  setAddressUser(user);
+export function setAuth(user, error = null, token = authState.token) {
+  authState = { user, token: user ? token : null, isLoading: false, error };
+  if (user) {
+    setWishlistUser(user);
+    setCartUser(user);
+    setAddressUser(user);
+    persistAuth(user, token);
+  }
   emit();
 }
 
@@ -67,14 +103,14 @@ export function setLoading(isLoading) {
 }
 
 export function clearAuth() {
-  authState = { user: null, isLoading: false, error: null };
+  authState = { user: null, token: null, isLoading: false, error: null };
   clearWishlistUser();
   clearCartUser();
   clearAddressUser();
+  persistAuth(null, null);
   emit();
 }
 
-// Login dengan email/username + password
 export async function login(emailOrUsername, password) {
   setLoading(true);
   try {
@@ -82,15 +118,14 @@ export async function login(emailOrUsername, password) {
       method: "POST",
       body: JSON.stringify({ emailOrUsername, password }),
     });
-    setAuth(data.user);
+    setAuth(data.user, null, data.token || null);
     return { success: true, role: data.role, user: data.user };
   } catch (error) {
-    setAuth(null, error.message);
+    setAuth(null, error.message, null);
     return { success: false, error: error.message };
   }
 }
 
-// Register user baru
 export async function register(name, phone, email, password) {
   setLoading(true);
   try {
@@ -98,16 +133,14 @@ export async function register(name, phone, email, password) {
       method: "POST",
       body: JSON.stringify({ name, phone, email, password }),
     });
-    // Register tidak auto-login, user harus login manual
-    setAuth(null);
+    setAuth(null, null, null);
     return { success: true, username: data.username };
   } catch (error) {
-    setAuth(null, error.message);
+    setAuth(null, error.message, null);
     return { success: false, error: error.message };
   }
 }
 
-// Login dengan Google via expo-auth-session (web-based, jalan di Expo Go)
 export async function loginWithGoogle() {
   setLoading(true);
   try {
@@ -117,11 +150,8 @@ export async function loginWithGoogle() {
       "56321620017-urs0kl8hr0lghilh2h6sie3o51s3pijv.apps.googleusercontent.com";
 
     const redirectUri = "com.versephone.app://oauth2redirect";
-    console.log("Google Auth Redirect URI:", redirectUri);
 
-    const discovery = await AuthSession.fetchDiscoveryAsync(
-      "https://accounts.google.com"
-    );
+    const discovery = await AuthSession.fetchDiscoveryAsync("https://accounts.google.com");
 
     const authRequest = new AuthSession.AuthRequest({
       clientId,
@@ -135,52 +165,67 @@ export async function loginWithGoogle() {
 
     if (result.type === "success") {
       const { code } = result.params;
-
       const data = await apiRequest("/api/auth/google", {
         method: "POST",
         body: JSON.stringify({ code }),
       });
 
-      setAuth(data.user);
+      setAuth(data.user, null, data.token || null);
       return { success: true, role: data.role, user: data.user };
-    } else if (result.type === "cancel") {
-      setAuth(null, "Login dibatalkan");
-      return { success: false, error: "Login dibatalkan" };
-    } else {
-      throw new Error(result.error?.message || "Gagal login Google");
     }
+    if (result.type === "cancel") {
+      setAuth(null, "Login dibatalkan", null);
+      return { success: false, error: "Login dibatalkan" };
+    }
+    throw new Error(result.error?.message || "Gagal login Google");
   } catch (error) {
-    setAuth(null, error.message);
+    setAuth(null, error.message, null);
     return { success: false, error: error.message };
   }
 }
 
-// Logout
 export async function logout() {
   try {
     await apiRequest("/api/logout", { method: "POST" });
-  } catch (error) {
-    console.warn("Logout API error:", error);
+  } catch {
+    // Abaikan error jaringan saat logout agar sesi lokal tetap bersih
   }
   clearAuth();
 }
 
-// Cek session yang sudah ada (dipanggil saat app start)
 export async function checkSession() {
   setLoading(true);
   try {
+    const savedRaw = await AsyncStorage.getItem(AUTH_STORAGE_KEY);
+    if (savedRaw && !authState.token) {
+      const parsed = JSON.parse(savedRaw);
+      if (parsed?.user && parsed?.token) {
+        authState = { ...authState, user: parsed.user, token: parsed.token };
+      }
+    }
+  } catch {
+    // Abaikan cache rusak
+  }
+
+  try {
     const data = await apiRequest("/api/auth/session");
     if (data.user) {
-      setAuth(data.user);
-    } else {
-      clearAuth();
+      setAuth(data.user, null, authState.token);
+      return data.user;
     }
-  } catch (error) {
     clearAuth();
+    return null;
+  } catch {
+    // Jika server tidak terjangkau sementara, pertahankan sesi lokal jika ada token
+    if (authState.user && authState.token) {
+      setAuth(authState.user, null, authState.token);
+      return authState.user;
+    }
+    clearAuth();
+    return null;
   }
 }
 
-// Hook untuk menggunakan auth state di component
 export function useAuth() {
   return useSyncExternalStore(subscribe, getSnapshot);
 }

@@ -1,32 +1,85 @@
-import React from 'react';
-import { View, Text, ScrollView, TextInput } from 'react-native';
-import { useRouter } from 'expo-router';
-import { TopAppBar } from '../../components/TopAppBar';
-import { Button } from '../../components/Button';
+import React, { useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { AdminShell } from '../../components/admin/AdminShell';
+import { ProductForm } from '../../components/admin/ProductForm';
+import { SkeletonCardList } from '../../components/admin/AdminStates';
+import { adminFetch } from '../../lib/admin-api';
+import { useAdminTokens } from '../../theme/tokens';
+import { showAdminToast } from '../../store/admin-toast';
 
 export default function AddProduct() {
+  const { duplicateId } = useLocalSearchParams();
   const router = useRouter();
+  const { spacing } = useAdminTokens();
+
+  const [initial, setInitial] = useState(null);
+  const [loading, setLoading] = useState(Boolean(duplicateId));
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!duplicateId) return;
+    let active = true;
+    adminFetch(`/api/dashboard/produk/${duplicateId}`)
+      .then((res) => {
+        if (active) {
+          setInitial({
+            ...res,
+            jenis: res.jenis ? `${res.jenis} (Salinan)` : '',
+          });
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [duplicateId]);
+
+  const handleSubmit = async (formData) => {
+    setSubmitting(true);
+    try {
+      await adminFetch('/api/dashboard/produk', {
+        method: 'POST',
+        body: formData,
+      });
+      showAdminToast({
+        type: 'success',
+        title: 'Produk ditambahkan',
+        message: 'Produk baru berhasil disimpan ke katalog.',
+      });
+      router.back();
+    } catch (err) {
+      showAdminToast({
+        type: 'error',
+        title: 'Gagal menambah produk',
+        message: err.message,
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
-    <View className="flex-1 bg-surface">
-      <TopAppBar 
-        title="Add Product" 
-        leftIcon="arrow-back" 
-        onLeftPress={() => router.back()}
-      />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
-        <Text className="text-onSurfaceVariant text-sm mb-4">Add Form Product (Placeholder)</Text>
-        
-        <View className="border border-outline rounded-[16px] h-[56px] px-4 bg-surface justify-center mb-4">
-          <TextInput placeholder="Product Name" placeholderTextColor="#4F453D" className="text-base text-onSurface" />
+    <AdminShell
+      title={duplicateId ? 'Duplikat Produk' : 'Tambah Produk'}
+      subtitle="Lengkapi detail smartphone"
+      showBack
+    >
+      {loading ? (
+        <View style={{ padding: spacing.lg }}>
+          <SkeletonCardList count={4} />
         </View>
-
-        <View className="border border-outline rounded-[16px] h-[56px] px-4 bg-surface justify-center mb-4">
-          <TextInput placeholder="Price" placeholderTextColor="#4F453D" className="text-base text-onSurface" keyboardType="numeric" />
-        </View>
-
-        <Button title="Save" mode="filled" onPress={() => router.back()} />
-      </ScrollView>
-    </View>
+      ) : (
+        <ProductForm
+          initialValues={initial || {}}
+          submitLabel="Simpan Produk"
+          submitting={submitting}
+          onSubmit={handleSubmit}
+        />
+      )}
+    </AdminShell>
   );
 }
