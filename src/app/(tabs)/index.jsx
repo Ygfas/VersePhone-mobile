@@ -133,7 +133,7 @@ const VideoGrid = ({ onSelectVideo }) => {
 // --- AUTO BANNER CAROUSEL ---
 function AutoBannerCarousel({ data }) {
   const { width, height: screenHeight } = useWindowDimensions();
-  const CAROUSEL_HEIGHT = screenHeight * 0.75;
+  const CAROUSEL_HEIGHT = screenHeight * 0.65;
   const flatListRef = useRef(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const timerRef = useRef(null);

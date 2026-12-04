@@ -8,6 +8,11 @@ import { useLanguage, setLanguage, useTranslatedText } from '../../store/languag
 import { useAuth, logout, checkSession } from '../../store/auth';
 import { useVerseAlert } from '../../hooks/useVerseAlert';
 
+
+import { Platform } from 'react-native';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
+
 // --- ROW MENU SETTINGS ---
 function SettingsRow({ icon, title, value, onPress, right, isLast = false }) {
   const isDark = useThemeMode();
@@ -79,7 +84,7 @@ export default function More() {
       >
         {/* BANNER PROFIL / LOGIN */}
         {user ? (
-          <View className="bg-primary rounded-[20px] p-5 shadow-sm elevation-2 mb-4">
+          <View className="bg-primary rounded-[16px] p-5 shadow-sm elevation-2 mb-4">
             <View className="flex-row items-center justify-between">
               <View className="flex-row items-center flex-1 mr-2">
                 <View className="w-14 h-14 rounded-full bg-white dark:bg-[#1E293B] items-center justify-center mr-4">
