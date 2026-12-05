@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { View, ScrollView, Image, Text, TouchableOpacity, Modal, Pressable, FlatList, useWindowDimensions, Animated, TextInput } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -13,6 +13,7 @@ import { useTranslatedText } from '../../store/language-store';
 import { useWishlist, addToWishlist, removeFromWishlist } from '../../store/wishlist';
 import { useSearchHistory, addSearchHistory, removeSearchHistory, clearSearchHistory } from '../../store/search-history';
 import { useCart } from '../../store/cart';
+import { useAuth, getAuthHeaders } from '../../store/auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // --- SUB-COMPONENT CARD VIDEO (Grid Thumbnail - Auto-play & Muted) ---
@@ -321,12 +322,47 @@ export default function Home() {
   const { height: screenHeight } = useWindowDimensions();
   const [scrollY] = useState(() => new Animated.Value(0));
   const pillStickyThreshold = screenHeight * 0.75 - (insets.top + 60);
-  const [showNotif, setShowNotif] = useState(false);
+  const { user } = useAuth();
+  const [unreadCount, setUnreadCount] = useState(0);
   const [showSearchHistory, setShowSearchHistory] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const searchHistory = useSearchHistory();
   const cart = useCart() || [];
   const totalCartQty = cart.reduce((sum, item) => sum + (item.qty || 1), 0);
+
+  // Badge lonceng: jumlah notifikasi belum dibaca (sama dengan halaman Notifikasi)
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      const loadUnread = async () => {
+        if (!user) {
+          setUnreadCount(0);
+          return;
+        }
+        try {
+          const endpoint =
+            String(user.role || '').toLowerCase() === 'admin'
+              ? '/api/dashboard/notifications?structured=1'
+              : '/api/notifications';
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 6000);
+          const res = await fetch(`${getApiBaseUrl()}${endpoint}`, {
+            headers: getAuthHeaders(),
+            signal: controller.signal,
+          });
+          clearTimeout(timeout);
+          const data = await res.json().catch(() => ({}));
+          if (alive && res.ok) setUnreadCount(Number(data.unreadCount || 0));
+        } catch {
+          // biarkan angka terakhir saat offline
+        }
+      };
+      loadUnread();
+      return () => {
+        alive = false;
+      };
+    }, [user])
+  );
   const [productTab, setProductTab] = useState('Semua');
     const [selectedVideo, setSelectedVideo] = useState(null);
 
@@ -378,9 +414,6 @@ export default function Home() {
 
     // Translated strings
     const tSearch = useTranslatedText('Cari produk...');
-    const tNotif = useTranslatedText('Notifikasi');
-    const tNotifItem = useTranslatedText('Notifikasi');
-    const tNotifBody = useTranslatedText('Pesanan Anda sedang diproses. Harap menunggu konfirmasi dari penjual.');
     const tTips = useTranslatedText('Tips: semua produk bergaransi resmi 1 tahun & bisa dikembalikan 7 hari. Gunakan filter untuk penawaran terbaik.');
     const tBrand = useTranslatedText('Brand');
     const tArticle = useTranslatedText('Artikel');
@@ -677,7 +710,6 @@ export default function Home() {
             onChangeText={setSearchQuery}
             onFocus={() => {
               setShowSearchHistory(true);
-              setShowNotif(false);
             }}
             onSubmitEditing={() => handleSearch(searchQuery)}
             returnKeyType="search"
@@ -694,14 +726,20 @@ export default function Home() {
         </View>
 
         <TouchableOpacity
-          className="w-11 h-11 rounded-full bg-surfaceContainerHigh dark:bg-[#1E293B] items-center justify-center"
+          className="w-11 h-11 rounded-full bg-surfaceContainerHigh dark:bg-[#1E293B] items-center justify-center relative"
           onPress={() => {
-            setShowNotif(!showNotif);
             setShowSearchHistory(false);
+            router.push('/notifikasi');
           }}
         >
           <MaterialIcons name="notifications" size={24} color={isDarkMode ? "#E3F2FD" : "#0D47A1"} />
-        
+          {unreadCount > 0 && (
+            <View className="absolute -top-1 -right-2 bg-blue-500 rounded-full min-w-[20px] h-[20px] px-1 items-center justify-center">
+              <Text className="text-[10px] font-bold text-white text-center">
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </Text>
+            </View>
+          )}
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => router.push('/cart')}
@@ -743,7 +781,7 @@ export default function Home() {
           ],
         }}
       >
-        <View className="bg-surface dark:bg-[#0F172A] px-4 py-4 border-b border-outlineVariant dark:border-[#1E293B]">
+        <View className="bg-surface/70 dark:bg-[#0F172A]/70 px-4 py-4 border-b border-outlineVariant dark:border-[#1E293B]">
           <View className="flex-row flex-wrap justify-center gap-2 mb-3">
                       {benefits.map((b) => (
                         <View
@@ -818,48 +856,6 @@ export default function Home() {
         </>
       )}
 
-      {/* NOTIFICATION FULL-SCREEN MODAL */}
-      <Modal visible={showNotif} transparent animationType="fade">
-        <Pressable
-          className="flex-1 bg-black/50"
-          onPress={() => setShowNotif(false)}
-        >
-          <Pressable onPress={() => { }}>
-            <View
-              className="bg-surface dark:bg-[#0F172A] mx-4 rounded-[24px] overflow-hidden elevation-4"
-              style={{ marginTop: insets.top + 16 }}
-            >
-              <View className="flex-row items-center justify-between px-5 py-4 border-b border-outlineVariant dark:border-[#334155]">
-                              <Text className="text-lg font-bold text-onSurface dark:text-[#E3F2FD]">{tNotif}</Text>
-                              <TouchableOpacity
-                                className="w-9 h-9 rounded-full bg-surfaceContainerHigh dark:bg-[#1E293B] items-center justify-center"
-                                onPress={() => setShowNotif(false)}
-                              >
-                                <MaterialIcons name="close" size={20} color={isDarkMode ? "#E3F2FD" : "#1F1B18"} />
-                              </TouchableOpacity>
-                            </View>
-
-                            <ScrollView style={{ maxHeight: 500 }} contentContainerStyle={{ padding: 16, gap: 8 }}>
-                              {[1, 2, 3, 4, 5].map((i) => (
-                                <TouchableOpacity
-                                  key={i}
-                                  className="flex-row items-center p-4 bg-surfaceContainerLow dark:bg-[#1E293B] rounded-[16px]"
-                                >
-                                  <View className="w-11 h-11 rounded-full bg-primaryContainer dark:bg-[#334155] items-center justify-center mr-4">
-                                    <MaterialIcons name="notifications" size={22} color="#8B5000" />
-                                  </View>
-                                  <View className="flex-1">
-                                    <Text className="text-sm font-bold text-onSurface dark:text-[#E3F2FD] mb-0.5">{tNotifItem} {i}</Text>
-                                    <Text className="text-xs text-onSurfaceVariant dark:text-[#90CAF9]" numberOfLines={2}>{tNotifBody}</Text>
-                                  </View>
-                                  <Text className="text-xs text-onSurfaceVariant dark:text-[#90CAF9] ml-2">2j</Text>
-                                </TouchableOpacity>
-                              ))}
-                            </ScrollView>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
 
       {/* MAIN SCROLL CONTENT */}
                   <Animated.ScrollView
@@ -1075,7 +1071,7 @@ export default function Home() {
                                   {/* WISHLIST OVERLAY DI ATAS GAMBAR */}
                                                                     <TouchableOpacity
                                                                       onPress={() => {
-                                                                        const item = { id: wishId, brand: product.brand, name: product.name, price: `Rp ${product.price.toLocaleString('id-ID')}`, image: product.image };
+                                                                        const item = { id: wishId, slug: product.slug, brand: product.brand, name: product.name, price: `Rp ${product.price.toLocaleString('id-ID')}`, image: product.image };
                                                                         if (isWish) {
                                                                           removeFromWishlist(wishId);
                                                                           showSnackbar(tRemovedWishlist, () => addToWishlist(item));

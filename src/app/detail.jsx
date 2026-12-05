@@ -1,12 +1,10 @@
 /* eslint-disable react-hooks/refs */
-import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { View, ScrollView, Text, TouchableOpacity, Image, Modal, Pressable, Share, Linking, Animated, Easing } from 'react-native';
+import React, { useState, useRef, useEffect } from 'react';
+import { View, ScrollView, Text, TouchableOpacity, Image, Modal, Pressable, Share, Animated, Easing } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createURL } from 'expo-linking';
-import * as Clipboard from 'expo-clipboard';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useWishlist, addToWishlist, removeFromWishlist } from '../store/wishlist';
@@ -29,12 +27,10 @@ export default function Detail() {
   const [selectedColor, setSelectedColor] = useState('Blue');
   const [selectedRam, setSelectedRam] = useState(null);
   const [selectedRom, setSelectedRom] = useState(null);
-  const [showShare, setShowShare] = useState(false);
   const [showCartSheet, setShowCartSheet] = useState(false);
   const [showBuySheet, setShowBuySheet] = useState(false);
   const [cartQty, setCartQty] = useState(1);
   const [buyQty, setBuyQty] = useState(1);
-  const [copied, setCopied] = useState(false);
   const auth = useAuth();
   const user = auth?.user;
 
@@ -42,7 +38,6 @@ export default function Detail() {
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [imageUri, setImageUri] = useState(null);
 
   const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -53,32 +48,35 @@ export default function Detail() {
       return;
     }
 
-    // Muat cache lokal dulu agar detail produk tampil segera saat buka ulang
+    // Item wishlist lama bisa saja hanya menyimpan id ("product-4" / "4").
+    const lookup = String(slug).replace(/^product-/, '');
+    const cacheKey = `verse_cache_product_detail_v2_${lookup}`;
+
+    // Tampilkan cache segera, lalu SELALU ambil data terbaru di belakang
+    // supaya gambar/spesifikasi lama yang rusak tidak tersimpan selamanya.
+    let cached = null;
     try {
-      const cached = await AsyncStorage.getItem(`verse_cache_product_detail_${slug}`);
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        setProduct(parsed);
-        if (parsed.colors && parsed.colors.length > 0) {
-          setSelectedColor(parsed.colors[0]);
+      const raw = await AsyncStorage.getItem(cacheKey);
+      if (raw) {
+        cached = JSON.parse(raw);
+        setProduct(cached);
+        if (cached.colors && cached.colors.length > 0) {
+          setSelectedColor(cached.colors[0]);
         }
         setLoading(false);
-        return;
       }
     } catch (_e) {
       // ignore cache read error
     }
-    // Hapus cache lama agar gambar terbaru selalu di-load
-    AsyncStorage.removeItem(`verse_cache_product_detail_${slug}`).catch(() => {});
 
     let lastErr;
     for (let i = 0; i < 3; i++) {
       try {
-        setLoading(true);
+        if (!cached) setLoading(true);
         const API_URL = getApiBaseUrl();
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 8000);
-        const response = await fetch(`${API_URL}/api/product/${slug}`, { signal: controller.signal });
+        const response = await fetch(`${API_URL}/api/product/${encodeURIComponent(lookup)}`, { signal: controller.signal });
         clearTimeout(timeout);
         const data = await response.json();
 
@@ -87,10 +85,14 @@ export default function Detail() {
           if (data.colors && data.colors.length > 0) {
             setSelectedColor(data.colors[0]);
           }
-          AsyncStorage.setItem(`verse_cache_product_detail_${slug}`, JSON.stringify(data)).catch(() => {});
+          AsyncStorage.setItem(cacheKey, JSON.stringify(data)).catch(() => {});
+          setLoading(false);
           return;
         } else {
-          setError(data?.error || 'Produk tidak ditemukan');
+          if (!cached) {
+            setError(data?.error || 'Produk tidak ditemukan');
+            setLoading(false);
+          }
           return;
         }
       } catch (err) {
@@ -98,6 +100,12 @@ export default function Detail() {
         console.error('Error fetching product detail:', err);
         if (i < 2) await delay(1000);
       }
+    }
+
+    if (cached) {
+      // Tetap tampilkan cache saat jaringan bermasalah
+      setLoading(false);
+      return;
     }
     setError(lastErr?.message || 'Gagal terhubung ke server');
     setLoading(false);
@@ -108,23 +116,11 @@ export default function Detail() {
   }, [slug]);
 
   // Animasi bottom sheet (smooth, custom ease)
-  const sheetAnim = useRef(new Animated.Value(0)).current;
-  const backdropAnim = useRef(new Animated.Value(0)).current;
   const cartSheetAnim = useRef(new Animated.Value(0)).current;
   const cartBackdropAnim = useRef(new Animated.Value(0)).current;
   const buySheetAnim = useRef(new Animated.Value(0)).current;
   const buyBackdropAnim = useRef(new Animated.Value(0)).current;
   const SHEET_H = 620;
-
-  useEffect(() => {
-    if (showShare) {
-      Animated.parallel([
-        Animated.timing(sheetAnim, { toValue: 1, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-        Animated.timing(backdropAnim, { toValue: 1, duration: 220, useNativeDriver: true }),
-      ]).start();
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showShare]);
 
   useEffect(() => {
     if (showCartSheet) {
@@ -147,13 +143,6 @@ export default function Detail() {
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showBuySheet]);
-
-  const closeShare = () => {
-    Animated.parallel([
-      Animated.timing(sheetAnim, { toValue: 0, duration: 220, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
-      Animated.timing(backdropAnim, { toValue: 0, duration: 200, useNativeDriver: true }),
-    ]).start(() => setShowShare(false));
-  };
 
   const closeCartSheet = () => {
     Animated.parallel([
@@ -233,10 +222,6 @@ export default function Detail() {
     const tSelectColor = useTranslatedText('Select Color:');
     const tBuy = useTranslatedText('Buy');
     const tDetailSpec = useTranslatedText('Detail Spek');
-    const tShareProduct = useTranslatedText('Bagikan Produk');
-    const tCopyLink = useTranslatedText('Salin Tautan');
-    const tCopied = useTranslatedText('Tersalin!');
-    const tShareOthers = useTranslatedText('Lainnya');
     const tRemovedWishlist = useTranslatedText('Dihapus dari wishlist');
     const tAddedWishlist = useTranslatedText('Ditambahkan ke wishlist');
     const tUndo = useTranslatedText('Batal');
@@ -262,10 +247,13 @@ export default function Detail() {
     const productVariant = product?.storage?.[0] ? `${product.storage[0]}` : (product?.specs?.RAM ? `${product.specs.RAM} / ${product.specs['Internal Storage (ROM)'] || ''}` : '12GB/256GB');
     const productPrice = product?.price ? `Rp ${product.price.toLocaleString('id-ID')}` : 'Rp 21.999.000';
     const productStock = product?.stock ?? product?.stok ?? 0;
-    const productImage = useMemo(() => {
+    const productImage = (() => {
       const raw = product?.image;
-      return raw ? (raw.startsWith('http') ? raw + '?v=' + Date.now() : `${getApiBaseUrl()}${raw}?v=${Date.now()}`) : 'https://i.pinimg.com/736x/ec/af/f5/ecaff525c3f4e996bb93563082a7bc67.jpg';
-    }, [product]);
+      if (!raw) return null;
+      if (raw.startsWith('data:')) return raw;
+      if (raw.startsWith('http')) return raw;
+      return `${getApiBaseUrl()}${raw}`;
+    })();
     const productColors = product?.colors?.length > 0 ? product.colors.map((c, i) => ({ name: c, hex: ['#3B82F6', '#1E293B', '#94A3B8', '#EF4444', '#10B981'][i] || '#3B82F6' })) : [
       { name: 'Blue', hex: '#3B82F6' },
       { name: 'Black', hex: '#1E293B' },
@@ -331,81 +319,18 @@ export default function Detail() {
         }
       };
 
-    // Tautan saat ini untuk mengakses produk (deep link Expo)
-      const getShareUrl = () => createURL(`/detail?slug=${slug}`);
-    const getShareText = () => `Cek produk ini: ${productName} ${productVariant} - ${productPrice}`;
-
-  // Link khusus platform; null berarti fallback ke share sheet native
-  const buildPlatformUri = (platform) => {
-    const url = encodeURIComponent(getShareUrl());
-    const text = encodeURIComponent(getShareText());
-
-    switch (platform) {
-      case 'whatsapp':
-        return `https://wa.me/?text=${text}`;
-      case 'telegram':
-        return `https://t.me/share/url?url=${url}&text=${text}`;
-      case 'x':
-        return `https://twitter.com/intent/tweet?url=${url}&text=${text}`;
-      case 'facebook':
-        return `https://www.facebook.com/sharer/sharer.php?u=${url}`;
-      case 'line':
-        return `https://line.me/R/msg/text/?${text}`;
-      case 'linkedin':
-        return `https://www.linkedin.com/sharing/share-offsite/?url=${url}`;
-      case 'pinterest':
-        return `https://pinterest.com/pin/create/button/?url=${url}&description=${text}`;
-      case 'reddit':
-        return `https://www.reddit.com/submit?url=${url}&title=${text}`;
-      case 'email':
-        return `mailto:?subject=${encodeURIComponent(`${productName} - ${productPrice}`)}&body=${encodeURIComponent(`${getShareText()} ${getShareUrl()}`)}`;
-      default:
-        return null;
-    }
-  };
-
-  const handlePlatformShare = async (platform) => {
-    const uri = buildPlatformUri(platform);
-    const fallback = () => Share.share({ message: getShareText(), url: getShareUrl() });
-
-    try {
-      if (uri) {
-        await Linking.openURL(uri);
-      } else {
-        await fallback();
+    // Bagikan lewat share sheet native, sama seperti "Bagikan Aplikasi" di Akun
+    const handleShare = async () => {
+      const link = createURL(`/detail?slug=${String(slug).replace(/^product-/, '')}`);
+      try {
+        await Share.share({
+          message: `Cek produk ini di VersePhone: ${productName} ${productVariant} - ${productPrice}\n${link}`,
+          title: 'Bagikan Produk',
+        });
+      } catch {
+        // abaikan share dibatalkan
       }
-      closeShare();
-    } catch {
-      await fallback();
-      closeShare();
-    }
-  };
-
-  const handleMoreShare = () => {
-    Share.share({ message: getShareText(), url: getShareUrl() });
-    closeShare();
-  };
-
-  const handleCopyLink = async () => {
-    await Clipboard.setStringAsync(`${getShareText()} ${getShareUrl()}`);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const shareApps = [
-      { id: 'whatsapp', label: 'WhatsApp', icon: 'whatsapp', bg: '#25D366' },
-      { id: 'telegram', label: 'Telegram', icon: 'telegram-plane', bg: '#26A5E4' },
-      { id: 'x', label: 'X', icon: 'twitter', bg: '#000000' },
-      { id: 'facebook', label: 'Facebook', icon: 'facebook', bg: '#1877F2' },
-      { id: 'instagram', label: 'Instagram', icon: 'instagram', bg: '#E4405F' },
-      { id: 'tiktok', label: 'TikTok', icon: 'tiktok', bg: '#010101' },
-      { id: 'line', label: 'LINE', icon: 'line', bg: '#06C755' },
-      { id: 'linkedin', label: 'LinkedIn', icon: 'linkedin', bg: '#0A66C2' },
-      { id: 'pinterest', label: 'Pinterest', icon: 'pinterest', bg: '#E60023' },
-      { id: 'snapchat', label: 'Snapchat', icon: 'snapchat', bg: '#FFFC00', iconColor: '#111111' },
-      { id: 'reddit', label: 'Reddit', icon: 'reddit-alien', bg: '#FF4500' },
-      { id: 'email', label: 'Email', icon: 'envelope', bg: '#EA4335' },
-    ];
+    };
 
     // Loading / Error state
     if (loading) {
@@ -433,7 +358,7 @@ export default function Detail() {
         <View className="flex-row items-center px-4 mb-4">
           <IconButton icon="arrow-back" size="m" onPress={() => router.back()} className="mr-2" />
           <View className="flex-1 items-end">
-            <IconButton icon="share" size="s" onPress={() => setShowShare(true)} />
+            <IconButton icon="share" size="s" onPress={handleShare} />
           </View>
         </View>
 
@@ -447,7 +372,7 @@ export default function Detail() {
                     {/* GAMBAR DI ATAS — contain + bg putih agar tidak terpotong */}
                     <View className="w-full h-[400px] bg-white dark:bg-[#1E293B] relative overflow-hidden items-center justify-center">
                                           <ImageWithFallback
-                                            uri={imageUri || productImage}
+                                            uri={productImage}
                                             style={{ width: '100%', height: '100%' }}
                                             contentFit="contain"
                                             className="bg-white"
@@ -595,135 +520,6 @@ export default function Detail() {
                 <Text className="text-white font-bold text-sm">{tBuy}</Text>
               </TouchableOpacity>
             </View>
-
-      {/* ===== BOTTOM SHEET SHARE ===== */}
-      <Modal
-        visible={showShare}
-        transparent
-        animationType="none"
-        onRequestClose={closeShare}
-      >
-        <Pressable className="flex-1 justify-end" onPress={closeShare}>
-          {/* Backdrop fade */}
-          <Animated.View
-            className="absolute inset-0 bg-black/50"
-            style={{ opacity: backdropAnim }}
-          />
-
-          {/* Sheet geser dari bawah, nempel penuh di tepi bawah */}
-          <Animated.View
-            className="bg-surface dark:bg-[#0F172A] rounded-t-[24px] px-6 pt-3"
-            style={{
-              paddingBottom: insets.bottom + 16,
-              transform: [
-                {
-                  translateY: sheetAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [SHEET_H, 0],
-                  }),
-                },
-              ],
-            }}
-          >
-            <Pressable onPress={(e) => e.stopPropagation()}>
-              {/* Handle */}
-              <View className="w-10 h-1 rounded-full bg-slate-300 dark:bg-[#1E293B] self-center mb-4" />
-
-              {/* Header */}
-                            <View className="flex-row items-center justify-between mb-4">
-                              <Text className="text-lg font-bold text-onSurface dark:text-[#E3F2FD]">{tShareProduct}</Text>
-                <TouchableOpacity
-                  onPress={closeShare}
-                  className="w-9 h-9 rounded-full bg-surfaceContainerHigh dark:bg-[#1E293B] items-center justify-center"
-                  activeOpacity={0.7}
-                >
-                  <MaterialIcons name="close" size={20} color={isDark ? "#E3F2FD" : "#1F1B18"} />
-                </TouchableOpacity>
-              </View>
-
-              {/* Preview Produk */}
-              <View className="flex-row items-center bg-surfaceContainerLow dark:bg-[#1E293B] rounded-[16px] p-3">
-                <Image
-                  source={{ uri: productImage }}
-                  className="w-12 h-12 rounded-[10px] bg-surfaceContainerHighest dark:bg-[#334155] object-cover"
-                />
-                <View className="flex-1 ml-3">
-                  <Text className="text-sm font-bold text-onSurface dark:text-[#E3F2FD]" numberOfLines={1}>
-                    {productName} {productVariant}
-                  </Text>
-                  <Text className="text-sm font-bold text-primary dark:text-[#90CAF9] mt-0.5">
-                    {productPrice}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Grid Platform (12 platform, bisa discroll) */}
-              <Text className="text-xs text-onSurfaceVariant dark:text-[#90CAF9] font-semibold mt-5 mb-3">
-                Bagikan ke
-              </Text>
-              <ScrollView
-                style={{ maxHeight: 264 }}
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={{
-                  flexDirection: 'row',
-                  flexWrap: 'wrap',
-                  gap: 12,
-                }}
-              >
-                {shareApps.map((app) => (
-                  <TouchableOpacity
-                    key={app.id}
-                    className="w-[22%] items-center mb-2"
-                    activeOpacity={0.8}
-                    onPress={() => handlePlatformShare(app.id)}
-                  >
-                    <View
-                      className="w-14 h-14 rounded-full items-center justify-center shadow-sm elevation-2"
-                      style={{ backgroundColor: app.bg }}
-                    >
-                      <FontAwesome5
-                        name={app.icon}
-                        size={24}
-                        color={app.iconColor || '#FFFFFF'}
-                      />
-                    </View>
-                    <Text className="text-[10px] text-onSurfaceVariant dark:text-[#90CAF9] text-center mt-1.5" numberOfLines={1}>
-                      {app.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-
-              {/* Aksi */}
-              <View className="flex-row gap-2 mt-5">
-                <TouchableOpacity
-                  onPress={handleCopyLink}
-                  activeOpacity={0.8}
-                  className="flex-1 bg-primary rounded-full h-11 items-center justify-center flex-row"
-                >
-                  <MaterialIcons
-                                      name={copied ? 'check' : 'link'}
-                                      size={18}
-                                      color="#FFFFFF"
-                                    />
-                                    <Text className="text-white font-bold text-sm ml-1.5">
-                                      {copied ? tCopied : tCopyLink}
-                                    </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={handleMoreShare}
-                  activeOpacity={0.8}
-                  className="flex-1 border border-outline dark:border-[#334155] rounded-full h-11 items-center justify-center flex-row"
-                >
-                  <MaterialIcons name="share" size={18} color="#2196F3" />
-                                    <Text className="text-primary dark:text-[#90CAF9] font-bold text-sm ml-1.5">{tShareOthers}</Text>
-                </TouchableOpacity>
-              </View>
-            </Pressable>
-          </Animated.View>
-        </Pressable>
-      </Modal>
 
       {/* ===== BOTTOM SHEET CART ===== */}
       <Modal

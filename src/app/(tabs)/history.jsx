@@ -195,7 +195,7 @@ function OrderCard({ order, onOpen, onConfirmDelivered, onCheckPayment, isUpdati
               ) : (
                 <>
                   <MaterialIcons name="check" size={14} color="#FFFFFF" />
-                  <Text className="text-white text-xs font-bold">
+                  <Text className="text-white text-sm font-bold">
                     <T>Pesanan Diterima</T>
                   </Text>
                 </>

@@ -193,6 +193,20 @@ export async function logout() {
   clearAuth();
 }
 
+// Perbarui profil (username & nomor telepon) lalu sinkronkan state global.
+export async function updateProfile({ username, no_hp }) {
+  try {
+    const data = await apiRequest("/api/profile", {
+      method: "PUT",
+      body: JSON.stringify({ username, no_hp }),
+    });
+    setAuth(data.user, null, data.token || authState.token);
+    return { success: true, user: data.user, message: data.message };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
 export async function checkSession() {
   setLoading(true);
   try {

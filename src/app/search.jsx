@@ -222,6 +222,7 @@ export default function SearchScreen() {
                       onPress={() => {
                         const item = {
                           id: wishId,
+                          slug: product.slug,
                           brand: product.brand,
                           name: product.name,
                           price: `Rp ${product.price.toLocaleString('id-ID')}`,

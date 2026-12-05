@@ -1,0 +1,228 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { TopAppBar } from '../components/TopAppBar';
+import { useAuth, updateProfile, getAuthHeaders } from '../store/auth';
+import { useThemeMode } from '../store/theme-store';
+import { getApiBaseUrl } from '../lib/api';
+import { useVerseAlert } from '../hooks/useVerseAlert';
+
+export default function EditProfil() {
+  const router = useRouter();
+  const isDark = useThemeMode();
+  const { user } = useAuth();
+  const { alert } = useVerseAlert();
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [username, setUsername] = useState('');
+  const [noHp, setNoHp] = useState('');
+  const [email, setEmail] = useState('');
+
+  const inputClass =
+    'bg-surfaceContainerLow dark:bg-[#1E293B] px-4 py-3 rounded-[12px] text-sm text-onSurface dark:text-[#E3F2FD] border border-outlineVariant dark:border-[#334155]';
+  const placeholderColor = isDark ? '#9CA3AF' : '#79747E';
+
+  useEffect(() => {
+    let alive = true;
+
+    const loadProfile = async () => {
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 8000);
+        const res = await fetch(`${getApiBaseUrl()}/api/profile`, {
+          headers: getAuthHeaders(),
+          signal: controller.signal,
+        });
+        clearTimeout(timeout);
+        const data = await res.json();
+        if (!alive) return;
+        if (res.ok && data.user) {
+          setUsername(data.user.username || '');
+          setNoHp(data.user.no_hp || '');
+          setEmail(data.user.email || '');
+        } else {
+          setUsername(user.username || '');
+          setEmail(user.email || '');
+        }
+      } catch {
+        if (!alive) return;
+        setUsername(user.username || '');
+        setEmail(user.email || '');
+      } finally {
+        if (alive) setLoading(false);
+      }
+    };
+
+    loadProfile();
+    return () => {
+      alive = false;
+    };
+  }, [user]);
+
+  const handleSave = async () => {
+    const cleanUsername = username.trim();
+    const cleanPhone = noHp.replace(/[\s-]/g, '');
+
+    if (!/^[a-zA-Z0-9._-]{3,30}$/.test(cleanUsername)) {
+      alert('Username Tidak Valid', 'Username 3-30 karakter, hanya huruf, angka, titik, garis bawah, atau strip.');
+      return;
+    }
+    if (!/^[0-9]{9,13}$/.test(cleanPhone)) {
+      alert('Nomor Telepon Tidak Valid', 'Nomor telepon harus 9-13 digit angka.');
+      return;
+    }
+
+    setSaving(true);
+    const result = await updateProfile({ username: cleanUsername, no_hp: cleanPhone });
+    setSaving(false);
+
+    if (result.success) {
+      alert('Berhasil', 'Profil berhasil diperbarui.', [
+        { text: 'OK', onPress: () => router.back() },
+      ]);
+    } else {
+      alert('Gagal Menyimpan', result.error || 'Terjadi kesalahan, coba lagi.');
+    }
+  };
+
+  return (
+    <View className="flex-1 bg-surface dark:bg-[#0F172A]">
+      <TopAppBar title="Edit Profil" leftIcon="arrow-back" />
+
+      {!user ? (
+        <View className="flex-1 items-center justify-center px-8" style={{ paddingBottom: 100 }}>
+          <View className="w-24 h-24 rounded-full bg-surfaceContainerHigh dark:bg-[#1E293B] items-center justify-center">
+            <MaterialIcons name="lock" size={44} color="#2196F3" />
+          </View>
+          <Text className="text-lg font-bold text-onSurface dark:text-[#E3F2FD] mt-5">Silakan Login</Text>
+          <Text className="text-sm text-onSurfaceVariant dark:text-[#90CAF9] text-center mt-2 leading-5">
+            Login untuk mengubah profil akun Anda.
+          </Text>
+          <TouchableOpacity
+            onPress={() => router.push('/login')}
+            activeOpacity={0.8}
+            className="mt-6 bg-primary px-6 py-3.5 rounded-[16px] shadow-md flex-row items-center justify-center gap-2"
+          >
+            <MaterialIcons name="login" size={20} color="#FFFFFF" />
+            <Text className="text-white font-bold text-base">Masuk</Text>
+          </TouchableOpacity>
+        </View>
+      ) : loading ? (
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator color="#2196F3" />
+          <Text className="text-xs text-onSurfaceVariant dark:text-[#90CAF9] mt-3">Memuat profil...</Text>
+        </View>
+      ) : (
+        <KeyboardAvoidingView
+          className="flex-1"
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <ScrollView
+            contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            {/* Kartu identitas */}
+            <View className="items-center mb-6">
+              <View className="w-20 h-20 rounded-full bg-primaryContainer dark:bg-[#1E3A5F] items-center justify-center">
+                <MaterialIcons name="person" size={44} color={isDark ? '#90CAF9' : '#0D47A1'} />
+              </View>
+              <Text className="text-base font-bold text-onSurface dark:text-[#E3F2FD] mt-3">
+                {username || 'Pengguna'}
+              </Text>
+              <Text className="text-xs text-onSurfaceVariant dark:text-[#90CAF9] mt-0.5">
+                {email || 'email@example.com'}
+              </Text>
+            </View>
+
+            <Text className="px-1 mb-2 text-base font-bold text-onSurface dark:text-[#E3F2FD]">Data Akun</Text>
+
+            <View className="bg-surfaceContainerLow dark:bg-[#1E293B] rounded-[20px] p-4 gap-4 shadow-sm elevation-1">
+              <View>
+                <Text className="text-xs font-semibold text-onSurfaceVariant dark:text-[#90CAF9] mb-1.5">
+                  Username
+                </Text>
+                <TextInput
+                  value={username}
+                  onChangeText={setUsername}
+                  placeholder="Masukkan username"
+                  placeholderTextColor={placeholderColor}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  maxLength={30}
+                  className={inputClass}
+                />
+                <Text className="text-[11px] text-outline dark:text-[#90CAF9]/70 mt-1.5">
+                  3-30 karakter, hanya huruf, angka, titik, garis bawah, atau strip.
+                </Text>
+              </View>
+
+              <View>
+                <Text className="text-xs font-semibold text-onSurfaceVariant dark:text-[#90CAF9] mb-1.5">
+                  Nomor Telepon
+                </Text>
+                <TextInput
+                  value={noHp}
+                  onChangeText={(text) => setNoHp(text.replace(/[^0-9]/g, ''))}
+                  placeholder="Contoh: 081234567890"
+                  placeholderTextColor={placeholderColor}
+                  keyboardType="phone-pad"
+                  maxLength={13}
+                  className={inputClass}
+                />
+              </View>
+
+              <View>
+                <Text className="text-xs font-semibold text-onSurfaceVariant dark:text-[#90CAF9] mb-1.5">
+                  Email
+                </Text>
+                <View className="bg-surfaceContainerHigh dark:bg-[#0F172A] px-4 py-3 rounded-[12px] border border-outlineVariant dark:border-[#334155] flex-row items-center">
+                  <MaterialIcons name="mail-outline" size={18} color={isDark ? '#9CA3AF' : '#80756C'} />
+                  <Text className="text-sm text-onSurfaceVariant dark:text-[#90CAF9] ml-2 flex-1" numberOfLines={1}>
+                    {email || '-'}
+                  </Text>
+                  <Text className="text-[10px] font-bold text-outline dark:text-[#90CAF9]/70 uppercase">
+                    Tetap
+                  </Text>
+                </View>
+              </View>
+            </View>
+
+            <TouchableOpacity
+              onPress={handleSave}
+              disabled={saving}
+              activeOpacity={0.85}
+              className={`mt-6 h-12 rounded-full items-center justify-center flex-row gap-2 shadow-md ${
+                saving ? 'bg-primary/60' : 'bg-primary'
+              }`}
+            >
+              {saving ? (
+                <ActivityIndicator color="#FFFFFF" size="small" />
+              ) : (
+                <MaterialIcons name="check" size={18} color="#FFFFFF" />
+              )}
+              <Text className="text-white font-bold text-base">
+                {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
+              </Text>
+            </TouchableOpacity>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      )}
+    </View>
+  );
+}

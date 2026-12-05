@@ -1,8 +1,9 @@
 import React from 'react';
-import { View, ScrollView, Text, TouchableOpacity, Image } from 'react-native';
+import { View, ScrollView, Text, TouchableOpacity } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { TopAppBar } from '../../components/TopAppBar';
+import ImageWithFallback from '../../components/ImageWithFallback';
 import { useWishlist, removeFromWishlist } from '../../store/wishlist';
 import { useTranslatedText } from '../../store/language-store';
 import { useRouter } from 'expo-router';
@@ -13,7 +14,11 @@ function WishlistCard({ item }) {
   const router = useRouter();
 
   const handleNavigate = () => {
-    router.push(`/detail?slug=${item.slug || item.id}`);
+    // Item wishlist lama hanya menyimpan id ("product-4"/4) tanpa slug.
+    // Buang prefix "product-" agar server bisa mencari lewat id_produk.
+    const target = item.slug || String(item.id || '').replace(/^product-/, '');
+    if (!target) return;
+    router.push(`/detail?slug=${encodeURIComponent(target)}`);
   };
 
   const handleRemove = () => {
@@ -28,10 +33,10 @@ function WishlistCard({ item }) {
     >
       {/* Container gambar dengan background putih */}
       <View className="w-full aspect-square relative bg-white dark:bg-[#1E293B] items-center justify-center p-3">
-        <Image
-          source={{ uri: item.image }}
-          className="w-full h-full"
-          resizeMode="contain"
+        <ImageWithFallback
+          uri={item.image}
+          style={{ width: '100%', height: '100%' }}
+          contentFit="contain"
         />
         {/* Tombol like warna biru di atas kiri */}
         <TouchableOpacity

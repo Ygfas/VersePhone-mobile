@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Switch, Share } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { TopAppBar } from '../../components/TopAppBar';
 import { useThemeMode, setDarkMode } from '../../store/theme-store';
 import { useLanguage, setLanguage, useTranslatedText } from '../../store/language-store';
-import { useAuth, logout, checkSession } from '../../store/auth';
+import { useAuth, logout, checkSession, getAuthHeaders } from '../../store/auth';
+import { getApiBaseUrl } from '../../lib/api';
 import { useVerseAlert } from '../../hooks/useVerseAlert';
 
 
@@ -64,7 +65,7 @@ export default function More() {
   const { alert } = useVerseAlert();
   const lang = useLanguage();
   const { user } = useAuth();
-  const [isNotifOn, setIsNotifOn] = useState(true);
+  const [unreadCount, setUnreadCount] = useState(0);
   const tHello = useTranslatedText('Halo, Pengunjung!');
   const tSub = useTranslatedText('Masuk untuk akses pesanan & fitur lengkap');
   const tLogin = useTranslatedText('Masuk');
@@ -73,6 +74,40 @@ export default function More() {
   useEffect(() => {
     checkSession();
   }, []);
+
+  // Jumlah notifikasi belum dibaca, disegarkan tiap kali halaman Akun dibuka
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      const loadUnread = async () => {
+        if (!user) {
+          setUnreadCount(0);
+          return;
+        }
+        try {
+          const endpoint =
+            String(user.role || '').toLowerCase() === 'admin'
+              ? '/api/dashboard/notifications?structured=1'
+              : '/api/notifications';
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 6000);
+          const res = await fetch(`${getApiBaseUrl()}${endpoint}`, {
+            headers: getAuthHeaders(),
+            signal: controller.signal,
+          });
+          clearTimeout(timeout);
+          const data = await res.json();
+          if (alive && res.ok) setUnreadCount(Number(data.unreadCount || 0));
+        } catch {
+          // biarkan angka terakhir saat offline
+        }
+      };
+      loadUnread();
+      return () => {
+        alive = false;
+      };
+    }, [user])
+  );
 
   return (
     <View className="flex-1 bg-surface dark:bg-[#0F172A]">
@@ -157,6 +192,33 @@ export default function More() {
           </SettingsSection>
         )}
 
+        {/* AKUN SAYA */}
+        {user && (
+          <SettingsSection title="Akun Saya">
+            <SettingsRow
+              icon="edit"
+              title="Edit Profil"
+              value="Username & No. HP"
+              onPress={() => router.push('/edit-profil')}
+            />
+            <SettingsRow
+              icon="notifications"
+              title="Notifikasi"
+              onPress={() => router.push('/notifikasi')}
+              right={
+                unreadCount > 0 ? (
+                  <View className="min-w-[24px] h-6 px-1.5 rounded-full bg-primary items-center justify-center">
+                    <Text className="text-white text-[11px] font-bold">
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </Text>
+                  </View>
+                ) : undefined
+              }
+              isLast
+            />
+          </SettingsSection>
+        )}
+
         {/* PESANAN */}
         <SettingsSection title="Pesanan">
           <SettingsRow
@@ -179,18 +241,6 @@ export default function More() {
 
         {/* PREFERENSI */}
         <SettingsSection title="Preferensi">
-          <SettingsRow
-            icon="notifications"
-            title="Notifikasi"
-            right={
-              <Switch
-                value={isNotifOn}
-                onValueChange={setIsNotifOn}
-                trackColor={{ false: '#90CAF9', true: '#2196F3' }}
-                thumbColor="#FFFFFF"
-              />
-            }
-          />
           <SettingsRow
             icon="dark-mode"
             title="Mode Gelap"

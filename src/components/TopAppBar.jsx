@@ -38,7 +38,7 @@ export const TopAppBar = ({
             </TouchableOpacity>
           )}
           {mode === 'small' && title && (
-            <Text className="text-xl font-medium text-onSurface dark:text-[#E3F2FD]">{tTitle}</Text>
+            <Text className="text-2xl ml-2 font-medium text-onSurface dark:text-[#E3F2FD]">{tTitle}</Text>
           )}
         </View>
         
