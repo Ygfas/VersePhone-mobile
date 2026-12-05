@@ -90,6 +90,7 @@ export default function RootLayout() {
               <Stack.Screen name="(tabs)" options={{ cardStyle: { backgroundColor: isDark ? '#0F172A' : '#FFFFFF' } }} />
                           <Stack.Screen name="(admin)" options={{ cardStyle: { backgroundColor: isDark ? '#0F172A' : '#FFFFFF' } }} />
               <Stack.Screen name="loading" options={{ animation: 'fade' }} />
+              <Stack.Screen name="google-auth" options={{ animation: 'fade' }} />
               <Stack.Screen name="detail" options={{ 
                 animation: 'slide_from_right',
                 cardStyle: { backgroundColor: isDark ? '#0F172A' : '#FFFFFF' }

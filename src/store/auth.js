@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from "react";
+import { AppState } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getApiBaseUrl } from "../lib/api";
-import * as AuthSession from "expo-auth-session";
 import * as WebBrowser from "expo-web-browser";
-import Constants from "expo-constants";
+import * as Linking from "expo-linking";
+import * as Crypto from "expo-crypto";
 import { setWishlistUser, clearWishlistUser } from "./wishlist";
 import { setCartUser, clearCartUser } from "./cart";
 import { setAddressUser, clearAddressUser } from "./address";
@@ -141,43 +142,70 @@ export async function register(name, phone, email, password) {
   }
 }
 
+// Login Google lewat browser sistem (bukan WebView) supaya Google tidak
+// memblokir dengan error "disallowed_useragent". Sesi dibuat di server oleh
+// callback Google, aplikasi tinggal mengambil tokennya.
 export async function loginWithGoogle() {
   setLoading(true);
   try {
-    const clientId =
-      Constants.expoConfig?.extra?.Google_client_auth ||
-      process.env.Google_client_auth ||
-      "56321620017-urs0kl8hr0lghilh2h6sie3o51s3pijv.apps.googleusercontent.com";
+    const baseUrl = getApiBaseUrl();
+    const state =
+      typeof Crypto.randomUUID === "function"
+        ? Crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const redirect = Linking.createURL("google-auth");
 
-    const redirectUri = "com.versephone.app://oauth2redirect";
+    const authUrl = `${baseUrl}/api/auth/google-web?state=${encodeURIComponent(
+      state
+    )}&redirect=${encodeURIComponent(redirect)}`;
 
-    const discovery = await AuthSession.fetchDiscoveryAsync("https://accounts.google.com");
+    // Browser sistem (Custom Tab / SFSafariViewController), bukan WebView.
+    WebBrowser.openAuthSessionAsync(authUrl, redirect).catch(() => {});
 
-    const authRequest = new AuthSession.AuthRequest({
-      clientId,
-      scopes: ["openid", "profile", "email"],
-      redirectUri,
-      responseType: AuthSession.ResponseType.Code,
-      usePKCE: true,
+    // Callback Google menyimpan sesi di server; ambil tokennya di sini.
+    const ambilSesi = async () => {
+      try {
+        const res = await fetch(
+          `${baseUrl}/api/auth/google/session?state=${encodeURIComponent(state)}`
+        );
+        if (!res.ok) return null;
+        const data = await res.json();
+        return data.token && data.user ? data : null;
+      } catch {
+        return null; // jaringan belum siap
+      }
+    };
+
+    // Hentikan polling segera setelah pengguna kembali dari browser tanpa
+    // menyelesaikan login (biar tidak menggantung 2 menit).
+    let leftApp = false;
+    let cameBack = false;
+    const appStateSub = AppState.addEventListener("change", (next) => {
+      if (next === "background") leftApp = true;
+      else if (next === "active" && leftApp) cameBack = true;
     });
 
-    const result = await authRequest.promptAsync(discovery);
-
-    if (result.type === "success") {
-      const { code } = result.params;
-      const data = await apiRequest("/api/auth/google", {
-        method: "POST",
-        body: JSON.stringify({ code }),
-      });
-
-      setAuth(data.user, null, data.token || null);
-      return { success: true, role: data.role, user: data.user };
+    const deadline = Date.now() + 120000;
+    let sesi = null;
+    while (Date.now() < deadline) {
+      sesi = await ambilSesi();
+      if (sesi) break;
+      if (cameBack) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        sesi = await ambilSesi();
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1500));
     }
-    if (result.type === "cancel") {
-      setAuth(null, "Login dibatalkan", null);
-      return { success: false, error: "Login dibatalkan" };
+    appStateSub.remove();
+
+    if (sesi) {
+      setAuth(sesi.user, null, sesi.token);
+      return { success: true, role: sesi.role, user: sesi.user };
     }
-    throw new Error(result.error?.message || "Gagal login Google");
+
+    setAuth(null, "Login dibatalkan", null);
+    return { success: false, error: "Login dibatalkan" };
   } catch (error) {
     setAuth(null, error.message, null);
     return { success: false, error: error.message };
