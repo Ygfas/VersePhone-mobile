@@ -13,7 +13,8 @@ import { useAuth } from '../store/auth';
 import { useThemeMode } from '../store/theme-store';
 import { useTranslatedText } from '../store/language-store';
 import { IconButton } from '../components/Button';
-import { Card } from '../components/Card';
+import ProductReviews from '../components/ProductReviews';
+import GlassCard from '../components/GlassCard';
 import ImageWithFallback from '../components/ImageWithFallback';
 import { getApiBaseUrl } from '../lib/api';
 import { useVerseAlert } from '../hooks/useVerseAlert';
@@ -364,13 +365,10 @@ export default function Detail() {
 
         <ScrollView contentContainerStyle={{ paddingBottom: 100, gap: 20 }} className="mx-4">
 
-                  {/* Card Produk — gambar di ATAS, contain tidak terpotong */}
-                  <Card
-                    mode="filled"
-                    className="rounded-[12px] overflow-hidden bg-white dark:bg-[#1E293B] border border-blue-500 dark:border-[#334155]"
-                  >
+                  {/* Kartu produk — neumorph + kaca (GlassCard) */}
+                  <GlassCard isDark={isDark} radius={20}>
                     {/* GAMBAR DI ATAS — contain + bg putih agar tidak terpotong */}
-                    <View className="w-full h-[400px] bg-white dark:bg-[#1E293B] relative overflow-hidden items-center justify-center">
+                    <View className="w-full h-[400px] bg-white dark:bg-[#0F172A] relative overflow-hidden items-center justify-center">
                                           <ImageWithFallback
                                             uri={productImage}
                                             style={{ width: '100%', height: '100%' }}
@@ -380,7 +378,7 @@ export default function Detail() {
                                         </View>
 
                                         {/* KONTEN TEKS DI BAWAH GAMBAR */}
-                    <View className="p-4 gap-1">
+                    <View className="p-4 gap-1 border-t border-[#EDF3FB] dark:border-[#334155]">
                         <Text className="text-xs text-outline dark:text-[#E3F2FD] font-semibold tracking-wider uppercase">
                                         {productBrand}
                                       </Text>
@@ -407,7 +405,7 @@ export default function Detail() {
                                 <TouchableOpacity
                                   key={c.name}
                                   onPress={() => setSelectedColor(c.name)}
-                                  className={`flex-row items-center rounded-full ${isSelected ? 'bg-slate-200 dark:bg-slate-700 p-1 pr-3' : 'p-1'
+                                  className={`flex-row items-center rounded-full ${isSelected ? 'bg-white/80 dark:bg-[#334155] p-1 pr-3' : 'p-1'
                                     }`}
                                 >
                                   <View
@@ -436,7 +434,7 @@ export default function Detail() {
                                 <TouchableOpacity
                                   key={ram}
                                   onPress={() => setSelectedRam(ram)}
-                                  className={`px-3 py-1.5 rounded-full border ${isSelected ? 'bg-primary border-primary' : 'bg-surfaceContainerLow dark:bg-[#1E293B] border-outlineVariant dark:border-[#334155]'}`}
+                                  className={`px-3 py-1.5 rounded-full border ${isSelected ? 'bg-primary border-primary' : 'bg-white/70 dark:bg-[#0F172A]/60 border-white dark:border-[#334155]'}`}
                                 >
                                   <Text className={`text-xs font-bold ${isSelected ? 'text-white' : 'text-onSurface dark:text-[#E3F2FD]'}`}>{ram}</Text>
                                 </TouchableOpacity>
@@ -455,7 +453,7 @@ export default function Detail() {
                                 <TouchableOpacity
                                   key={rom}
                                   onPress={() => setSelectedRom(rom)}
-                                  className={`px-3 py-1.5 rounded-full border ${isSelected ? 'bg-primary border-primary' : 'bg-surfaceContainerLow dark:bg-[#1E293B] border-outlineVariant dark:border-[#334155]'}`}
+                                  className={`px-3 py-1.5 rounded-full border ${isSelected ? 'bg-primary border-primary' : 'bg-white/70 dark:bg-[#0F172A]/60 border-white dark:border-[#334155]'}`}
                                 >
                                   <Text className={`text-xs font-bold ${isSelected ? 'text-white' : 'text-onSurface dark:text-[#E3F2FD]'}`}>{rom}</Text>
                                 </TouchableOpacity>
@@ -464,31 +462,33 @@ export default function Detail() {
                           </View>
                         </View>
                     </View>
-        </Card>
+        </GlassCard>
 
         {/* Judul Detail Spek di luar/di atas Box */}
                         <View className="mt-2">
                           <Text className="text-lg text-onSurface dark:text-[#E3F2FD] font-bold mb-3">{tDetailSpec}</Text>
 
-                  {/* Box Container Spek */}
-                  <View className="bg-surfaceContainerHigh dark:bg-[#1E293B] rounded-[10px] p-3">
+                  {/* Box Container Spek — daftar bersih di panel kaca */}
+                  <GlassCard isDark={isDark} radius={16}>
                     {productSpecs.map((item, index) => {
-                      const isEven = index % 2 === 0;
+                      const isLast = index === productSpecs.length - 1;
                       return (
                         <View
                           key={index}
-                          className={`flex-row justify-between items-center py-3 ${isEven ? 'bg-surfaceContainerHigh dark:bg-[#1E293B]' : 'bg-blue-200 dark:bg-[#1E3A5F]'
-                            }`}
+                          className={`flex-row justify-between items-center py-3 px-3 ${isLast ? '' : 'border-b border-[#EDF3FB] dark:border-[#334155]'}`}
                         >
-                          <Text className="text-sm font-medium text-blue-500 dark:text-[#90CAF9] flex-1 p-2">{item.label}</Text>
-                          <Text className="text-sm font-semibold text-onSurface dark:text-[#E3F2FD] flex-1 text-right p-2">
+                          <Text className="text-sm font-medium text-blue-500 dark:text-[#90CAF9] flex-1">{item.label}</Text>
+                          <Text className="text-sm font-semibold text-onSurface dark:text-[#E3F2FD] flex-1 text-right">
                             {item.value}
                           </Text>
                         </View>
                       );
                     })}
-                  </View>
+                  </GlassCard>
                 </View>
+
+        {/* ULASAN & RATING PRODUK */}
+        {product?.id ? <ProductReviews productId={product.id} /> : null}
       </ScrollView>
 
       {/* BOTTOM BAR — Wishlist + Keranjang + Beli */}

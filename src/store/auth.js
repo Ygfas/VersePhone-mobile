@@ -70,14 +70,30 @@ async function apiRequest(endpoint, options = {}) {
     credentials: "include",
   };
 
-  const response = await fetch(url, {
-    ...defaultOptions,
-    ...options,
-    headers: {
-      ...defaultOptions.headers,
-      ...(options.headers || {}),
-    },
-  });
+  // Tanpa timeout, login bisa menggantung selamanya saat server/DB tidak
+  // merespons ("login lama kyk ga terhubung"). Batasi 15 detik.
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+
+  let response;
+  try {
+    response = await fetch(url, {
+      ...defaultOptions,
+      ...options,
+      signal: controller.signal,
+      headers: {
+        ...defaultOptions.headers,
+        ...(options.headers || {}),
+      },
+    });
+  } catch (error) {
+    if (error?.name === "AbortError") {
+      throw new Error("Server tidak merespons. Periksa koneksi lalu coba lagi.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));

@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { getApiBaseUrl } from '../../lib/api';
 import ImageWithFallback from '../../components/ImageWithFallback';
+import RatingStars from '../../components/RatingStars';
+import GlassCard from '../../components/GlassCard';
 import { setCurrentArticle } from '../../store/article-view';
 import { setCurrentPromo } from '../../store/promo-view';
 import { useThemeMode } from '../../store/theme-store';
@@ -345,7 +347,7 @@ export default function Home() {
               ? '/api/dashboard/notifications?structured=1'
               : '/api/notifications';
           const controller = new AbortController();
-          const timeout = setTimeout(() => controller.abort(), 6000);
+          const timeout = setTimeout(() => controller.abort(), 12000);
           const res = await fetch(`${getApiBaseUrl()}${endpoint}`, {
             headers: getAuthHeaders(),
             signal: controller.signal,
@@ -494,7 +496,7 @@ export default function Home() {
       if (products.length === 0) setProductsLoading(true);
       const API_URL = getApiBaseUrl();
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 6000);
+      const timeout = setTimeout(() => controller.abort(), 12000);
       const response = await fetch(`${API_URL}/api/product`, { signal: controller.signal });
       clearTimeout(timeout);
       const data = await response.json();
@@ -517,6 +519,8 @@ export default function Home() {
               stock: item?.stok ?? 0,
               image,
               slug,
+              rating: Number(item?.rating_average || 0),
+              reviewCount: Number(item?.review_count || 0),
             };
           } catch {
             return null;
@@ -543,17 +547,20 @@ export default function Home() {
       if (iklan.length === 0) setIklanLoading(true);
       const API_URL = getApiBaseUrl();
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 6000);
+      const timeout = setTimeout(() => controller.abort(), 12000);
       const response = await fetch(`${API_URL}/api/iklan`, { signal: controller.signal });
       clearTimeout(timeout);
       const data = await response.json();
       if (response.ok && Array.isArray(data)) {
-        const mapped = data.map((item, idx) => ({
-          id: item?.id_iklan ?? idx,
-          title: item?.title ?? 'Promo',
-          body: item?.text ?? '',
-          image: item?.gambar ?? null,
-        }));
+        const mapped = data.map((item, idx) => {
+          const raw = item?.gambar;
+          return {
+            id: item?.id_iklan ?? idx,
+            title: item?.title ?? 'Promo',
+            body: item?.text ?? '',
+            image: typeof raw === 'string' && raw.startsWith('/') ? `${API_URL}${raw}` : raw ?? null,
+          };
+        });
         setIklan(mapped);
         AsyncStorage.setItem('verse_cache_iklan', JSON.stringify(mapped)).catch(() => {});
       }
@@ -569,7 +576,7 @@ export default function Home() {
       if (articles.length === 0) setArticlesLoading(true);
       const API_URL = getApiBaseUrl();
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 6000);
+      const timeout = setTimeout(() => controller.abort(), 12000);
       const response = await fetch(`${API_URL}/api/artikel`, { signal: controller.signal });
       clearTimeout(timeout);
       const data = await response.json();
@@ -637,7 +644,7 @@ export default function Home() {
 
   const wishlistIds = new Set(useWishlist().map((w) => w.id));
 
-  const carouselData = [
+  const [carouselData, setCarouselData] = useState([
     { id: 1, image: require('../../../assets/thumbnail/xiaomi1.jpg') },
     { id: 2, image: require('../../../assets/thumbnail/samsung1.jpg') },
     { id: 3, image: require('../../../assets/thumbnail/ip1.jpg') },
@@ -645,7 +652,38 @@ export default function Home() {
     { id: 5, image: require('../../../assets/thumbnail/oppo1.jpg') },
     { id: 6, image: require('../../../assets/thumbnail/iqoo1.jpg') },
     { id: 7, image: require('../../../assets/thumbnail/infinix1.jpg') },
-  ];
+  ]);
+
+  // Slide carousel diambil dari tabel `carousel` (gambar BLOB di-stream lewat
+  // /api/carousel/image/[id]). Gambar lokal hanya dipakai kalau API kosong.
+  useEffect(() => {
+    let aktif = true;
+    (async () => {
+      try {
+        const API_URL = getApiBaseUrl();
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 12000);
+        const response = await fetch(`${API_URL}/api/carousel`, { signal: controller.signal });
+        clearTimeout(timeout);
+        const data = await response.json();
+        if (aktif && response.ok && Array.isArray(data) && data.length > 0) {
+          setCarouselData(
+            data.map((slide, index) => ({
+              id: slide.id ?? index,
+              image: String(slide.image || '').startsWith('http')
+                ? slide.image
+                : `${API_URL}${slide.image}`,
+            }))
+          );
+        }
+      } catch {
+        // biarkan gambar lokal tampil
+      }
+    })();
+    return () => {
+      aktif = false;
+    };
+  }, []);
 
   const brandList = [
     { id: 1, name: 'Apple', logo: require('../../../assets/brand/iphone.jpg') },
@@ -692,20 +730,35 @@ export default function Home() {
             gap: 12,
             backgroundColor: scrollY.interpolate({
               inputRange: [screenHeight * 0.3, screenHeight * 0.5],
-              outputRange: isDarkMode ? ['rgba(15,23,42,0)', 'rgba(15,23,42,0.97)'] : ['rgba(254,248,244,0)', 'rgba(254,248,244,0.97)'],
+              outputRange: isDarkMode ? ['rgba(15,23,42,0)', 'rgba(15,23,42,0.5)'] : ['rgba(10, 37, 64, 0)', 'rgba(10, 37, 64, 0.5)'],
               extrapolate: 'clamp',
             }),
           },
         ]}
       >
-        <View className="flex-1 flex-row items-center bg-surfaceContainerHigh dark:bg-[#1E293B] rounded-full h-[44px] px-3">
+        {/* 1. Search Bar */}
+        <View
+          style={{
+            backgroundColor: isDarkMode ? "rgba(144, 202, 249, 0.5)" : "rgba(234,248,244,0.5)",
+            borderRadius: 999,
+            borderWidth: 1,
+            borderColor: isDarkMode ? "rgba(144, 202, 249, 0.4)" : "rgba(255, 255, 255, 1)",
+            height: 44,
+          }}
+          className="flex-1 flex-row items-center px-3"
+        >
           <TouchableOpacity onPress={() => handleSearch(searchQuery)} activeOpacity={0.7}>
-            <MaterialIcons name="search" size={20} color={isDarkMode ? "#90CAF9" : "#4F453D"} />
+            <MaterialIcons
+              name="search"
+              size={20}
+              color="#FFFFFF"
+            />
           </TouchableOpacity>
+
           <TextInput
-            className="flex-1 ml-2 text-sm text-onSurface dark:text-[#E3F2FD] py-0"
+            className="flex-1 ml-2 text-sm text-dark dark:text-white py-0"
             placeholder={tSearch}
-            placeholderTextColor={isDarkMode ? "#90CAF9" : "#80756C"}
+            placeholderTextColor="rgba(255, 255, 255, 0.7)"
             value={searchQuery}
             onChangeText={setSearchQuery}
             onFocus={() => {
@@ -714,25 +767,36 @@ export default function Home() {
             onSubmitEditing={() => handleSearch(searchQuery)}
             returnKeyType="search"
           />
+
           {searchQuery.length > 0 ? (
             <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <MaterialIcons name="close" size={18} color={isDarkMode ? "#90CAF9" : "#4F453D"} />
+              <MaterialIcons
+                name="close"
+                size={18}
+                color={isDarkMode ? "#E3F2FD" : "#0D47A1"}
+              />
             </TouchableOpacity>
           ) : showSearchHistory ? (
             <TouchableOpacity onPress={() => setShowSearchHistory(false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <MaterialIcons name="close" size={18} color={isDarkMode ? "#90CAF9" : "#4F453D"} />
+              <MaterialIcons
+                name="close"
+                size={18}
+                  color={isDarkMode ? "#E3F2FD" : "#0D47A1"}
+              />
             </TouchableOpacity>
           ) : null}
         </View>
 
+        {/* 2. Notifikasi */}
         <TouchableOpacity
-          className="w-11 h-11 rounded-full bg-surfaceContainerHigh dark:bg-[#1E293B] items-center justify-center relative"
           onPress={() => {
             setShowSearchHistory(false);
             router.push('/notifikasi');
           }}
+          activeOpacity={0.7}
+          className="w-11 h-11 rounded-full bg-white/60 dark:bg-[#1E293B] border border-white dark:border-[#334155] items-center justify-center relative"
         >
-          <MaterialIcons name="notifications" size={24} color={isDarkMode ? "#E3F2FD" : "#0D47A1"} />
+          <MaterialIcons name="notifications" size={22} color={isDarkMode ? "#E3F2FD" : "#ffffff"} />
           {unreadCount > 0 && (
             <View className="absolute -top-1 -right-2 bg-blue-500 rounded-full min-w-[20px] h-[20px] px-1 items-center justify-center">
               <Text className="text-[10px] font-bold text-white text-center">
@@ -741,12 +805,17 @@ export default function Home() {
             </View>
           )}
         </TouchableOpacity>
+
+        {/* 3. Keranjang */}
         <TouchableOpacity
-          onPress={() => router.push('/cart')}
-          activeOpacity={0.8}
-          className="w-11 h-11 rounded-full bg-surfaceContainerHigh dark:bg-[#1E293B] items-center justify-center relative"
+          onPress={() => {
+            setShowSearchHistory(false);
+            router.push('/cart');
+          }}
+          activeOpacity={0.7}
+          className="w-11 h-11 rounded-full bg-white/60 dark:bg-[#1E293B] border border-white dark:border-[#334155] items-center justify-center relative"
         >
-          <MaterialIcons name="shopping-cart" size={24} color={isDarkMode ? "#E3F2FD" : "#0D47A1"} />
+          <MaterialIcons name="shopping-cart" size={22} color={isDarkMode ? "#E3F2FD" : "#ffffff"} />
           {totalCartQty > 0 && (
             <View className="absolute -top-1 -right-2 bg-blue-500 rounded-full min-w-[20px] h-[20px] px-1 items-center justify-center">
               <Text className="text-[10px] font-bold text-white text-center">
@@ -812,7 +881,7 @@ export default function Home() {
             onPress={() => setShowSearchHistory(false)}
           />
           <View
-            className="absolute left-4 right-4 bg-surfaceContainerHigh dark:bg-[#1E293B] rounded-[16px] shadow-md elevation-4 z-50 overflow-hidden"
+            className="absolute left-4 right-4 bg-surfaceContainerHigh/80 dark:bg-[#1E293B]/80 rounded-[16px] shadow-md elevation-4 z-50 overflow-hidden"
             style={{ top: insets.top + 64 }}
           >
             {searchHistory.length > 0 ? (
@@ -826,10 +895,10 @@ export default function Home() {
                   }}
                   activeOpacity={0.7}
                 >
-                  <View className="w-9 h-9 rounded-full bg-surfaceContainer dark:bg-[#1E293B] items-center justify-center mr-3">
+                  <View className="w-9 h-9 rounded-full bg-surfaceContainer/0 dark:bg-[#1E293B]/0 items-center justify-center mr-3">
                     <MaterialIcons name="schedule" size={20} color={isDarkMode ? "#90CAF9" : "#4F453D"} />
                   </View>
-                  <Text className="flex-1 text-sm text-onSurface dark:text-[#E3F2FD]">{item}</Text>
+                  <Text className="flex-1 text-sm text-dark dark:text-[#E3F2FD]">{item}</Text>
                   <TouchableOpacity
                     onPress={() => removeSearchHistory(item)}
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -845,7 +914,7 @@ export default function Home() {
             )}
             {searchHistory.length > 0 && (
               <TouchableOpacity
-                className="py-2.5 items-center bg-surfaceContainer dark:bg-[#1E293B]"
+                className="py-2.5 items-center bg-surfaceContainer/70 dark:bg-[#1E293B]/70"
                 onPress={() => clearSearchHistory()}
                 activeOpacity={0.7}
               >
@@ -1054,12 +1123,14 @@ export default function Home() {
                               const wishId = `product-${product.id}`;
                               const isWish = wishlistIds.has(wishId);
                               return (
-                              <View
+                              <GlassCard
                                 key={product.id}
-                                className="bg-surface dark:bg-[#0F172A] border border-outlineVariant dark:border-[#334155] rounded-[12px] overflow-hidden elevation-1 shadow-sm w-[48%]"
+                                isDark={isDarkMode}
+                                radius={16}
+                                style={{ width: '48%' }}
                               >
-                                {/* GAMBAR DI ATAS — contain agar tidak terpotong, bg putih */}
-                                <View className="w-full h-[180px] bg-white dark:bg-[#1E293B] relative overflow-hidden">
+                                {/* GAMBAR DI ATAS — contain agar tidak terpotong */}
+                                <View className="w-full h-[176px] bg-white dark:bg-[#0F172A] relative overflow-hidden">
                                   <TouchableOpacity activeOpacity={0.85} onPress={() => router.push(`/detail?slug=${product.slug}`)} style={{ width: '100%', height: '100%' }}>
                                     <ImageWithFallback
                                       uri={product.image}
@@ -1068,40 +1139,56 @@ export default function Home() {
                                       className="bg-white"
                                     />
                                   </TouchableOpacity>
-                                  {/* WISHLIST OVERLAY DI ATAS GAMBAR */}
-                                                                    <TouchableOpacity
-                                                                      onPress={() => {
-                                                                        const item = { id: wishId, slug: product.slug, brand: product.brand, name: product.name, price: `Rp ${product.price.toLocaleString('id-ID')}`, image: product.image };
-                                                                        if (isWish) {
-                                                                          removeFromWishlist(wishId);
-                                                                          showSnackbar(tRemovedWishlist, () => addToWishlist(item));
-                                                                        } else {
-                                                                          addToWishlist(item);
-                                                                          showSnackbar(tAddedWishlist, () => removeFromWishlist(wishId));
-                                                                          showSuccessPopup(tAddedWishlist);
-                                                                        }
-                                                                      }}
-                                                                      activeOpacity={0.8}
-                                                                      className={`absolute top-2 right-2 w-8 h-8 rounded-full items-center justify-center ${isWish ? 'bg-primary' : 'bg-white/90 border border-outlineVariant'}`}
-                                                                    >
-                                                                      <MaterialIcons name={isWish ? 'favorite' : 'favorite-border'} size={16} color={isWish ? '#FFFFFF' : '#0D47A1'} />
-                                                                    </TouchableOpacity>
+                                  {/* WISHLIST — chip kaca di atas gambar */}
+                                  <TouchableOpacity
+                                    onPress={() => {
+                                      const item = { id: wishId, slug: product.slug, brand: product.brand, name: product.name, price: `Rp ${product.price.toLocaleString('id-ID')}`, image: product.image };
+                                      if (isWish) {
+                                        removeFromWishlist(wishId);
+                                        showSnackbar(tRemovedWishlist, () => addToWishlist(item));
+                                      } else {
+                                        addToWishlist(item);
+                                        showSnackbar(tAddedWishlist, () => removeFromWishlist(wishId));
+                                        showSuccessPopup(tAddedWishlist);
+                                      }
+                                    }}
+                                    activeOpacity={0.8}
+                                    className={`absolute top-2 right-2 w-8 h-8 rounded-full items-center justify-center ${isWish ? 'bg-primary' : 'bg-white/70 border border-white'}`}
+                                    style={isWish ? undefined : {
+                                      shadowColor: '#0D47A1',
+                                      shadowOpacity: 0.14,
+                                      shadowRadius: 6,
+                                      shadowOffset: { width: 0, height: 2 },
+                                      elevation: 2,
+                                    }}
+                                  >
+                                    <MaterialIcons name={isWish ? 'favorite' : 'favorite-border'} size={16} color={isWish ? '#FFFFFF' : '#0D47A1'} />
+                                  </TouchableOpacity>
                                 </View>
-                                <TouchableOpacity activeOpacity={0.85} onPress={() => router.push(`/detail?slug=${product.slug}`)} className="p-3 gap-1.5">
-                                  <Text className="text-xs text-onSurfaceVariant dark:text-[#90CAF9] font-medium">
+
+                                <TouchableOpacity activeOpacity={0.85} onPress={() => router.push(`/detail?slug=${product.slug}`)} className="px-3 pt-2.5 pb-3" style={{ gap: 3 }}>
+                                  <Text className="text-[10px] uppercase tracking-wide text-onSurfaceVariant dark:text-[#90CAF9] font-semibold" numberOfLines={1}>
                                     {product.brand}
                                   </Text>
-                                  <Text className="text-onSurface dark:text-[#E3F2FD] font-bold text-sm" numberOfLines={2}>
+                                  <Text className="text-onSurface dark:text-[#E3F2FD] font-bold text-[13px] leading-[17px]" numberOfLines={2}>
                                     {product.name}
                                   </Text>
-                                  <Text className="text-primary dark:text-[#90CAF9] font-bold text-sm">
+                                  <View className="flex-row items-center" style={{ gap: 4 }}>
+                                    <RatingStars value={product.rating} size={11} />
+                                    <Text className="text-[10px] text-outline dark:text-[#9CA3AF]" numberOfLines={1}>
+                                      {product.reviewCount > 0
+                                        ? `${product.rating.toFixed(1)} (${product.reviewCount})`
+                                        : 'Belum ada ulasan'}
+                                    </Text>
+                                  </View>
+                                  <Text className="text-primary dark:text-[#90CAF9] font-extrabold text-[15px]">
                                     Rp {product.price.toLocaleString('id-ID')}
                                   </Text>
-                                  <Text className="text-xs text-onSurfaceVariant dark:text-[#90CAF9]">
-                                    Stok: {product.stock} unit
+                                  <Text className="text-[10px] text-outline dark:text-[#9CA3AF]">
+                                    Stok {product.stock} unit
                                   </Text>
                                 </TouchableOpacity>
-                              </View>
+                              </GlassCard>
                               );
                             })
                           ) : (

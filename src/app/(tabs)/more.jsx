@@ -270,14 +270,8 @@ export default function More() {
           <SettingsRow icon="info-outline" title="Tentang Aplikasi" onPress={() => router.push('/tentang-aplikasi')} />
           <SettingsRow
             icon="star-border"
-            title="Beri Rating"
-            onPress={() => {
-              alert(
-                'Beri Rating',
-                'Terima kasih atas antusiasme Anda! Fitur rating akan segera hadir di toko aplikasi (Play Store / App Store).',
-                [{ text: 'OK' }]
-              );
-            }}
+            title="Beri Rating Aplikasi"
+            onPress={() => router.push('/rating-aplikasi')}
           />
           <SettingsRow
             icon="share"
