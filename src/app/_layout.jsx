@@ -112,6 +112,10 @@ export default function RootLayout() {
                 animation: 'slide_from_right',
                 cardStyle: { backgroundColor: isDark ? '#0F172A' : '#FFFFFF' }
               }} />
+              <Stack.Screen name="lupa-password" options={{
+                animation: 'slide_from_right',
+                cardStyle: { backgroundColor: isDark ? '#0F172A' : '#FFFFFF' }
+              }} />
               <Stack.Screen name="more-sign" options={{ 
                 animation: 'slide_from_right',
                 cardStyle: { backgroundColor: isDark ? '#0F172A' : '#FFFFFF' }

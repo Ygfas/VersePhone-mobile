@@ -1,8 +1,21 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, FlatList, TouchableOpacity, RefreshControl, ActivityIndicator } from 'react-native';
+import {
+  View,
+  Text,
+  FlatList,
+  TouchableOpacity,
+  RefreshControl,
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+} from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import * as Clipboard from 'expo-clipboard';
 import { TopAppBar } from '../components/TopAppBar';
+import GlassCard from '../components/GlassCard';
+import { useThemeMode } from '../store/theme-store';
 import { useAuth, getAuthHeaders } from '../store/auth';
 import { getApiBaseUrl } from '../lib/api';
 import { formatDateTimeId } from '../lib/format';
@@ -21,6 +34,7 @@ const TYPE_META = {
 
 export default function Notifikasi() {
   const router = useRouter();
+  const isDark = useThemeMode();
   const { user } = useAuth();
   const isAdmin = String(user?.role || '').toLowerCase() === 'admin';
   const listEndpoint = isAdmin ? '/api/dashboard/notifications?structured=1' : '/api/notifications';
@@ -31,6 +45,8 @@ export default function Notifikasi() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
+  const [detailItem, setDetailItem] = useState(null);
+  const [copied, setCopied] = useState(false);
 
   const load = useCallback(async (isRefresh = false) => {
     if (!user) {
@@ -84,19 +100,45 @@ export default function Notifikasi() {
     }
   };
 
-  const handleOpen = (item) => {
-    if (!item.isRead) markRead([item.key]);
-    let route = item.target?.route || (isAdmin ? '/(admin)/notifikasi' : '/history');
-    // Route admin dari API memakai id (mis. /(admin)/invoice/52), sedangkan
-    // layar mobile hanya punya daftar — buang segmen id agar tidak unmatched.
-    if (isAdmin) route = route.replace(/\/\d+$/, '');
-    router.push(route);
-  };
-
   const markAll = () => {
     const keys = items.filter((n) => !n.isRead).map((n) => n.key);
     if (!keys.length) return;
     markRead(keys);
+  };
+
+  // Klik kartu = buka detail (tidak langsung lompat ke riwayat).
+  const openDetail = (item) => {
+    if (!item.isRead) markRead([item.key]);
+    setCopied(false);
+    setDetailItem(item);
+  };
+
+  const closeDetail = () => setDetailItem(null);
+
+  const orderCode = detailItem?.orderCode
+    || (detailItem?.detail ? String(detailItem.detail).replace(/^Pesanan\s+/i, '').trim() : null);
+
+  const copyCode = async () => {
+    if (!orderCode) return;
+    try {
+      await Clipboard.setStringAsync(orderCode);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // clipboard tidak tersedia
+    }
+  };
+
+  const goToTarget = () => {
+    const item = detailItem;
+    closeDetail();
+    if (!item) return;
+    if (isAdmin) {
+      const route = String(item.target?.route || '/(admin)/notifikasi').replace(/\/\d+$/, '');
+      router.push(route);
+      return;
+    }
+    router.push('/history');
   };
 
   const renderItem = ({ item }) => {
@@ -104,8 +146,8 @@ export default function Notifikasi() {
 
     return (
       <TouchableOpacity
-        onPress={() => handleOpen(item)}
-        activeOpacity={0.8}
+        onPress={() => openDetail(item)}
+        activeOpacity={0.85}
         accessibilityRole="button"
         className={`flex-row items-start p-4 mb-3 rounded-[16px] border ${
           item.isRead
@@ -131,7 +173,10 @@ export default function Notifikasi() {
             {item.detail} {item.timestamp ? `· ${formatDateTimeId(item.timestamp)}` : ''}
           </Text>
         </View>
-        {!item.isRead && <View className="w-2 h-2 rounded-full bg-primary mt-1.5 ml-2" />}
+        <View className="items-end ml-2">
+          {!item.isRead && <View className="w-2 h-2 rounded-full bg-primary mb-1.5" />}
+          <MaterialIcons name="chevron-right" size={18} color={isDark ? '#90CAF9' : '#80756C'} />
+        </View>
       </TouchableOpacity>
     );
   };
@@ -232,6 +277,115 @@ export default function Notifikasi() {
           }
         />
       )}
+
+      {/* DETAIL NOTIFIKASI (kaca + neumorf) */}
+      <Modal visible={!!detailItem} transparent animationType="fade" onRequestClose={closeDetail}>
+        <Pressable
+          style={{ flex: 1, backgroundColor: 'rgba(6,14,26,0.5)', justifyContent: 'flex-end' }}
+          onPress={closeDetail}
+        >
+          <Pressable onPress={() => {}}>
+            <View className="px-3 pb-8">
+              <GlassCard isDark={isDark} radius={24} contentStyle={{ padding: 18 }}>
+                <View className="items-center mb-3">
+                  <View className={`w-10 h-1 rounded-full ${isDark ? 'bg-[#334155]' : 'bg-[#C9DDF1]'}`} />
+                </View>
+
+                <View className="flex-row items-start">
+                  <View className={`w-12 h-12 rounded-full items-center justify-center mr-3 ${
+                    (TYPE_META[detailItem?.type] || TYPE_META.order_pending).wrap
+                  }`}>
+                    <MaterialIcons
+                      name={(TYPE_META[detailItem?.type] || TYPE_META.order_pending).icon}
+                      size={24}
+                      color={(TYPE_META[detailItem?.type] || TYPE_META.order_pending).color}
+                    />
+                  </View>
+                  <View className="flex-1">
+                    <Text className="text-[16px] font-bold text-onSurface dark:text-[#E3F2FD] leading-6">
+                      {detailItem?.title}
+                    </Text>
+                    {detailItem?.timestamp ? (
+                      <Text className="text-[11px] text-onSurfaceVariant dark:text-[#90CAF9] mt-1">
+                        {formatDateTimeId(detailItem.timestamp)}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <TouchableOpacity onPress={closeDetail} style={{ padding: 6 }}>
+                    <MaterialIcons name="close" size={20} color={isDark ? '#E3F2FD' : '#0D47A1'} />
+                  </TouchableOpacity>
+                </View>
+
+                <ScrollView style={{ maxHeight: 190 }} className="mt-3">
+                  <Text className="text-[13px] leading-6 text-onSurfaceVariant dark:text-[#CADCFC]">
+                    {detailItem?.body}
+                  </Text>
+                  {detailItem?.detail ? (
+                    <Text className="text-[12px] text-onSurface dark:text-[#E3F2FD] mt-2">
+                      {detailItem.detail}
+                    </Text>
+                  ) : null}
+                </ScrollView>
+
+                {orderCode ? (
+                  <TouchableOpacity
+                    onPress={copyCode}
+                    activeOpacity={0.8}
+                    className={`mt-4 flex-row items-center justify-between rounded-[14px] px-3.5 py-3 border ${
+                      isDark ? 'bg-[#111C2D] border-[#243449]' : 'bg-white border-[#DCE9F6]'
+                    }`}
+                  >
+                    <View>
+                      <Text className="text-[10px] uppercase tracking-wider text-onSurfaceVariant dark:text-[#90CAF9]">
+                        Kode Pesanan
+                      </Text>
+                      <Text className="text-[14px] font-bold text-onSurface dark:text-[#E3F2FD] mt-0.5">
+                        {orderCode}
+                      </Text>
+                    </View>
+                    <View className="flex-row items-center">
+                      <MaterialIcons
+                        name={copied ? 'check' : 'content-copy'}
+                        size={18}
+                        color={copied ? '#047857' : '#2196F3'}
+                      />
+                      <Text
+                        className={`text-[11px] font-semibold ml-1.5 ${
+                          copied ? 'text-emerald-700 dark:text-emerald-300' : 'text-primary dark:text-[#90CAF9]'
+                        }`}
+                      >
+                        {copied ? 'Disalin' : 'Salin'}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                ) : null}
+
+                <TouchableOpacity
+                  onPress={goToTarget}
+                  activeOpacity={0.85}
+                  className="mt-4 h-[50px] rounded-full items-center justify-center flex-row bg-primary"
+                  style={{ shadowColor: '#1976D2', shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 5 }}
+                >
+                  <MaterialIcons
+                    name={isAdmin ? 'open-in-new' : 'receipt-long'}
+                    size={19}
+                    color="#FFFFFF"
+                  />
+                  <Text className="text-white font-bold text-[14px] ml-2">
+                    {isAdmin ? 'Buka Halaman Terkait' : 'Lihat Riwayat Pesanan'}
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity onPress={closeDetail} activeOpacity={0.7} className="mt-2.5 h-[44px] items-center justify-center">
+                  <Text className="text-[13px] font-semibold text-onSurfaceVariant dark:text-[#90CAF9]">
+                    Tutup
+                  </Text>
+                </TouchableOpacity>
+              </GlassCard>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }

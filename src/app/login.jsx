@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   ActivityIndicator,
   Platform,
@@ -11,42 +10,36 @@ import {
   ScrollView,
 } from "react-native";
 import { useRouter } from "expo-router";
-import { TopAppBar } from "../components/TopAppBar";
-import { Button } from "../components/Button";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
+import GoogleLogo from "../components/GoogleLogo";
+import { AuthBackground, AuthCard, AuthField, AuthButton } from "../components/auth-ui";
 import { useThemeMode } from "../store/theme-store";
 import { useTranslatedText } from "../store/language-store";
-import {
-  useAuth,
-  login,
-  loginWithGoogle,
-  checkSession,
-} from "../store/auth";
-import Constants from "expo-constants";
+import { useAuth, login, loginWithGoogle, checkSession } from "../store/auth";
 import { useVerseAlert } from "../hooks/useVerseAlert";
 
 export default function Login() {
   const isDark = useThemeMode();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { user, isLoading, error } = useAuth();
+  const { user, isLoading } = useAuth();
   const { alert } = useVerseAlert();
   const [showPassword, setShowPassword] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const tLogin = useTranslatedText("Login");
-  const tSignUp = useTranslatedText("Sign Up");
-  const tNameOrUsername = useTranslatedText("Name atau Username");
+  const tLogin = useTranslatedText("Masuk");
+  const tSignUp = useTranslatedText("Daftar");
+  const tNameOrUsername = useTranslatedText("Nama atau Username");
   const tEnterNameOrUsername = useTranslatedText("Masukkan Nama atau Username");
   const tPassword = useTranslatedText("Password");
   const tEnterPassword = useTranslatedText("Masukkan Password");
   const tLoginSuggestion = useTranslatedText(
     "Gunakan akun terdaftar atau pastikan data Anda sudah benar sebelum masuk."
   );
-  const tOr = useTranslatedText("Or");
-  const tGoogle = useTranslatedText("Google");
+  const tGoogle = useTranslatedText("Lanjutkan dengan Google");
   const tLoggingIn = useTranslatedText("Masuk...");
   const tLoginFailed = useTranslatedText("Login gagal");
   const tFillAllFields = useTranslatedText("Semua field wajib diisi");
@@ -54,11 +47,6 @@ export default function Login() {
   // Cek session saat pertama load
   useEffect(() => {
     checkSession();
-  }, []);
-
-  // Konfigurasi Google Sign-In
-  useEffect(() => {
-    // Diurus oleh expo-auth-session di store/auth.js
   }, []);
 
   const handleLogin = async () => {
@@ -107,114 +95,178 @@ export default function Login() {
   // Loading state awal (checkSession)
   if (isLoading && user === null) {
     return (
-      <View className="flex-1 bg-surface dark:bg-[#0F172A] items-center justify-center">
-        <ActivityIndicator size="large" color="#2196F3" />
-      </View>
+      <AuthBackground isDark={isDark}>
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color="#2196F3" />
+        </View>
+      </AuthBackground>
     );
   }
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      className="flex-1 bg-surface dark:bg-[#0F172A]"
-    >
-      <TopAppBar leftIcon="arrow-back" onLeftPress={() => router.back()} />
+    <AuthBackground isDark={isDark}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        className="flex-1"
+      >
+        <View style={{ height: insets.top + 8 }} />
 
-      <TouchableOpacity className="absolute top-[48px] right-4 z-10" onPress={() => router.push("/signup")}>
-        <Text className="text-xl mt-7 text-primary dark:text-[#90CAF9] font-medium">{tSignUp}</Text>
-      </TouchableOpacity>
+        {/* Bar atas: kembali + link daftar */}
+        <View className="flex-row items-center justify-between px-4 h-[52px]">
+          <TouchableOpacity
+            onPress={() => router.back()}
+            activeOpacity={0.8}
+            className={`w-11 h-11 rounded-full items-center justify-center ${
+              isDark ? "bg-[#1E293B]/80" : "bg-white/80"
+            }`}
+            style={{ borderWidth: 1, borderColor: isDark ? "rgba(148,163,184,0.25)" : "rgba(255,255,255,0.9)" }}
+          >
+            <MaterialIcons name="arrow-back" size={22} color={isDark ? "#E3F2FD" : "#0D47A1"} />
+          </TouchableOpacity>
 
-      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 280 }} keyboardShouldPersistTaps="handled">
-        {/* INFORMASI HALAMAN LOGIN */}
-        <View className="px-6 mt-2 items-left">
-          <Text className="text-xl font-bold text-black dark:text-[#E3F2FD] text-left">
-            Masuk ke Akun Anda
-          </Text>
-          <Text className="text-xs text-onSurfaceVariant dark:text-[#90CAF9] mt-0.5 mb-2 text-left">
-            Silakan login menggunakan akun yang sudah terdaftar untuk melanjutkan.
-          </Text>
-          <Image
-            source={require("../../assets/images/logo-verse.png")}
-            resizeMode="contain"
-            className="w-32 h-32 self-center mb-1 overflow-hidden rounded-xl shadow-sm mt-10"
-          />
-          <Text className="text-2xl font-bold text-dark dark:text-[#90CAF9] mb-10 text-center uppercase tracking-wider ">
-            Versephone
-          </Text>
+          <TouchableOpacity
+            onPress={() => router.push("/signup")}
+            activeOpacity={0.8}
+            className={`px-4 h-10 rounded-full items-center justify-center ${
+              isDark ? "bg-[#1E3A5F]/70" : "bg-white/80"
+            }`}
+            style={{ borderWidth: 1, borderColor: isDark ? "rgba(144,202,249,0.3)" : "rgba(33,150,243,0.25)" }}
+          >
+            <Text className="text-sm font-bold text-primary dark:text-[#90CAF9]">{tSignUp}</Text>
+          </TouchableOpacity>
         </View>
 
-        <View className="px-4 py-2 mt-1 flex-1 items-center">
-        {/* INPUT USERNAME */}
-        <View className="w-full mb-0">
-          <Text className="text-xl font-medium text-black dark:text-[#E3F2FD] m-2">{tNameOrUsername}</Text>
-          <View className="flex-row items-center border border-outline dark:border-[#334155] rounded-full h-[56px] px-4 bg-surface dark:bg-[#0F172A]">
-            <MaterialIcons name="person" size={24} color={isDark ? "#90CAF9" : "#4F453D"} style={{ marginRight: 12 }} />
-            <TextInput
-              className="flex-1 text-base text-onSurface dark:text-[#E3F2FD]"
+        <ScrollView
+          contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40 }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Logo pengguna tetap dipertahankan */}
+          <View className="items-center mb-5">
+            <View
+              className={`w-[96px] h-[96px] rounded-[28px] items-center justify-center ${
+                isDark ? "bg-[#111C2D]" : "bg-white"
+              }`}
+              style={{
+                shadowColor: isDark ? "#000000" : "#8FB4DA",
+                shadowOpacity: isDark ? 0.5 : 0.35,
+                shadowRadius: 18,
+                shadowOffset: { width: 0, height: 10 },
+                elevation: isDark ? 0 : 8,
+                borderWidth: 1,
+                borderColor: isDark ? "rgba(148,163,184,0.2)" : "rgba(255,255,255,0.95)",
+              }}
+            >
+              <Image
+                source={require("../../assets/images/logo-verse.png")}
+                resizeMode="contain"
+                style={{ width: 66, height: 66 }}
+              />
+            </View>
+            <Text className="text-xl font-extrabold text-onSurface dark:text-[#E3F2FD] mt-3 tracking-[3px] uppercase">
+              Versephone
+            </Text>
+            <Text className="text-[11px] text-onSurfaceVariant dark:text-[#90CAF9] mt-1">
+              Toko ponsel resmi & bergaransi
+            </Text>
+          </View>
+
+          <AuthCard isDark={isDark}>
+            <Text className="text-[19px] font-bold text-onSurface dark:text-[#E3F2FD]">
+              Masuk ke Akun Anda
+            </Text>
+            <Text className="text-[12px] text-onSurfaceVariant dark:text-[#90CAF9] mt-1 mb-4">
+              Silakan login menggunakan akun yang sudah terdaftar untuk melanjutkan.
+            </Text>
+
+            <AuthField
+              isDark={isDark}
+              label={tNameOrUsername}
+              icon="person"
               placeholder={tEnterNameOrUsername}
-              placeholderTextColor={isDark ? "#9CA3AF" : "#79747E"}
               value={username}
               onChangeText={setUsername}
               autoCapitalize="none"
-              autoCompleteType="username"
+              autoComplete="username"
             />
-          </View>
-        </View>
 
-        {/* INPUT PASSWORD */}
-        <View className="w-full mb-4">
-          <Text className="text-xl font-medium text-black dark:text-[#E3F2FD] m-2">{tPassword}</Text>
-          <View className="flex-row items-center border border-outline dark:border-[#334155] rounded-full h-[56px] px-4 bg-surface dark:bg-[#0F172A]">
-            <MaterialIcons name="vpn-key" size={24} color={isDark ? "#90CAF9" : "#4F453D"} style={{ marginRight: 12 }} />
-            <TextInput
-              secureTextEntry={!showPassword}
-              className="flex-1 text-base text-onSurface dark:text-[#E3F2FD]"
+            <AuthField
+              isDark={isDark}
+              label={tPassword}
+              icon="vpn-key"
               placeholder={tEnterPassword}
-              placeholderTextColor={isDark ? "#9CA3AF" : "#79747E"}
               value={password}
               onChangeText={setPassword}
-              autoCompleteType="password"
+              secureTextEntry={!showPassword}
+              autoComplete="password"
+              right={
+                <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={{ padding: 6 }}>
+                  <MaterialIcons
+                    name={showPassword ? "visibility" : "visibility-off"}
+                    size={20}
+                    color={isDark ? "#90CAF9" : "#4F453D"}
+                  />
+                </TouchableOpacity>
+              }
             />
-            <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={{ padding: 4 }}>
-              <MaterialIcons name={showPassword ? "visibility" : "visibility-off"} size={22} color={isDark ? "#90CAF9" : "#4F453D"} />
+
+            <TouchableOpacity
+              onPress={() => router.push("/lupa-password")}
+              activeOpacity={0.7}
+              className="self-end -mt-1 mb-4"
+            >
+              <Text className="text-[12px] font-bold text-primary dark:text-[#90CAF9]">
+                Lupa password?
+              </Text>
             </TouchableOpacity>
-          </View>
-        </View>
 
-        {/* SARAN LOGIN */}
-        <View className="w-full mb-4 px-2">
-          <Text className="text-xs text-onSurfaceVariant dark:text-[#90CAF9]">{tLoginSuggestion}</Text>
-        </View>
+            <AuthButton
+              title={isSubmitting ? tLoggingIn : tLogin}
+              loading={isSubmitting}
+              onPress={handleLogin}
+            />
 
-        {/* TOMBOL LOGIN */}
-        <Button
-          title={isSubmitting ? tLoggingIn : tLogin}
-          mode="filled"
-          className="w-full mb-2"
-          loading={isSubmitting}
-          onPress={handleLogin}
-        />
+            <View className="flex-row items-center my-4">
+              <View className={`flex-1 h-[1px] ${isDark ? "bg-[#243449]" : "bg-[#D6E6F7]"}`} />
+              <Text className="text-[11px] text-onSurfaceVariant dark:text-[#90CAF9] mx-3 font-medium">
+                atau
+              </Text>
+              <View className={`flex-1 h-[1px] ${isDark ? "bg-[#243449]" : "bg-[#D6E6F7]"}`} />
+            </View>
 
-        <Text className="text-base text-onSurface dark:text-[#E3F2FD] mb-2">{tOr}</Text>
+            <TouchableOpacity
+              onPress={handleGoogleSignIn}
+              disabled={isSubmitting}
+              activeOpacity={0.85}
+              className={`w-full flex-row items-center justify-center h-[52px] rounded-[18px] border ${
+                isDark ? "bg-[#111C2D] border-[#243449]" : "bg-white border-white"
+              }`}
+              style={{
+                shadowColor: isDark ? "#000000" : "#8FB4DA",
+                shadowOpacity: isDark ? 0.4 : 0.35,
+                shadowRadius: 10,
+                shadowOffset: { width: 0, height: 5 },
+                elevation: isDark ? 0 : 4,
+              }}
+            >
+              {isSubmitting ? (
+                <ActivityIndicator size="small" color="#2196F3" />
+              ) : (
+                <>
+                  <GoogleLogo size={20} />
+                  <Text className="text-onSurface dark:text-[#E3F2FD] font-semibold text-[14px] ml-2.5">
+                    {tGoogle}
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
+          </AuthCard>
 
-        {/* TOMBOL GOOGLE */}
-        <TouchableOpacity
-          className="w-full flex-row items-center justify-center border border-outline dark:border-[#334155] rounded-full h-[48px] bg-surface dark:bg-[#0F172A]"
-          onPress={handleGoogleSignIn}
-          activeOpacity={0.8}
-          disabled={isSubmitting}
-        >
-          {isSubmitting ? (
-            <ActivityIndicator size="small" color="#2196F3" />
-          ) : (
-            <>
-              <FontAwesome name="google" size={18} color="#EA4335" style={{ marginRight: 8 }} />
-              <Text className="text-onSurface dark:text-[#E3F2FD] font-medium text-base">{tGoogle}</Text>
-            </>
-          )}
-        </TouchableOpacity>
-      </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          <Text className="text-[11px] text-center text-onSurfaceVariant dark:text-[#90CAF9] mt-4 px-6 leading-4">
+            {tLoginSuggestion}
+          </Text>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </AuthBackground>
   );
 }

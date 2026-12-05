@@ -1,23 +1,78 @@
-import React, { useState, useEffect } from "react";
-import { View, Text, TextInput, TouchableOpacity, Platform, KeyboardAvoidingView, ScrollView } from "react-native";
+import React, { useState } from "react";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  Platform,
+  KeyboardAvoidingView,
+  ScrollView,
+  Modal,
+  Pressable,
+  ActivityIndicator,
+} from "react-native";
 import { useRouter } from "expo-router";
-import { TopAppBar } from "../components/TopAppBar";
-import { Button } from "../components/Button";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import FontAwesome from "@expo/vector-icons/FontAwesome";
+import GoogleLogo from "../components/GoogleLogo";
+import { AuthBackground, AuthCard, AuthField, AuthButton } from "../components/auth-ui";
 import { useThemeMode } from "../store/theme-store";
 import { useTranslatedText } from "../store/language-store";
 import { register, loginWithGoogle } from "../store/auth";
-import Constants from "expo-constants";
 import { useVerseAlert } from "../hooks/useVerseAlert";
+
+const TERMS_TEXT = `Syarat & Ketentuan Versephone
+
+1. Akun
+- Anda wajib memberikan data yang benar (nama, nomor seluler, email).
+- Anda bertanggung jawab menjaga kerahasiaan password akun.
+- Satu akun digunakan untuk satu pengguna; penyalahgunaan dapat dinonaktifkan.
+
+2. Pembelian
+- Harga dan stok mengikuti data terbaru di aplikasi.
+- Pesanan dianggap sah setelah pembayaran berhasil diverifikasi.
+- Pembatalan mengikuti status pesanan dan kebijakan penjual.
+
+3. Garansi & Pengembalian
+- Produk baru bergaransi resmi sesuai ketentuan pabrikan.
+- Pengembalian/penukaran maksimal 7 hari sejak pesanan diterima, dengan kondisi lengkap.
+- Kerusakan akibat pemakaian tidak termasuk garansi.
+
+4. Pembatasan
+- Versephone tidak bertanggung jawab atas gangguan jaringan atau layanan pihak ketiga.
+- Kami dapat memperbarui ketentuan ini dan menampilkannya di aplikasi.`;
+
+const PRIVACY_TEXT = `Kebijakan Privasi Versephone
+
+1. Data yang dikumpulkan
+- Identitas akun: nama/username, email, nomor seluler.
+- Data pesanan: produk, alamat pengiriman, riwayat transaksi.
+- Data perangkat seperlunya untuk menjaga keamanan sesi login.
+
+2. Penggunaan data
+- Memproses pesanan, pembayaran, pengiriman, dan dukungan pelanggan.
+- Mengirim notifikasi status pesanan dan kode verifikasi (OTP) ke email Anda.
+- Tidak menjual atau membagikan data pribadi ke pihak lain untuk iklan.
+
+3. Penyimpanan & keamanan
+- Password disimpan dalam bentuk hash (tidak dapat dibaca sebagai teks).
+- Kode OTP berlaku 10 menit dan hanya dapat dipakai satu kali.
+- Akses data dibatasi pada petugas yang berkepentingan.
+
+4. Hak Anda
+- Melihat dan memperbarui profil kapan saja melalui menu Akun.
+- Meminta penghapusan akun dengan menghubungi layanan pelanggan.
+
+5. Persetujuan
+- Dengan mencentang "Saya setuju", Anda menyetujui Syarat & Ketentuan serta Kebijakan Privasi ini.`;
 
 export default function SignUp() {
   const isDark = useThemeMode();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { alert } = useVerseAlert();
   const [isChecked, setIsChecked] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [password, setPassword] = useState("");
+  const [policyDoc, setPolicyDoc] = useState(null); // null | 'terms' | 'privacy'
   const [touched, setTouched] = useState({
     name: false,
     phone: false,
@@ -28,11 +83,12 @@ export default function SignUp() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const tSignUp = useTranslatedText("Sign Up");
-  const tLogin = useTranslatedText("Login");
-  const tNameOrUsername = useTranslatedText("Name atau Username");
+  const tSignUp = useTranslatedText("Daftar");
+  const tLogin = useTranslatedText("Masuk");
+  const tNameOrUsername = useTranslatedText("Nama atau Username");
   const tEnterNameOrUsername = useTranslatedText("Masukkan Nama atau Username");
   const tPhoneNumber = useTranslatedText("Nomor Seluler");
   const tEnterPhoneNumber = useTranslatedText("Masukkan Nomor Seluler");
@@ -40,29 +96,13 @@ export default function SignUp() {
   const tEnterEmail = useTranslatedText("Masukkan Email");
   const tPassword = useTranslatedText("Password");
   const tEnterPassword = useTranslatedText("Masukkan Password");
-  const tPasswordErrorLength = useTranslatedText("Password harus 1-8 karakter.");
-  const tPasswordErrorCapital = useTranslatedText("Karakter pertama harus huruf kapital (A-Z).");
-  const tPasswordErrorMix = useTranslatedText("Password harus kombinasi huruf dan angka.");
-  const tWeak = useTranslatedText("Lemah");
-  const tMedium = useTranslatedText("Sedang");
-  const tStrong = useTranslatedText("Kuat");
-  const tVeryStrong = useTranslatedText("Sangat Kuat");
   const tPasswordSecurity = useTranslatedText("Keamanan password:");
-  const tPasswordRule = useTranslatedText("Ketentuan: 1-8 karakter, huruf depan kapital, dan kombinasi huruf & angka.");
-  const tIAgree = useTranslatedText("I agree");
-  const tOr = useTranslatedText("Or");
-  const tGoogle = useTranslatedText("Google");
+  const tOr = useTranslatedText("atau");
+  const tGoogle = useTranslatedText("Lanjutkan dengan Google");
   const tSigningUp = useTranslatedText("Mendaftar...");
   const tSignUpFailed = useTranslatedText("Pendaftaran gagal");
   const tFillAllFields = useTranslatedText("Semua field wajib diisi");
-  const tInvalidEmail = useTranslatedText("Format email tidak valid");
-  const tInvalidPhone = useTranslatedText("Format nomor telepon tidak valid");
   const tUserExists = useTranslatedText("Email atau Username sudah terdaftar!");
-
-  // Konfigurasi Google Sign-In
-  useEffect(() => {
-    // Config sudah dihandle di store/auth.js via expo-auth-session
-  }, []);
 
   const validatePassword = (value) => {
     if (!value) return "Password wajib diisi.";
@@ -151,157 +191,258 @@ export default function SignUp() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      className="flex-1 bg-surface dark:bg-[#0F172A]"
-    >
-      <TopAppBar leftIcon="arrow-back" onLeftPress={() => router.back()} />
+    <AuthBackground isDark={isDark}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        className="flex-1"
+      >
+        <View style={{ height: insets.top + 8 }} />
 
-      <TouchableOpacity className="absolute top-[48px] right-4 z-10" onPress={() => router.push("/login")}>
-        <Text className="text-xl mt-7 text-primary dark:text-[#90CAF9] font-medium">{tLogin}</Text>
-      </TouchableOpacity>
+        <View className="flex-row items-center justify-between px-4 h-[52px]">
+          <TouchableOpacity
+            onPress={() => router.back()}
+            activeOpacity={0.8}
+            className={`w-11 h-11 rounded-full items-center justify-center ${
+              isDark ? "bg-[#1E293B]/80" : "bg-white/80"
+            }`}
+            style={{ borderWidth: 1, borderColor: isDark ? "rgba(148,163,184,0.25)" : "rgba(255,255,255,0.9)" }}
+          >
+            <MaterialIcons name="arrow-back" size={22} color={isDark ? "#E3F2FD" : "#0D47A1"} />
+          </TouchableOpacity>
 
-      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: 280 }} keyboardShouldPersistTaps="handled">
-        {/* INFORMASI HALAMAN SIGN UP */}
-        <View className="px-6 mt-2">
-          <Text className="text-xl font-bold text-black dark:text-[#E3F2FD]">
-            Buat Akun Baru
-          </Text>
-          <Text className="text-xs text-onSurfaceVariant dark:text-[#90CAF9] mt-0.5">
-            Lengkapi data diri Anda di bawah ini untuk mendaftar dan mulai menggunakan aplikasi.
-          </Text>
+          <TouchableOpacity
+            onPress={() => router.push("/login")}
+            activeOpacity={0.8}
+            className={`px-4 h-10 rounded-full items-center justify-center ${
+              isDark ? "bg-[#1E3A5F]/70" : "bg-white/80"
+            }`}
+            style={{ borderWidth: 1, borderColor: isDark ? "rgba(144,202,249,0.3)" : "rgba(33,150,243,0.25)" }}
+          >
+            <Text className="text-sm font-bold text-primary dark:text-[#90CAF9]">{tLogin}</Text>
+          </TouchableOpacity>
         </View>
 
-        <View className="px-4 py-2 mt-1 flex-1 items-center">
-        {/* INPUT NAME / USERNAME */}
-        <View className="w-full mb-0">
-          <Text className="text-xl font-medium text-black dark:text-[#E3F2FD] m-2">{tNameOrUsername}</Text>
-          <View className="flex-row items-center border border-outline dark:border-[#334155] rounded-full h-[56px] px-4 bg-surface dark:bg-[#0F172A]">
-            <MaterialIcons name="person" size={24} color={isDark ? "#90CAF9" : "#4F453D"} style={{ marginRight: 12 }} />
-            <TextInput
-              className="flex-1 text-base text-onSurface dark:text-[#E3F2FD]"
+        <ScrollView
+          contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40 }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View className="mb-4">
+            <Text className="text-[22px] font-extrabold text-onSurface dark:text-[#E3F2FD]">
+              Buat Akun Baru
+            </Text>
+            <Text className="text-[12px] text-onSurfaceVariant dark:text-[#90CAF9] mt-1">
+              Lengkapi data diri Anda untuk mulai belanja di Versephone.
+            </Text>
+          </View>
+
+          <AuthCard isDark={isDark}>
+            <AuthField
+              isDark={isDark}
+              label={tNameOrUsername}
+              icon="person"
               placeholder={tEnterNameOrUsername}
-              placeholderTextColor={isDark ? "#9CA3AF" : "#79747E"}
               value={name}
               onChangeText={setName}
               onBlur={() => setTouched({ ...touched, name: true })}
               autoCapitalize="words"
+              error={nameError}
+              touched={touched.name}
             />
-          </View>
-          {touched.name && nameError && <Text className="text-xs text-error dark:text-red-300 m-2">{nameError}</Text>}
-        </View>
 
-        {/* INPUT NOMOR SELULER */}
-        <View className="w-full mb-0">
-          <Text className="text-xl font-medium text-black dark:text-[#E3F2FD] m-2">{tPhoneNumber}</Text>
-          <View className="flex-row items-center border border-outline dark:border-[#334155] rounded-full h-[56px] px-4 bg-surface dark:bg-[#0F172A]">
-            <MaterialIcons name="phone" size={24} color={isDark ? "#90CAF9" : "#4F453D"} style={{ marginRight: 12 }} />
-            <TextInput
-              className="flex-1 text-base text-onSurface dark:text-[#E3F2FD]"
+            <AuthField
+              isDark={isDark}
+              label={tPhoneNumber}
+              icon="phone"
               placeholder={tEnterPhoneNumber}
-              placeholderTextColor={isDark ? "#9CA3AF" : "#79747E"}
               keyboardType="phone-pad"
               value={phone}
               onChangeText={setPhone}
               onBlur={() => setTouched({ ...touched, phone: true })}
+              error={phoneError}
+              touched={touched.phone}
             />
-          </View>
-          {touched.phone && phoneError && <Text className="text-xs text-error dark:text-red-300 m-2">{phoneError}</Text>}
-        </View>
 
-        {/* INPUT EMAIL */}
-        <View className="w-full mb-0">
-          <Text className="text-xl font-medium text-black dark:text-[#E3F2FD] m-2">{tEmail}</Text>
-          <View className="flex-row items-center border border-outline dark:border-[#334155] rounded-full h-[56px] px-4 bg-surface dark:bg-[#0F172A]">
-            <MaterialIcons name="mail" size={24} color={isDark ? "#90CAF9" : "#4F453D"} style={{ marginRight: 12 }} />
-            <TextInput
-              className="flex-1 text-base text-onSurface dark:text-[#E3F2FD]"
+            <AuthField
+              isDark={isDark}
+              label={tEmail}
+              icon="mail"
               placeholder={tEnterEmail}
-              placeholderTextColor={isDark ? "#9CA3AF" : "#79747E"}
               keyboardType="email-address"
               autoCapitalize="none"
               value={email}
               onChangeText={setEmail}
               onBlur={() => setTouched({ ...touched, email: true })}
+              error={emailError}
+              touched={touched.email}
             />
-          </View>
-          {touched.email && emailError && <Text className="text-xs text-error dark:text-red-300 m-2">{emailError}</Text>}
-        </View>
 
-        {/* INPUT PASSWORD */}
-        <View className="w-full mb-4">
-          <Text className="text-xl font-medium text-black dark:text-[#E3F2FD] m-2">{tPassword}</Text>
-          <View
-            className={`flex-row items-center border rounded-full h-[56px] px-4 bg-surface dark:bg-[#0F172A] ${touched && passwordError ? "border-error" : "border-outline dark:border-[#334155]"}`}
-          >
-            <MaterialIcons name="vpn-key" size={24} color={isDark ? "#90CAF9" : "#4F453D"} style={{ marginRight: 12 }} />
-            <TextInput
-              secureTextEntry={!showPassword}
-              className="flex-1 text-base text-onSurface dark:text-[#E3F2FD]"
+            <AuthField
+              isDark={isDark}
+              label={tPassword}
+              icon="vpn-key"
               placeholder={tEnterPassword}
-              placeholderTextColor={isDark ? "#9CA3AF" : "#79747E"}
+              secureTextEntry={!showPassword}
               value={password}
               onChangeText={setPassword}
               onBlur={() => setTouched({ ...touched, password: true })}
-            />
-            <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={{ padding: 4 }}>
-              <MaterialIcons name={showPassword ? "visibility" : "visibility-off"} size={22} color={isDark ? "#90CAF9" : "#4F453D"} />
-            </TouchableOpacity>
-          </View>
-          {touched.password && !!passwordError && (
-            <Text className="text-xs text-error dark:text-red-300 m-2">{passwordError}</Text>
-          )}
-
-          {/* INDIKATOR TINGKAT KEAMANAN PASSWORD */}
-          {password.length > 0 && (
-            <View className="mt-2 px-2">
-              <View className="flex-row gap-1">
-                {[1, 2, 3, 4].map((seg) => (
-                  <View
-                    key={seg}
-                    className="flex-1 h-[6px] rounded-full"
-                    style={{
-                      backgroundColor: seg <= strength.score ? strength.color : "#E0E0E0",
-                      marginRight: seg < 4 ? 4 : 0,
-                    }}
+              error={passwordError}
+              touched={touched.password}
+              right={
+                <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={{ padding: 6 }}>
+                  <MaterialIcons
+                    name={showPassword ? "visibility" : "visibility-off"}
+                    size={20}
+                    color={isDark ? "#90CAF9" : "#4F453D"}
                   />
-                ))}
+                </TouchableOpacity>
+              }
+            />
+
+            {password.length > 0 && (
+              <View className="mb-3 px-1">
+                <View className="flex-row">
+                  {[1, 2, 3, 4].map((seg) => (
+                    <View
+                      key={seg}
+                      className="flex-1 h-[5px] rounded-full"
+                      style={{
+                        backgroundColor: seg <= strength.score ? strength.color : isDark ? "#243449" : "#DCE9F6",
+                        marginRight: seg < 4 ? 4 : 0,
+                      }}
+                    />
+                  ))}
+                </View>
+                <Text className="text-[11px] font-semibold mt-1.5" style={{ color: strength.color }}>
+                  {tPasswordSecurity} {strength.label}
+                </Text>
               </View>
-              <Text className="text-xs font-medium mt-1" style={{ color: strength.color }}>
-                {tPasswordSecurity} {strength.label}
+            )}
+
+            <Text className="text-[11px] text-onSurfaceVariant dark:text-[#90CAF9] mb-4 px-1">
+              Ketentuan: minimal 8 karakter, mengandung angka dan simbol.
+            </Text>
+
+            {/* PERSETUJUAN + KEBIJAKAN */}
+            <TouchableOpacity
+              onPress={() => setIsChecked(!isChecked)}
+              activeOpacity={0.8}
+              className="flex-row items-start mb-1"
+            >
+              <View
+                className={`w-[20px] h-[20px] rounded-[7px] items-center justify-center mr-2.5 mt-[1px] border ${
+                  isChecked
+                    ? "bg-primary border-primary"
+                    : isDark
+                    ? "border-[#475569] bg-[#111C2D]"
+                    : "border-[#9DBBDB] bg-white"
+                }`}
+              >
+                {isChecked && <MaterialIcons name="check" size={14} color="#FFFFFF" />}
+              </View>
+              <Text className="flex-1 text-[12px] leading-5 text-onSurfaceVariant dark:text-[#90CAF9]">
+                Saya setuju dengan{" "}
+                <Text
+                  onPress={() => setPolicyDoc("terms")}
+                  className="font-bold text-primary dark:text-[#90CAF9]"
+                >
+                  Syarat & Ketentuan
+                </Text>{" "}
+                serta{" "}
+                <Text
+                  onPress={() => setPolicyDoc("privacy")}
+                  className="font-bold text-primary dark:text-[#90CAF9]"
+                >
+                  Kebijakan Privasi
+                </Text>{" "}
+                Versephone.
               </Text>
+            </TouchableOpacity>
+            {touched.terms && termsError ? (
+              <Text className="text-[11px] text-error dark:text-red-300 mb-3">{termsError}</Text>
+            ) : (
+              <View className="mb-4" />
+            )}
+
+            <AuthButton
+              title={isSubmitting ? tSigningUp : tSignUp}
+              loading={isSubmitting}
+              disabled={!canSubmit}
+              onPress={handleSignUp}
+            />
+
+            <View className="flex-row items-center my-4">
+              <View className={`flex-1 h-[1px] ${isDark ? "bg-[#243449]" : "bg-[#D6E6F7]"}`} />
+              <Text className="text-[11px] text-onSurfaceVariant dark:text-[#90CAF9] mx-3 font-medium">
+                {tOr}
+              </Text>
+              <View className={`flex-1 h-[1px] ${isDark ? "bg-[#243449]" : "bg-[#D6E6F7]"}`} />
             </View>
-          )}
 
-          <Text className="text-xs text-onSurfaceVariant dark:text-[#90CAF9] m-2">Ketentuan: Minimal 8 karakter, mengandung angka dan simbol.</Text>
-        </View>
+            <TouchableOpacity
+              onPress={handleGoogleSignIn}
+              disabled={isSubmitting}
+              activeOpacity={0.85}
+              className={`w-full flex-row items-center justify-center h-[52px] rounded-[18px] border ${
+                isDark ? "bg-[#111C2D] border-[#243449]" : "bg-white border-white"
+              }`}
+              style={{
+                shadowColor: isDark ? "#000000" : "#8FB4DA",
+                shadowOpacity: isDark ? 0.4 : 0.35,
+                shadowRadius: 10,
+                shadowOffset: { width: 0, height: 5 },
+                elevation: isDark ? 0 : 4,
+              }}
+            >
+              {isSubmitting ? (
+                <ActivityIndicator size="small" color="#2196F3" />
+              ) : (
+                <>
+                  <GoogleLogo size={20} />
+                  <Text className="text-onSurface dark:text-[#E3F2FD] font-semibold text-[14px] ml-2.5">
+                    {tGoogle}
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
+          </AuthCard>
+        </ScrollView>
 
-        {/* CHECKBOX I AGREE */}
-        <View className="w-full mb-6 flex-row items-center px-2">
-          <TouchableOpacity
-            onPress={() => setIsChecked(!isChecked)}
-            className={`w-[18px] h-[18px] border-2 rounded-[2px] items-center justify-center mr-2 ${isChecked ? "bg-primary border-primary" : "border-onSurfaceVariant"}`}
+        {/* MODAL KEBIJAKAN */}
+        <Modal visible={!!policyDoc} transparent animationType="fade" onRequestClose={() => setPolicyDoc(null)}>
+          <Pressable
+            className="flex-1 justify-center px-5"
+            style={{ backgroundColor: "rgba(6,14,26,0.55)" }}
+            onPress={() => setPolicyDoc(null)}
           >
-            {isChecked && <MaterialIcons name="check" size={14} color="#FFFFFF" />}
-          </TouchableOpacity>
-          <Text className="text-base text-onSurface dark:text-[#E3F2FD]">{tIAgree}</Text>
-        </View>
-        {touched.terms && termsError && <Text className="text-xs text-error dark:text-red-300 -mt-4 mb-4">{termsError}</Text>}
-
-        {/* TOMBOL SIGN UP */}
-        <Button
-          title={isSubmitting ? tSigningUp : tSignUp}
-          icon="login"
-          mode="filled"
-          className={`w-full mb-2 ${canSubmit ? "" : "opacity-50"}`}
-          disabled={!canSubmit || isSubmitting}
-          loading={isSubmitting}
-          onPress={handleSignUp}
-        />
-
-
-      </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+            <Pressable onPress={() => {}} style={{ maxHeight: "80%" }}>
+              <AuthCard isDark={isDark}>
+                <View className="flex-row items-center justify-between mb-2">
+                  <Text className="text-[16px] font-bold text-onSurface dark:text-[#E3F2FD]">
+                    {policyDoc === "privacy" ? "Kebijakan Privasi" : "Syarat & Ketentuan"}
+                  </Text>
+                  <TouchableOpacity onPress={() => setPolicyDoc(null)} style={{ padding: 6 }}>
+                    <MaterialIcons name="close" size={20} color={isDark ? "#E3F2FD" : "#0D47A1"} />
+                  </TouchableOpacity>
+                </View>
+                <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 340 }}>
+                  <Text className="text-[12px] leading-5 text-onSurfaceVariant dark:text-[#CADCFC]">
+                    {policyDoc === "privacy" ? PRIVACY_TEXT : TERMS_TEXT}
+                  </Text>
+                </ScrollView>
+                <AuthButton
+                  title="Saya Mengerti"
+                  onPress={() => {
+                    setIsChecked(true);
+                    setPolicyDoc(null);
+                  }}
+                  style={{ marginTop: 14 }}
+                />
+              </AuthCard>
+            </Pressable>
+          </Pressable>
+        </Modal>
+      </KeyboardAvoidingView>
+    </AuthBackground>
   );
 }
