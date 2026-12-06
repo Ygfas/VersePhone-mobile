@@ -31,6 +31,7 @@ const DRAWER_MENU = [
   { key: 'laporan', label: 'Laporan & Excel', icon: 'analytics', route: '/(admin)/laporan' },
   { key: 'artikel', label: 'Artikel', icon: 'article', route: '/(admin)/artikel' },
   { key: 'notifikasi', label: 'Notifikasi', icon: 'notifications', route: '/(admin)/notifikasi' },
+  { key: 'kirim-notifikasi', label: 'Kirim Notifikasi', icon: 'send', route: '/(admin)/kirim-notifikasi' },
   { key: 'pengguna', label: 'Pengguna', icon: 'people', route: '/(admin)/pengguna' },
   { key: 'aktivitas', label: 'Log Aktivitas', icon: 'history', route: '/(admin)/aktivitas' },
   { key: 'pengaturan', label: 'Pengaturan Toko', icon: 'settings', route: '/(admin)/pengaturan' },

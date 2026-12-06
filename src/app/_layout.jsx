@@ -1,9 +1,10 @@
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { View, Text, Image, Animated, Dimensions } from 'react-native';
+import { View, Text, Image, Animated, Dimensions, Platform } from 'react-native';
 import { useEffect, useState, useRef } from 'react';
 import { useColorScheme } from 'nativewind';
 import { useThemeMode } from '../store/theme-store';
+import { registerPushToken, listenPushTap } from '../lib/push';
 import * as SplashScreen from 'expo-splash-screen';
 import '../global.css';
 import CustomAlert from '../components/CustomAlert';
@@ -73,6 +74,15 @@ export default function RootLayout() {
     };
     prepare();
   }, [isDark, setColorScheme]);
+
+  // Daftarkan HP untuk notifikasi (push) & tangani tap notifikasi.
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    registerPushToken().catch((e) => {
+      if (__DEV__) console.warn('[push] register token gagal:', e?.message);
+    });
+    return listenPushTap((route) => router.push(route));
+  }, []);
 
   if (!splashFinished) {
     return <CustomSplash onFinish={() => setSplashFinished(true)} />;
