@@ -9,6 +9,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAddresses } from '../store/address';
 import { useAuth } from '../store/auth';
 import { TopAppBar } from '../components/TopAppBar';
+import GlassCard from '../components/GlassCard';
+import { PAYMENT_LIMIT_IDR, isLimitedMethod } from '../lib/payment-labels';
 import { getApiBaseUrl } from '../lib/api';
 import { buildProofUploadUrl, fetchPaymentStatus, openInChrome, watchPayment } from '../lib/payment';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -41,6 +43,17 @@ export default function CheckoutScreen() {
   } : null;
 
   const checkoutItems = isBuyDirect ? (directItem ? [directItem] : []) : (Array.isArray(cart) ? cart.filter(i => i && i.checked) : []);
+
+  // Qty per baris bisa diubah di layar ini (bukan angka mati). Disimpan per
+  // kunci baris supaya item keranjang & beli-langsung sama-sama jalan.
+  const [qtyOverrides, setQtyOverrides] = useState({});
+  const qtyKeyOf = (item, index) => item.cartKey || item.id || `baris-${index}`;
+  const clampQty = (value) => Math.min(99, Math.max(1, Number(value) || 1));
+  const lineItems = (Array.isArray(checkoutItems) ? checkoutItems : []).map((item, index) => {
+    const key = qtyKeyOf(item, index);
+    return { ...item, qty: clampQty(qtyOverrides[key] ?? item.qty) };
+  });
+  const changeQty = (key, next) => setQtyOverrides(prev => ({ ...prev, [key]: clampQty(next) }));
 
   // Address state - use address store
   const [selectedAddress, setSelectedAddress] = useState(null);
@@ -112,13 +125,14 @@ export default function CheckoutScreen() {
   };
 
   // Calculations
-  const productsSubtotal = (Array.isArray(checkoutItems) ? checkoutItems : []).reduce((acc, item) => {
-    const price = typeof item.price === 'number' ? item.price : parseFloat(String(item.price || 0).replace(/[^0-9.]/g, '')) || 0;
-    return acc + price * (Number(item.qty) || 1);
-  }, 0);
+  const priceOf = (item) => (typeof item.price === 'number'
+    ? item.price
+    : parseFloat(String(item.price || 0).replace(/[^0-9.]/g, '')) || 0);
+  const productsSubtotal = lineItems.reduce((acc, item) => acc + priceOf(item) * item.qty, 0);
   const shippingCost = selectedCourier.price;
   const adminFee = 1000;
   const totalPayment = Math.max(0, productsSubtotal + shippingCost + adminFee - discount);
+  const overPaymentLimit = isLimitedMethod(selectedPayment.id) && totalPayment > PAYMENT_LIMIT_IDR;
 
   const handlePayOrder = () => {
     if (checkoutItems.length === 0) {
@@ -130,6 +144,13 @@ export default function CheckoutScreen() {
         { text: 'Batal', style: 'cancel' },
         { text: 'Tambah Alamat', onPress: () => router.push('/alamat-pengiriman') },
       ]);
+      return;
+    }
+    if (overPaymentLimit) {
+      alert(
+        'Metode Pembayaran Dibatasi',
+        `COD dan e-wallet maksimal Rp ${PAYMENT_LIMIT_IDR.toLocaleString('id-ID')}. Total tagihan Rp ${totalPayment.toLocaleString('id-ID')} — pilih transfer bank atau kartu.`
+      );
       return;
     }
 
@@ -217,11 +238,11 @@ export default function CheckoutScreen() {
         discount: discount,
         id_user: resolvedUserId,
         id_alamat: selectedAddress.id && !isNaN(Number(selectedAddress.id)) ? Number(selectedAddress.id) : null,
-        items: checkoutItems.map(i => ({
+        items: lineItems.map(i => ({
           id: i.id,
           name: i.name,
           price: i.price,
-          qty: i.qty || 1,
+          qty: i.qty,
         })),
       };
 
@@ -361,45 +382,79 @@ export default function CheckoutScreen() {
                   )}
                 </TouchableOpacity>
 
-        {/* Daftar Produk */}
-        <View className="bg-white dark:bg-[#1E293B] p-4 rounded-[20px] border border-outlineVariant dark:border-[#334155] shadow-sm">
-          <Text className="font-bold text-sm text-onSurface dark:text-[#E3F2FD] mb-3">
-            Daftar Produk ({checkoutItems.reduce((acc, i) => acc + (i.qty || 1), 0)} Produk)
-          </Text>
+        {/* Daftar Produk — neumorph x glassmorph, qty bisa diatur */}
+        <GlassCard isDark={isDark} radius={20} contentStyle={{ padding: 16 }}>
+          <View className="flex-row items-center justify-between mb-3">
+            <Text className="font-bold text-sm text-onSurface dark:text-[#E3F2FD]">
+              Daftar Produk
+            </Text>
+            <Text className="text-[11px] font-semibold text-outline dark:text-[#90CAF9]">
+              {lineItems.reduce((acc, i) => acc + i.qty, 0)} unit
+            </Text>
+          </View>
           <View className="gap-3">
-            {checkoutItems.map((item, index) => (
-              <View key={item.cartKey || index} className="flex-row items-center gap-3 bg-surfaceContainerLow dark:bg-[#0F172A] p-3 rounded-[16px]">
-                <Image source={{ uri: item.image }} className="w-16 h-16 rounded-[10px]" resizeMode="contain" />
-                <View className="flex-1 min-w-0">
-                  <Text className="text-xs font-semibold text-outline dark:text-[#90CAF9] uppercase">{item.brand || 'Brand'}</Text>
-                  <Text className="text-sm font-bold text-onSurface dark:text-[#E3F2FD]" numberOfLines={1}>{item.name}</Text>
-                  <View className="flex-row items-center gap-2 mt-1">
-                    {item.color && (
-                      <View className="bg-surfaceContainerHigh dark:bg-[#1E293B] px-2 py-0.5 rounded">
-                        <Text className="text-[10px] text-onSurfaceVariant dark:text-[#90CAF9]">{item.color}</Text>
-                      </View>
-                    )}
-                    {(item.ram || item.rom) && (
-                      <View className="bg-surfaceContainerHigh dark:bg-[#1E293B] px-2 py-0.5 rounded">
-                        <Text className="text-[10px] text-onSurfaceVariant dark:text-[#90CAF9]">
-                          {[item.ram, item.rom].filter(Boolean).join(' / ')}
-                        </Text>
-                      </View>
-                    )}
-                  </View>
-                  <View className="flex-row items-center justify-between mt-2">
+            {lineItems.map((item, index) => {
+              const key = qtyKeyOf(item, index);
+              const unitPrice = priceOf(item);
+              return (
+                <View
+                  key={key}
+                  className="flex-row items-center gap-3 p-3 rounded-[16px] bg-white/70 dark:bg-[#0F172A]/60 border border-white/80 dark:border-[#334155]"
+                >
+                  <Image source={{ uri: item.image }} className="w-16 h-16 rounded-[12px] bg-surfaceContainerLow dark:bg-[#1E293B]" resizeMode="contain" />
+                  <View className="flex-1 min-w-0">
+                    <Text className="text-[10px] font-semibold text-outline dark:text-[#90CAF9] uppercase">{item.brand || 'Brand'}</Text>
+                    <Text className="text-sm font-bold text-onSurface dark:text-[#E3F2FD]" numberOfLines={1}>{item.name}</Text>
+                    <View className="flex-row items-center gap-1.5 mt-1">
+                      {item.color ? (
+                        <View className="bg-primary/10 px-1.5 py-0.5 rounded">
+                          <Text className="text-[10px] text-primary dark:text-[#90CAF9]">{item.color}</Text>
+                        </View>
+                      ) : null}
+                      {(item.ram || item.rom) ? (
+                        <View className="bg-primary/10 px-1.5 py-0.5 rounded">
+                          <Text className="text-[10px] text-primary dark:text-[#90CAF9]">
+                            {[item.ram, item.rom].filter(Boolean).join(' / ')}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
                     <Text className="text-primary dark:text-[#90CAF9] font-black text-xs mt-1.5">
-                      Rp {(item.price || 0).toLocaleString('id-ID')}
+                      Rp {(unitPrice * item.qty).toLocaleString('id-ID')}
                     </Text>
-                    <Text className="text-xs font-bold text-onSurfaceVariant dark:text-[#90CAF9]">
-                      x{item.qty || 1}
+                  </View>
+
+                  {/* Stepper qty */}
+                  <View className="items-end gap-1">
+                    <View className="flex-row items-center rounded-full border border-outlineVariant dark:border-[#334155] bg-surfaceContainerLow/80 dark:bg-[#1E293B]">
+                      <TouchableOpacity
+                        onPress={() => changeQty(key, item.qty - 1)}
+                        disabled={item.qty <= 1}
+                        activeOpacity={0.7}
+                        className="w-8 h-8 items-center justify-center"
+                      >
+                        <MaterialIcons name="remove" size={16} color={item.qty <= 1 ? '#B0BEC5' : (isDark ? '#E3F2FD' : '#0D47A1')} />
+                      </TouchableOpacity>
+                      <Text className="w-7 text-center text-xs font-bold text-onSurface dark:text-[#E3F2FD]">
+                        {item.qty}
+                      </Text>
+                      <TouchableOpacity
+                        onPress={() => changeQty(key, item.qty + 1)}
+                        activeOpacity={0.7}
+                        className="w-8 h-8 items-center justify-center"
+                      >
+                        <MaterialIcons name="add" size={16} color="#2196F3" />
+                      </TouchableOpacity>
+                    </View>
+                    <Text className="text-[10px] text-outline dark:text-[#90CAF9]">
+                      Rp {unitPrice.toLocaleString('id-ID')}/unit
                     </Text>
                   </View>
                 </View>
-              </View>
-            ))}
+              );
+            })}
           </View>
-        </View>
+        </GlassCard>
 
         {/* Opsi Pengiriman */}
         <TouchableOpacity
@@ -459,6 +514,19 @@ export default function CheckoutScreen() {
               <Text className="font-bold text-sm text-onSurface dark:text-[#E3F2FD]">Metode Pembayaran</Text>
             </View>
             <Text className="text-xs font-bold text-primary mt-1">{selectedPayment.name}</Text>
+            {isLimitedMethod(selectedPayment.id) ? (
+              <Text className={`text-[11px] mt-0.5 ${overPaymentLimit ? 'text-red-500 font-bold' : 'text-outline dark:text-[#90CAF9]'}`}>
+                {overPaymentLimit
+                  ? `Melebihi batas Rp ${PAYMENT_LIMIT_IDR.toLocaleString('id-ID')} — pilih transfer bank atau kartu.`
+                  : `Maksimal Rp ${PAYMENT_LIMIT_IDR.toLocaleString('id-ID')}`}
+              </Text>
+            ) : null}
+            {selectedPayment.id === 'all' && totalPayment > PAYMENT_LIMIT_IDR ? (
+              <Text className="text-[11px] mt-0.5 text-outline dark:text-[#90CAF9]">
+                E-wallet (GoPay/QRIS) dinonaktifkan untuk tagihan di atas Rp{' '}
+                {PAYMENT_LIMIT_IDR.toLocaleString('id-ID')}.
+              </Text>
+            ) : null}
           </View>
           <MaterialIcons name="chevron-right" size={22} color={isDark ? '#E3F2FD' : '#64748B'} />
         </TouchableOpacity>
@@ -515,7 +583,7 @@ export default function CheckoutScreen() {
             <MaterialIcons name="lock" size={16} color="#FFFFFF" />
           )}
           <Text className="text-white font-bold text-base">
-            {isProcessing ? 'Memproses...' : 'Bayar Sekarang'}
+            {isProcessing ? 'Memproses...' : selectedPayment.id === 'cod' ? 'Pesan Sekarang' : 'Bayar Sekarang'}
           </Text>
         </TouchableOpacity>
       </View>
@@ -532,12 +600,16 @@ export default function CheckoutScreen() {
       >
         <View className="flex-1 bg-black/60 items-center justify-center p-6">
           <View className="bg-surface dark:bg-[#1E293B] rounded-[24px] p-6 w-full max-w-sm items-center shadow-2xl">
-            <View className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950/60 items-center justify-center mb-4">
-              <MaterialIcons name="check-circle" size={36} color="#10B981" />
+            <View className={`w-16 h-16 rounded-full items-center justify-center mb-4 ${selectedPayment.id === 'cod' ? 'bg-amber-100 dark:bg-amber-950/60' : 'bg-emerald-100 dark:bg-emerald-950/60'}`}>
+              <MaterialIcons name={selectedPayment.id === 'cod' ? 'local-shipping' : 'check-circle'} size={36} color={selectedPayment.id === 'cod' ? '#F59E0B' : '#10B981'} />
             </View>
-            <Text className="text-xl font-black text-onSurface dark:text-[#E3F2FD] text-center">Pembayaran Berhasil!</Text>
+            <Text className="text-xl font-black text-onSurface dark:text-[#E3F2FD] text-center">
+              {selectedPayment.id === 'cod' ? 'Pesanan COD Dibuat' : 'Pembayaran Berhasil!'}
+            </Text>
             <Text className="text-xs text-outline dark:text-[#90CAF9] text-center mt-1">
-              Pesanan Anda telah dikonfirmasi dan sedang diproses oleh penjual.
+              {selectedPayment.id === 'cod'
+                ? 'Bayar tunai saat barang diterima. Status pesanan menunggu konfirmasi admin.'
+                : 'Pesanan Anda telah dikonfirmasi dan sedang diproses oleh penjual.'}
             </Text>
             <View className="w-full bg-surfaceContainerLow dark:bg-[#0F172A] p-3 rounded-[16px] my-4 gap-1.5">
               <View className="flex-row justify-between">
@@ -711,6 +783,13 @@ export default function CheckoutScreen() {
                 <TouchableOpacity
                   key={p.id}
                   onPress={() => {
+                    if (isLimitedMethod(p.id) && totalPayment > PAYMENT_LIMIT_IDR) {
+                      alert(
+                        'Metode Tidak Tersedia',
+                        `${p.name} dibatasi maksimal Rp ${PAYMENT_LIMIT_IDR.toLocaleString('id-ID')} untuk pesanan ini. Pilih transfer bank atau kartu.`
+                      );
+                      return;
+                    }
                     setSelectedPayment(p);
                     setShowPaymentModal(false);
                   }}

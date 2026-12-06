@@ -22,6 +22,7 @@ import {
 import { useAdminTokens } from '../../theme/tokens';
 import { adminFetch } from '../../lib/admin-api';
 import { formatIdr, formatDateTimeId } from '../../lib/format';
+import { paymentShortLabel, isCod } from '../../lib/payment-labels';
 
 const STATUS_TABS = [
   { key: 'Semua', label: 'Semua' },
@@ -144,6 +145,25 @@ export default function AdminInvoice() {
           {item.kode_transaksi}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+          {item.metode ? (
+            <View
+              style={{
+                paddingHorizontal: 6,
+                paddingVertical: 2,
+                borderRadius: radius.sm,
+                backgroundColor: isCod(item.metode) ? colors.warningSoft : colors.surfaceAlt,
+              }}
+            >
+              <Text
+                style={[
+                  typography.caption,
+                  { color: isCod(item.metode) ? colors.warning : colors.textSecondary, fontWeight: '700' },
+                ]}
+              >
+                {paymentShortLabel(item.metode)}
+              </Text>
+            </View>
+          ) : null}
           {item.waitingReview ? (
             <View
               style={{

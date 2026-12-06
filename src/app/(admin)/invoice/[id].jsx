@@ -25,6 +25,7 @@ import { adminFetch } from '../../../lib/admin-api';
 import { formatIdr, formatDateTimeId } from '../../../lib/format';
 import { buildReceiptHtml, buildInvoiceA4Html } from '../../../lib/receipt-html';
 import { showAdminToast } from '../../../store/admin-toast';
+import { paymentLabel, isCod } from '../../../lib/payment-labels';
 
 export default function InvoiceDetail() {
   const { id } = useLocalSearchParams();
@@ -163,6 +164,8 @@ export default function InvoiceDetail() {
   };
 
   const canDelete = invoice && (invoice.status === 'Pending' || invoice.status === 'Cancelled');
+  const cod = isCod(invoice?.pembayaran?.metode);
+  const qty = Number(invoice?.pembayaran?.qty) || 1;
   const waitingReview =
     invoice?.pembayaran?.hasProof &&
     !['Process', 'Shipped', 'Delivered', 'Success'].includes(invoice.status);
@@ -206,6 +209,22 @@ export default function InvoiceDetail() {
             <Text style={[typography.caption, { color: colors.textSecondary }]}>
               Waktu: {formatDateTimeId(invoice.pembayaran?.waktu_pembayaran)}
             </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+              <MaterialIcons
+                name={cod ? 'local-shipping' : 'payment'}
+                size={14}
+                color={cod ? colors.warning : colors.textSecondary}
+              />
+              <Text style={[typography.caption, { color: cod ? colors.warning : colors.textSecondary, fontWeight: '600' }]}>
+                {paymentLabel(invoice.pembayaran?.metode)}
+              </Text>
+            </View>
+            {cod && invoice.status === 'Pending' ? (
+              <Text style={[typography.caption, { color: colors.warning }]}>
+                COD belum dibayar. Konfirmasi ke Diproses saat barang disiapkan/diantar — tidak ada batas
+                waktu bayar, uang diterima kurir.
+              </Text>
+            ) : null}
           </View>
 
           {/* Review Bukti Pembayaran jika ada */}
@@ -294,7 +313,7 @@ export default function InvoiceDetail() {
                 .join(' · ')}
             </Text>
             <Text style={[typography.body, typography.tabular, { color: colors.accentText, fontWeight: '700', marginTop: 4 }]}>
-              1 x {formatIdr(invoice.produk?.hargaIdr || 0)}
+              {qty} x {formatIdr(invoice.produk?.hargaIdr || 0)}
             </Text>
           </View>
 
@@ -499,7 +518,9 @@ export default function InvoiceDetail() {
         title={`Ubah status ke ${statusDialog?.nextStatus}?`}
         message={
           statusDialog?.nextStatus === 'Cancelled'
-            ? 'Pembatalan akan mengembalikan 1 unit stok ke produk terkait.'
+            ? `Pembatalan akan mengembalikan ${qty} unit stok ke produk terkait.`
+            : cod && statusDialog?.nextStatus === 'Process'
+            ? 'Pesanan COD masuk proses. Pastikan barang disiapkan/diantar — uang ditagih tunai saat diterima.'
             : 'Perubahan status akan dicatat ke log aktivitas.'
         }
         confirmLabel="Simpan Status"

@@ -18,6 +18,7 @@ import GlassCard from '../components/GlassCard';
 import { useThemeMode } from '../store/theme-store';
 import { useAuth, getAuthHeaders } from '../store/auth';
 import { getApiBaseUrl } from '../lib/api';
+import { paymentLabel, isCod } from '../lib/payment-labels';
 import { formatDateTimeId } from '../lib/format';
 
 const TYPE_META = {
@@ -358,6 +359,26 @@ export default function Notifikasi() {
                       </Text>
                     </View>
                   </TouchableOpacity>
+                ) : null}
+
+                {detailItem?.metode ? (
+                  <View
+                    className={`mt-2 flex-row items-center gap-2 rounded-[14px] px-3.5 py-2.5 border ${
+                      isDark ? 'bg-[#111C2D] border-[#243449]' : 'bg-white border-[#DCE9F6]'
+                    }`}
+                  >
+                    <MaterialIcons
+                      name={isCod(detailItem.metode) ? 'local-shipping' : 'payment'}
+                      size={16}
+                      color="#2196F3"
+                    />
+                    <Text className="text-[10px] uppercase tracking-wider text-onSurfaceVariant dark:text-[#90CAF9]">
+                      Pembayaran
+                    </Text>
+                    <Text className="text-[12px] font-bold text-onSurface dark:text-[#E3F2FD] ml-auto">
+                      {paymentLabel(detailItem.metode)}
+                    </Text>
+                  </View>
                 ) : null}
 
                 <TouchableOpacity

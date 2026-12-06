@@ -27,6 +27,27 @@ import {
 } from '../../lib/payment';
 import { useVerseAlert } from '../../hooks/useVerseAlert';
 import { T } from '../../store/language-store';
+import { paymentLabel, isCod as isCodMethod } from '../../lib/payment-labels';
+
+// Tenggat bayar online (sama dengan PAYMENT_WINDOW_MS di server). COD tidak
+// punya tenggat: uangnya dibayar saat barang diterima.
+const PAYMENT_WINDOW_MS = 60 * 60 * 1000;
+
+function useCountdown(deadlineMs) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!deadlineMs) return undefined;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [deadlineMs]);
+
+  if (!deadlineMs) return null;
+  const remaining = deadlineMs - now;
+  if (remaining <= 0) return { expired: true, text: '00:00' };
+  const minutes = Math.floor(remaining / 60000);
+  const seconds = Math.floor((remaining % 60000) / 1000);
+  return { expired: false, text: `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}` };
+}
 
 // --- CHIP STATUS TRANSAKSI ---
 function StatusChip({ status, waitingReview }) {
@@ -106,6 +127,10 @@ function OrderCard({ order, onOpen, onConfirmDelivered, onCheckPayment, isUpdati
   const baseUrl = getApiBaseUrl();
 
   const isPending = order.status === 'Pending';
+  const cod = isCodMethod(order.metode);
+  // COD & pesanan yang sudah dibayar tidak dihitung mundur.
+  const deadlineMs = !cod && isPending && order.createdAtMs ? order.createdAtMs + PAYMENT_WINDOW_MS : null;
+  const countdown = useCountdown(deadlineMs);
   const isShippedOrProcess = order.status === 'Shipped' || order.status === 'Process' || order.status === 'Success';
   const isDelivered = order.status === 'Delivered';
 
@@ -172,6 +197,37 @@ function OrderCard({ order, onOpen, onConfirmDelivered, onCheckPayment, isUpdati
         </View>
       ) : null}
 
+      {/* Metode bayar + hitung mundur (COD tanpa hitung mundur) */}
+      <View className="flex-row items-center justify-between gap-2 flex-wrap">
+        <View className="flex-row items-center gap-1.5 bg-primary/10 px-2.5 py-1 rounded-full">
+          <MaterialIcons name={cod ? 'local-shipping' : 'payment'} size={12} color="#2196F3" />
+          <Text className="text-[10px] font-bold text-primary dark:text-[#90CAF9]">
+            {paymentLabel(order.metode)}
+          </Text>
+        </View>
+
+        {countdown ? (
+          <View
+            className={`flex-row items-center gap-1 px-2.5 py-1 rounded-full ${
+              countdown.expired ? 'bg-rose-100 dark:bg-rose-950/40' : 'bg-amber-100 dark:bg-amber-950/40'
+            }`}
+          >
+            <MaterialIcons name="timer" size={12} color={countdown.expired ? '#E11D48' : '#D97706'} />
+            <Text
+              className={`text-[10px] font-bold ${
+                countdown.expired ? 'text-rose-700 dark:text-rose-300' : 'text-amber-800 dark:text-amber-300'
+              }`}
+            >
+              {countdown.expired ? 'Batas bayar lewat' : `Bayar dalam ${countdown.text}`}
+            </Text>
+          </View>
+        ) : cod && isPending ? (
+          <Text className="text-[10px] font-semibold text-outline dark:text-[#90CAF9]">
+            <T>Bayar tunai saat diterima</T>
+          </Text>
+        ) : null}
+      </View>
+
       {/* Footer: Tanggal Pembelian + Tombol Aksi */}
       <View className="flex-row items-center justify-between pt-2 border-t border-outlineVariant/40 dark:border-[#334155]">
         <View className="flex-row items-center">
@@ -203,8 +259,8 @@ function OrderCard({ order, onOpen, onConfirmDelivered, onCheckPayment, isUpdati
             </TouchableOpacity>
           )}
 
-          {/* Tombol Bayar / Buka Snap Midtrans (Jika status masih Pending) */}
-          {isPending && (
+          {/* Tombol Bayar / Buka Snap Midtrans (COD tidak perlu bayar online) */}
+          {isPending && !cod && (
             <TouchableOpacity
               onPress={() => onCheckPayment(order.kode_transaksi || order.id)}
               disabled={isUpdating}
@@ -259,6 +315,13 @@ export default function History() {
 
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [showDetail, setShowDetail] = useState(false);
+
+  // Detail pesanan: hitung mundur hanya untuk pending non-COD.
+  const detailCod = isCodMethod(selectedOrder?.metode);
+  const detailDeadlineMs = selectedOrder && !detailCod && selectedOrder.status === 'Pending' && selectedOrder.createdAtMs
+    ? selectedOrder.createdAtMs + PAYMENT_WINDOW_MS
+    : null;
+  const detailCountdown = useCountdown(detailDeadlineMs);
 
   // Ambil riwayat transaksi dari database
   const fetchOrders = useCallback(
@@ -627,12 +690,29 @@ export default function History() {
                     mono
                   />
                   <DetailRow label="Status" value={selectedOrder.status} />
+                  <DetailRow label="Pembayaran" value={paymentLabel(selectedOrder.metode)} />
+                  {detailCountdown ? (
+                    <DetailRow
+                      label="Batas Bayar"
+                      value={detailCountdown.expired ? 'Lewat' : detailCountdown.text}
+                    />
+                  ) : null}
                   <DetailRow label="Total" value={selectedOrder.priceFormatted} />
                   <DetailRow label="Tanggal" value={selectedOrder.date} />
                   <DetailRow label="Produk" value={selectedOrder.name} />
                 </View>
 
-                {selectedOrder.waitingReview ? (
+                {detailCod && ['Pending', 'Process', 'Shipped'].includes(selectedOrder.status) ? (
+                  <View className="flex-row items-start gap-2 bg-sky-50 dark:bg-sky-950/40 rounded-[14px] p-3">
+                    <MaterialIcons name="local-shipping" size={16} color="#0284C7" />
+                    <Text className="text-[11px] text-sky-700 dark:text-sky-300 flex-1 leading-4">
+                      Bayar tunai saat pesanan diterima. Status menunggu konfirmasi admin — tidak ada
+                      batas waktu pembayaran untuk COD.
+                    </Text>
+                  </View>
+                ) : null}
+
+                {selectedOrder.waitingReview && !detailCod ? (
                   <View className="flex-row items-start gap-2 bg-violet-50 dark:bg-violet-950/40 rounded-[14px] p-3">
                     <MaterialIcons name="hourglass-top" size={16} color="#7C3AED" />
                     <Text className="text-[11px] text-violet-700 dark:text-violet-300 flex-1 leading-4">
@@ -642,7 +722,7 @@ export default function History() {
                   </View>
                 ) : null}
 
-                {['Pending', 'Cancelled'].includes(selectedOrder.status) && !selectedOrder.waitingReview ? (
+                {['Pending', 'Cancelled'].includes(selectedOrder.status) && !selectedOrder.waitingReview && !detailCod ? (
                   <View className="flex-row items-start gap-2 bg-amber-50 dark:bg-amber-950/40 rounded-[14px] p-3">
                     <MaterialIcons name="info-outline" size={16} color="#D97706" />
                     <Text className="text-[11px] text-amber-700 dark:text-amber-300 flex-1 leading-4">
@@ -652,7 +732,7 @@ export default function History() {
                   </View>
                 ) : null}
 
-                {!['Process', 'Shipped', 'Delivered', 'Success'].includes(selectedOrder.status) ? (
+                {!detailCod && !['Process', 'Shipped', 'Delivered', 'Success'].includes(selectedOrder.status) ? (
                   <TouchableOpacity
                     onPress={() => handleUploadProof(selectedOrder)}
                     activeOpacity={0.85}
