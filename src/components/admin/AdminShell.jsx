@@ -30,6 +30,8 @@ const DRAWER_MENU = [
   { key: 'pembayaran', label: 'Review Pembayaran', icon: 'fact-check', route: '/(admin)/pembayaran' },
   { key: 'laporan', label: 'Laporan & Excel', icon: 'analytics', route: '/(admin)/laporan' },
   { key: 'artikel', label: 'Artikel', icon: 'article', route: '/(admin)/artikel' },
+  { key: 'carousel', label: 'Carousel Beranda', icon: 'view-carousel', route: '/(admin)/carousel' },
+  { key: 'iklan', label: 'Iklan Random', icon: 'campaign', route: '/(admin)/iklan' },
   { key: 'notifikasi', label: 'Notifikasi', icon: 'notifications', route: '/(admin)/notifikasi' },
   { key: 'kirim-notifikasi', label: 'Kirim Notifikasi', icon: 'send', route: '/(admin)/kirim-notifikasi' },
   { key: 'pengguna', label: 'Pengguna', icon: 'people', route: '/(admin)/pengguna' },

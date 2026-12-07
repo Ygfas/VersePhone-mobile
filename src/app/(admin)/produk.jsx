@@ -110,16 +110,11 @@ export default function AdminProduk() {
     [debouncedQuery, sort, stockFilter]
   );
 
-  useEffect(() => {
-    const t = setTimeout(() => {
-      fetchProducts({ targetPage: 1, append: false });
-    }, 0);
-    return () => clearTimeout(t);
-  }, [fetchProducts]);
-
   useFocusEffect(
     useCallback(() => {
-      fetchProducts({ targetPage: 1, append: false, refresh: true });
+      // Fetch pertama lewat fokus layar ini saja (satu request). Tanpa flag
+      // refresh supaya skeleton tampil saat items masih kosong.
+      fetchProducts({ targetPage: 1, append: false });
     }, [fetchProducts])
   );
 

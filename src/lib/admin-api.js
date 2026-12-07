@@ -31,6 +31,24 @@ export function resolveMediaUrl(pathOrUrl) {
 }
 
 export async function adminFetch(path, options = {}) {
+  const method = String(options.method || 'GET').toUpperCase();
+  const maxAttempts = method === 'GET' ? 2 : 1;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    try {
+      return await sendAdminRequest(path, options);
+    } catch (err) {
+      // Request GET pertama kadang gagal sesaat (koneksi baru / abort focus
+      // ganda) lalu normal saat diulang. Ulang sekali sebelum menyerah.
+      const transient = err instanceof AdminApiError && err.status === 0;
+      const aborted = err?.name === 'AbortError';
+      if (attempt + 1 >= maxAttempts || !transient || aborted) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+  }
+}
+
+async function sendAdminRequest(path, options = {}) {
   const baseUrl = getApiBaseUrl();
   const url = `${baseUrl}${path}`;
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
@@ -59,7 +77,9 @@ export async function adminFetch(path, options = {}) {
     }
 
     if (!res.ok) {
-      if (res.status === 401) {
+      // Hanya hapus sesi kalau token memang dikirim: 401 tanpa token terjadi
+      // saat sesi belum selesai dipulihkan, bukan berarti tokennya tidak valid.
+      if (res.status === 401 && headers.Authorization) {
         clearAuth();
       }
       throw new AdminApiError(

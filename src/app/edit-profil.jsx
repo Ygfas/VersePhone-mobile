@@ -11,8 +11,11 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { TopAppBar } from '../components/TopAppBar';
-import { useAuth, updateProfile, getAuthHeaders } from '../store/auth';
+import GlassCard from '../components/GlassCard';
+import { useAuth, updateProfile, updateProfilePhoto, removeProfilePhoto, getAuthHeaders } from '../store/auth';
 import { useThemeMode } from '../store/theme-store';
 import { getApiBaseUrl } from '../lib/api';
 import { useVerseAlert } from '../hooks/useVerseAlert';
@@ -25,9 +28,11 @@ export default function EditProfil() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [username, setUsername] = useState('');
   const [noHp, setNoHp] = useState('');
   const [email, setEmail] = useState('');
+  const [foto, setFoto] = useState('');
 
   const inputClass =
     'bg-surfaceContainerLow dark:bg-[#1E293B] px-4 py-3 rounded-[12px] text-sm text-onSurface dark:text-[#E3F2FD] border border-outlineVariant dark:border-[#334155]';
@@ -55,14 +60,17 @@ export default function EditProfil() {
           setUsername(data.user.username || '');
           setNoHp(data.user.no_hp || '');
           setEmail(data.user.email || '');
+          setFoto(data.user.foto_profile || '');
         } else {
           setUsername(user.username || '');
           setEmail(user.email || '');
+          setFoto(user.foto_profile || '');
         }
       } catch {
         if (!alive) return;
         setUsername(user.username || '');
         setEmail(user.email || '');
+        setFoto(user.foto_profile || '');
       } finally {
         if (alive) setLoading(false);
       }
@@ -73,6 +81,61 @@ export default function EditProfil() {
       alive = false;
     };
   }, [user]);
+
+  const photoUri = foto
+    ? /^https?:\/\//.test(foto)
+      ? foto
+      : `${getApiBaseUrl()}${foto}`
+    : null;
+
+  const pickPhoto = async () => {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        alert('Izin Diperlukan', 'Izinkan akses galeri agar foto profil bisa diubah.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.7,
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+
+      setUploadingPhoto(true);
+      const res = await updateProfilePhoto(result.assets[0]);
+      setUploadingPhoto(false);
+
+      if (res.success) {
+        setFoto(res.user?.foto_profile || '');
+      } else {
+        alert('Gagal Mengunggah', res.error || 'Foto profil gagal diunggah.');
+      }
+    } catch (error) {
+      setUploadingPhoto(false);
+      alert('Gagal Mengunggah', error.message || 'Tidak bisa membuka galeri.');
+    }
+  };
+
+  const handleRemovePhoto = () => {
+    alert('Hapus Foto Profil?', 'Foto profil akan dihapus dan diganti ikon default.', [
+      { text: 'Batal' },
+      {
+        text: 'Hapus',
+        onPress: async () => {
+          setUploadingPhoto(true);
+          const res = await removeProfilePhoto();
+          setUploadingPhoto(false);
+          if (res.success) {
+            setFoto('');
+          } else {
+            alert('Gagal Menghapus', res.error || 'Foto profil gagal dihapus.');
+          }
+        },
+      },
+    ]);
+  };
 
   const handleSave = async () => {
     const cleanUsername = username.trim();
@@ -137,10 +200,24 @@ export default function EditProfil() {
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
-            {/* Kartu identitas */}
-            <View className="items-center mb-6">
-              <View className="w-20 h-20 rounded-full bg-primaryContainer dark:bg-[#1E3A5F] items-center justify-center">
-                <MaterialIcons name="person" size={44} color={isDark ? '#90CAF9' : '#0D47A1'} />
+            {/* Kartu identitas — neumorph x glassmorph, foto bisa diganti/dihapus */}
+            <GlassCard
+              isDark={isDark}
+              radius={20}
+              style={{ marginBottom: 24 }}
+              contentStyle={{ padding: 16, alignItems: 'center' }}
+            >
+              <View className="w-24 h-24 rounded-full bg-primaryContainer dark:bg-[#1E3A5F] items-center justify-center overflow-hidden border-2 border-white/80 dark:border-[#334155]">
+                {photoUri ? (
+                  <Image
+                    source={{ uri: photoUri }}
+                    style={{ width: '100%', height: '100%' }}
+                    contentFit="cover"
+                    cachePolicy="memory-disk"
+                  />
+                ) : (
+                  <MaterialIcons name="person" size={52} color={isDark ? '#90CAF9' : '#0D47A1'} />
+                )}
               </View>
               <Text className="text-base font-bold text-onSurface dark:text-[#E3F2FD] mt-3">
                 {username || 'Pengguna'}
@@ -148,7 +225,35 @@ export default function EditProfil() {
               <Text className="text-xs text-onSurfaceVariant dark:text-[#90CAF9] mt-0.5">
                 {email || 'email@example.com'}
               </Text>
-            </View>
+
+              <View className="flex-row items-center gap-2 mt-3">
+                <TouchableOpacity
+                  onPress={pickPhoto}
+                  disabled={uploadingPhoto}
+                  activeOpacity={0.85}
+                  className={`flex-row items-center gap-1.5 bg-primary px-4 py-2 rounded-full ${uploadingPhoto ? 'opacity-60' : ''}`}
+                >
+                  {uploadingPhoto ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <MaterialIcons name="photo-camera" size={16} color="#FFFFFF" />
+                  )}
+                  <Text className="text-white text-xs font-bold">Ganti Foto</Text>
+                </TouchableOpacity>
+
+                {photoUri ? (
+                  <TouchableOpacity
+                    onPress={handleRemovePhoto}
+                    disabled={uploadingPhoto}
+                    activeOpacity={0.85}
+                    className="flex-row items-center gap-1.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 px-4 py-2 rounded-full"
+                  >
+                    <MaterialIcons name="delete-outline" size={16} color={isDark ? '#FDA4AF' : '#E11D48'} />
+                    <Text className="text-rose-600 dark:text-rose-300 text-xs font-bold">Hapus</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            </GlassCard>
 
             <Text className="px-1 mb-2 text-base font-bold text-onSurface dark:text-[#E3F2FD]">Data Akun</Text>
 

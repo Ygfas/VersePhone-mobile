@@ -97,16 +97,9 @@ export default function AdminLaporan() {
     [buildQueryString]
   );
 
-  useEffect(() => {
-    const t = setTimeout(() => {
-      loadReport(false);
-    }, 0);
-    return () => clearTimeout(t);
-  }, [loadReport]);
-
   useFocusEffect(
     useCallback(() => {
-      loadReport(true);
+      loadReport(false);
     }, [loadReport])
   );
 

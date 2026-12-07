@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Switch, Share } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Switch, Share, Modal, Pressable } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Image } from 'expo-image';
 import { TopAppBar } from '../../components/TopAppBar';
 import { useThemeMode, setDarkMode } from '../../store/theme-store';
 import { useLanguage, setLanguage, useTranslatedText } from '../../store/language-store';
@@ -66,10 +67,12 @@ export default function More() {
   const lang = useLanguage();
   const { user } = useAuth();
   const [unreadCount, setUnreadCount] = useState(0);
+  const [showLangModal, setShowLangModal] = useState(false);
   const tHello = useTranslatedText('Halo, Pengunjung!');
   const tSub = useTranslatedText('Masuk untuk akses pesanan & fitur lengkap');
   const tLogin = useTranslatedText('Masuk');
   const tRegister = useTranslatedText('Daftar');
+  const tPilihBahasa = useTranslatedText('Pilih Bahasa');
 
   useEffect(() => {
     checkSession();
@@ -109,6 +112,12 @@ export default function More() {
     }, [user])
   );
 
+  const photoUri = user?.foto_profile
+    ? /^https?:\/\//.test(user.foto_profile)
+      ? user.foto_profile
+      : `${getApiBaseUrl()}${user.foto_profile}`
+    : null;
+
   return (
     <View className="flex-1 bg-surface dark:bg-[#0F172A]">
       <TopAppBar title="Akun" />
@@ -122,8 +131,17 @@ export default function More() {
           <View className="bg-primary rounded-[16px] p-5 shadow-sm elevation-2 mb-4">
             <View className="flex-row items-center justify-between">
               <View className="flex-row items-center flex-1 mr-2">
-                <View className="w-14 h-14 rounded-full bg-white dark:bg-[#1E293B] items-center justify-center mr-4">
-                  <MaterialIcons name="person" size={30} color="#2196F3" />
+                <View className="w-14 h-14 rounded-full bg-white dark:bg-[#1E293B] items-center justify-center mr-4 overflow-hidden">
+                  {photoUri ? (
+                    <Image
+                      source={{ uri: photoUri }}
+                      style={{ width: '100%', height: '100%' }}
+                      contentFit="cover"
+                      cachePolicy="memory-disk"
+                    />
+                  ) : (
+                    <MaterialIcons name="person" size={30} color="#2196F3" />
+                  )}
                 </View>
                 <View className="flex-1">
                   <Text className="text-white text-lg font-bold" numberOfLines={1}>
@@ -257,7 +275,7 @@ export default function More() {
             icon="language"
             title="Bahasa"
             value={lang === 'en' ? 'English' : 'Indonesia'}
-            onPress={() => setLanguage(lang === 'en' ? 'id' : 'en')}
+            onPress={() => setShowLangModal(true)}
             isLast
           />
         </SettingsSection>
@@ -294,6 +312,55 @@ export default function More() {
           Versi 1.0.0
         </Text>
       </ScrollView>
+
+      {/* PILIH BAHASA */}
+      <Modal
+        visible={showLangModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowLangModal(false)}
+      >
+        <Pressable
+          onPress={() => setShowLangModal(false)}
+          className="flex-1 bg-black/50 justify-end"
+        >
+          <Pressable
+            onPress={() => {}}
+            style={{ paddingBottom: 28 }}
+            className="bg-surface dark:bg-[#1E293B] rounded-t-[24px] px-5 pt-5"
+          >
+            <Text className="text-base font-bold text-onSurface dark:text-[#E3F2FD] mb-2">
+              {tPilihBahasa}
+            </Text>
+            {[
+              { id: 'id', label: 'Indonesia', desc: 'Bahasa Indonesia' },
+              { id: 'en', label: 'English', desc: 'English (US)' },
+            ].map((opt) => (
+              <TouchableOpacity
+                key={opt.id}
+                onPress={() => {
+                  setLanguage(opt.id);
+                  setShowLangModal(false);
+                }}
+                activeOpacity={0.8}
+                className="flex-row items-center py-3.5 border-b border-outlineVariant dark:border-[#334155]"
+              >
+                <View className="flex-1">
+                  <Text className="text-sm font-bold text-onSurface dark:text-[#E3F2FD]">
+                    {opt.label}
+                  </Text>
+                  <Text className="text-[11px] text-onSurfaceVariant dark:text-[#90CAF9] mt-0.5">
+                    {opt.desc}
+                  </Text>
+                </View>
+                {lang === opt.id ? (
+                  <MaterialIcons name="check-circle" size={20} color="#2196F3" />
+                ) : null}
+              </TouchableOpacity>
+            ))}
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }

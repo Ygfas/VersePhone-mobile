@@ -11,6 +11,7 @@ import { useAuth } from '../store/auth';
 import { TopAppBar } from '../components/TopAppBar';
 import GlassCard from '../components/GlassCard';
 import { PAYMENT_LIMIT_IDR, isLimitedMethod } from '../lib/payment-labels';
+import { PAYMENT_METHODS } from '../lib/payment-methods';
 import { getApiBaseUrl } from '../lib/api';
 import { buildProofUploadUrl, fetchPaymentStatus, openInChrome, watchPayment } from '../lib/payment';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -77,17 +78,8 @@ export default function CheckoutScreen() {
   const [selectedCourier, setSelectedCourier] = useState(couriers[0]);
   const [showCourierModal, setShowCourierModal] = useState(false);
 
-  // Payment method state
-  const paymentMethods = [
-    { id: 'all', name: 'Midtrans Payment Gateway (Semua Metode)', icon: 'payment', group: 'Midtrans Gateway' },
-    { id: 'qris', name: 'QRIS (Gopay, Dana, OVO, ShopeePay)', icon: 'qr-code', group: 'E-Wallet & QRIS' },
-    { id: 'gopay', name: 'GoPay / GoPay Later', icon: 'account-balance-wallet', group: 'E-Wallet & QRIS' },
-    { id: 'bca', name: 'Transfer Bank BCA (Virtual Account)', icon: 'account-balance', group: 'Transfer Bank' },
-    { id: 'mandiri', name: 'Transfer Bank Mandiri (Bill Payment)', icon: 'account-balance', group: 'Transfer Bank' },
-    { id: 'bri', name: 'Transfer Bank BRI (Virtual Account)', icon: 'account-balance', group: 'Transfer Bank' },
-    { id: 'credit_card', name: 'Kartu Kredit / Debit Online', icon: 'credit-card', group: 'Kartu Pembayaran' },
-    { id: 'cod', name: 'COD (Bayar di Tempat)', icon: 'local-shipping', group: 'Bayar di Tempat' },
-  ];
+  // Payment method state — daftar sama dengan halaman /payment
+  const paymentMethods = PAYMENT_METHODS;
   const [selectedPayment, setSelectedPayment] = useState(paymentMethods[0]);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
 

@@ -8,6 +8,8 @@ const LABELS = {
   mandiri: 'Transfer Mandiri',
   bri: 'Transfer BRI',
   credit_card: 'Kartu Kredit/Debit',
+  kredivo: 'Kredivo (Pay Later)',
+  akulaku: 'Akulaku PayLater',
   cod: 'COD (Bayar di Tempat)',
   manual: 'Input Admin',
 };
@@ -26,6 +28,8 @@ const SHORT = {
   mandiri: 'Mandiri',
   bri: 'BRI',
   credit_card: 'Kartu',
+  kredivo: 'Kredivo',
+  akulaku: 'Akulaku',
   cod: 'COD',
   manual: 'Manual',
 };

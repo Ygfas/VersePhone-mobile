@@ -251,6 +251,39 @@ export async function updateProfile({ username, no_hp }) {
   }
 }
 
+// Foto profil: file dikirim multipart, bukan JSON, jadi tidak lewat apiRequest.
+async function sendProfilePhoto(method, asset) {
+  const headers = getAuthHeaders();
+  let body;
+  if (asset) {
+    const type = asset.mimeType || 'image/jpeg';
+    body = new FormData();
+    body.append('foto', {
+      uri: asset.uri,
+      name: asset.fileName || `foto.${type.split('/')[1] || 'jpg'}`,
+      type,
+    });
+  }
+
+  try {
+    const res = await fetch(`${getApiBaseUrl()}/api/profile/photo`, { method, headers, body });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Gagal memperbarui foto profil.');
+    setAuth(data.user, null, data.token || authState.token);
+    return { success: true, user: data.user, message: data.message };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+}
+
+export function updateProfilePhoto(asset) {
+  return sendProfilePhoto('POST', asset);
+}
+
+export function removeProfilePhoto() {
+  return sendProfilePhoto('DELETE');
+}
+
 export async function checkSession() {
   setLoading(true);
   try {
