@@ -9,7 +9,9 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  Image,
 } from "react-native";
+import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import RatingStars from "./RatingStars";
@@ -32,6 +34,7 @@ export default function ProductReviews({ productId }) {
   const [rating, setRating] = useState(0);
   const [komentar, setKomentar] = useState("");
   const [saving, setSaving] = useState(false);
+  const [foto, setFoto] = useState(null); // asset baru dari galeri
 
   const base = getApiBaseUrl();
   const gelap = isDark;
@@ -66,7 +69,27 @@ export default function ProductReviews({ productId }) {
     const punyaSaya = data?.mine;
     setRating(punyaSaya?.rating || 0);
     setKomentar(punyaSaya?.komentar || "");
+    setFoto(null);
     setShowForm(true);
+  };
+
+  const pilihFoto = async () => {
+    try {
+      const izin = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!izin.granted) {
+        alert("Izin Galeri", "Izinkan akses galeri untuk melampirkan foto ulasan.");
+        return;
+      }
+      const hasil = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.7,
+      });
+      if (!hasil.canceled && hasil.assets?.[0]) setFoto(hasil.assets[0]);
+    } catch (error) {
+      alert("Gagal membuka galeri", error.message);
+    }
   };
 
   const kirim = async () => {
@@ -76,16 +99,30 @@ export default function ProductReviews({ productId }) {
     }
     setSaving(true);
     try {
+      const form = new FormData();
+      form.append("id_produk", String(productId));
+      form.append("rating", String(rating));
+      form.append("komentar", komentar);
+      if (foto?.uri) {
+        const ext = String(foto.uri).split(".").pop()?.toLowerCase() || "jpg";
+        form.append("foto", {
+          uri: foto.uri,
+          name: `review.${ext}`,
+          type: foto.mimeType || `image/${ext === "jpg" ? "jpeg" : ext}`,
+        });
+      }
+
       const res = await fetch(`${base}/api/reviews/product`, {
         method: "POST",
-        headers: getAuthHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ id_produk: productId, rating, komentar }),
+        headers: getAuthHeaders(), // jangan set Content-Type; RN mengisi boundary
+        body: form,
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Gagal menyimpan ulasan.");
       setShowForm(false);
+      setFoto(null);
       await muat();
-      alert("Terima kasih", "Ulasan kamu sudah tersimpan.");
+      alert("Terima kasih", json.message || "Ulasan kamu sudah tersimpan.");
     } catch (error) {
       alert("Gagal menyimpan", error.message);
     } finally {
@@ -216,6 +253,21 @@ export default function ProductReviews({ productId }) {
                   {item.komentar}
                 </Text>
               )}
+              {item.foto ? (
+                <Image
+                  source={{ uri: `${base}${item.foto}` }}
+                  resizeMode="cover"
+                  style={{ width: 96, height: 72, borderRadius: 10, marginTop: 8 }}
+                />
+              ) : null}
+              {item.status === "pending" ? (
+                <View className="flex-row items-center mt-2" style={{ gap: 5 }}>
+                  <MaterialIcons name="hourglass-top" size={12} color="#F59E0B" />
+                  <Text className="text-[10px] font-semibold text-[#B45309] dark:text-[#FCD34D]">
+                    Menunggu persetujuan admin
+                  </Text>
+                </View>
+              ) : null}
             </View>
           ))
         )}
@@ -267,6 +319,39 @@ export default function ProductReviews({ productId }) {
               />
               <Text className="text-[10px] text-outline dark:text-[#9CA3AF] text-right mt-1">
                 {komentar.length}/300
+              </Text>
+
+              {/* Foto bukti — wajib dicek admin sebelum tampil */}
+              <Text className="text-[11px] font-semibold text-onSurface dark:text-[#E3F2FD] mt-3">
+                Foto bukti (opsional)
+              </Text>
+              <View className="flex-row items-center mt-2" style={{ gap: 10 }}>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={pilihFoto}
+                  className="flex-row items-center px-3 py-2 rounded-[12px] bg-[#EAF1FA] dark:bg-[#0F172A] border border-[#DCE7F5] dark:border-[#334155]"
+                  style={{ gap: 6 }}
+                >
+                  <MaterialIcons name="add-a-photo" size={16} color={gelap ? "#90CAF9" : "#1976D2"} />
+                  <Text className="text-[11px] font-bold text-onSurface dark:text-[#E3F2FD]">
+                    {foto || data?.mine?.foto ? "Ganti foto" : "Pilih foto"}
+                  </Text>
+                </TouchableOpacity>
+                {(foto?.uri || data?.mine?.foto) ? (
+                  <Image
+                    source={{ uri: foto?.uri || `${base}${data.mine.foto}` }}
+                    resizeMode="cover"
+                    style={{ width: 64, height: 48, borderRadius: 8 }}
+                  />
+                ) : null}
+                {foto ? (
+                  <TouchableOpacity onPress={() => setFoto(null)} style={{ padding: 4 }}>
+                    <MaterialIcons name="close" size={16} color={gelap ? "#9CA3AF" : "#80756C"} />
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+              <Text className="text-[10px] text-outline dark:text-[#9CA3AF] mt-1.5">
+                Foto dicek admin dulu sebelum tampil ke pembeli lain.
               </Text>
 
               <View className="flex-row mt-3" style={{ gap: 10 }}>

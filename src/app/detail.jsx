@@ -358,7 +358,13 @@ export default function Detail() {
         {/* Top App Bar */}
         <View className="flex-row items-center px-4 mb-4">
           <IconButton icon="arrow-back" size="m" onPress={() => router.back()} className="mr-2" />
-          <View className="flex-1 items-end">
+          <View className="flex-1 flex-row items-center justify-end">
+            <IconButton
+              icon="compare-arrows"
+              size="s"
+              onPress={() => router.push(`/compare?id=${product.id}`)}
+              className="mr-2"
+            />
             <IconButton icon="share" size="s" onPress={handleShare} />
           </View>
         </View>

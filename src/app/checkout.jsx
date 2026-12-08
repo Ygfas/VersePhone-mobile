@@ -87,6 +87,7 @@ export default function CheckoutScreen() {
   const [voucherCode, setVoucherCode] = useState('');
   const [discount, setDiscount] = useState(0);
   const [voucherApplied, setVoucherApplied] = useState(false);
+  const [voucherChecking, setVoucherChecking] = useState(false);
 
   // Success modal state
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -107,12 +108,31 @@ export default function CheckoutScreen() {
     return () => clearTimeout(timer);
   }, [showSuccessModal, router]);
 
-  const handleApplyVoucher = () => {
-    if (voucherCode.toUpperCase() === 'VERSEHEMAT') {
-      setDiscount(50000);
+  const handleApplyVoucher = async () => {
+    const kode = voucherCode.trim().toUpperCase();
+    if (!kode) {
+      alert('Kode voucher kosong', 'Masukkan kode voucher terlebih dahulu.');
+      return;
+    }
+    setVoucherChecking(true);
+    try {
+      const res = await fetch(
+        `${getApiBaseUrl()}/api/voucher?kode=${encodeURIComponent(kode)}&subtotal=${Math.round(productsSubtotal)}`
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.valid) {
+        setDiscount(0);
+        setVoucherApplied(false);
+        alert('Voucher tidak valid', data.error || 'Kode voucher tidak bisa dipakai.');
+        return;
+      }
+      setDiscount(data.diskon);
       setVoucherApplied(true);
-    } else {
-      alert('Kode voucher tidak valid (coba: VERSEHEMAT)');
+      setVoucherCode(data.kode);
+    } catch (error) {
+      alert('Gagal memeriksa voucher', error.message || 'Tidak bisa menghubungi server.');
+    } finally {
+      setVoucherChecking(false);
     }
   };
 
@@ -228,6 +248,7 @@ export default function CheckoutScreen() {
         shipping_cost: shippingCost,
         admin_fee: adminFee,
         discount: discount,
+        voucher_code: voucherApplied ? voucherCode.trim().toUpperCase() : undefined,
         id_user: resolvedUserId,
         id_alamat: selectedAddress.id && !isNaN(Number(selectedAddress.id)) ? Number(selectedAddress.id) : null,
         items: lineItems.map(i => ({
@@ -473,23 +494,34 @@ export default function CheckoutScreen() {
           </View>
           <View className="flex-row gap-2 mt-2">
             <TextInput
-              placeholder="Masukkan kode voucher (coba: VERSEHEMAT)"
+              placeholder="Masukkan kode voucher dari promo"
               placeholderTextColor={isDark ? '#64748B' : '#94A3B8'}
               value={voucherCode}
-              onChangeText={setVoucherCode}
+              onChangeText={(v) => {
+                setVoucherCode(v);
+                if (voucherApplied) {
+                  setVoucherApplied(false);
+                  setDiscount(0);
+                }
+              }}
+              autoCapitalize="characters"
               className="flex-1 bg-surfaceContainerLow dark:bg-[#0F172A] px-4 py-2.5 rounded-[12px] text-xs text-onSurface dark:text-[#E3F2FD] border border-outlineVariant dark:border-[#334155]"
             />
             <TouchableOpacity
               onPress={handleApplyVoucher}
+              disabled={voucherChecking}
               activeOpacity={0.8}
               className="bg-primary px-4 py-2.5 rounded-[12px] items-center justify-center"
+              style={{ opacity: voucherChecking ? 0.6 : 1 }}
             >
-              <Text className="text-white font-bold text-xs">Gunakan</Text>
+              <Text className="text-white font-bold text-xs">
+                {voucherChecking ? 'Cek...' : 'Gunakan'}
+              </Text>
             </TouchableOpacity>
           </View>
           {voucherApplied && (
             <Text className="text-xs text-emerald-600 font-bold mt-2">
-              Voucher berhasil digunakan! Diskon Rp 50.000 diterapkan.
+              Voucher {voucherCode.toUpperCase()} dipakai — potongan Rp {discount.toLocaleString('id-ID')}.
             </Text>
           )}
         </View>

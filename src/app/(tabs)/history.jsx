@@ -13,6 +13,9 @@ import {
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter, useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
+import * as Clipboard from 'expo-clipboard';
 import { TopAppBar } from '../../components/TopAppBar';
 import ImageWithFallback from '../../components/ImageWithFallback';
 import { useThemeMode } from '../../store/theme-store';
@@ -28,6 +31,7 @@ import {
 import { useVerseAlert } from '../../hooks/useVerseAlert';
 import { T } from '../../store/language-store';
 import { paymentLabel, isCod as isCodMethod } from '../../lib/payment-labels';
+import { buildInvoiceA4Html } from '../../lib/receipt-html';
 
 // Tenggat bayar online (sama dengan PAYMENT_WINDOW_MS di server). COD tidak
 // punya tenggat: uangnya dibayar saat barang diterima.
@@ -103,6 +107,70 @@ function StatusChip({ status, waitingReview }) {
   );
 }
 
+// --- TIMELINE STATUS PESANAN ---
+const TIMELINE_STEPS = ['Dibuat', 'Diproses', 'Dikirim', 'Selesai'];
+
+function timelineIndex(status) {
+  switch (status) {
+    case 'Pending':
+      return 0;
+    case 'Process':
+      return 1;
+    case 'Shipped':
+    case 'Delivered':
+      return 2;
+    case 'Success':
+      return 3;
+    default:
+      return -1; // Cancelled / status lain tidak punya timeline
+  }
+}
+
+function OrderTimeline({ status, isDark }) {
+  const index = timelineIndex(status);
+  if (index < 0) return null;
+  const line = (done) => (done ? '#2196F3' : isDark ? '#334155' : '#DCE7F5');
+  return (
+    <View>
+      <View className="flex-row items-center px-1">
+        {TIMELINE_STEPS.map((step, i) => (
+          <React.Fragment key={step}>
+            <View
+              style={{
+                width: 14,
+                height: 14,
+                borderRadius: 7,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: i <= index ? '#2196F3' : line(false),
+              }}
+            >
+              {i < index ? <MaterialIcons name="check" size={9} color="#FFFFFF" /> : null}
+            </View>
+            {i < TIMELINE_STEPS.length - 1 ? (
+              <View style={{ flex: 1, height: 2, backgroundColor: line(i < index) }} />
+            ) : null}
+          </React.Fragment>
+        ))}
+      </View>
+      <View className="flex-row justify-between mt-1">
+        {TIMELINE_STEPS.map((step, i) => (
+          <Text
+            key={step}
+            style={{
+              fontSize: 9,
+              fontWeight: i <= index ? '700' : '400',
+              color: i <= index ? (isDark ? '#90CAF9' : '#1976D2') : isDark ? '#64748B' : '#94A3B8',
+            }}
+          >
+            {step}
+          </Text>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 // --- BARIS DETAIL PESANAN ---
 function DetailRow({ label, value, mono }) {
   return (
@@ -125,6 +193,7 @@ function OrderCard({ order, onOpen, onConfirmDelivered, onCheckPayment, isUpdati
   const router = useRouter();
   const isDark = useThemeMode();
   const baseUrl = getApiBaseUrl();
+  const [copied, setCopied] = useState(false);
 
   const isPending = order.status === 'Pending';
   const cod = isCodMethod(order.metode);
@@ -195,6 +264,35 @@ function OrderCard({ order, onOpen, onConfirmDelivered, onCheckPayment, isUpdati
             {order.recipient ? `${order.recipient} - ` : ''}{order.alamat}
           </Text>
         </View>
+      ) : null}
+
+      {/* Timeline status pesanan */}
+      <OrderTimeline status={order.status} isDark={isDark} />
+
+      {/* Nomor resi + salin */}
+      {order.resi ? (
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={async () => {
+            await Clipboard.setStringAsync(String(order.resi));
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+          }}
+          className="flex-row items-center gap-1.5 bg-surfaceContainerLow dark:bg-[#0F172A] px-2.5 py-2 rounded-[12px] border border-outlineVariant/30 dark:border-[#334155]"
+        >
+          <MaterialIcons name="inventory-2" size={13} color="#2196F3" />
+          <Text className="text-[11px] text-onSurfaceVariant dark:text-[#90CAF9] flex-1" numberOfLines={1}>
+            Resi: {order.resi}
+          </Text>
+          <MaterialIcons
+            name={copied ? 'check' : 'content-copy'}
+            size={13}
+            color={copied ? '#22C55E' : isDark ? '#90CAF9' : '#1976D2'}
+          />
+          {copied ? (
+            <Text className="text-[10px] font-bold text-emerald-600">Disalin</Text>
+          ) : null}
+        </TouchableOpacity>
       ) : null}
 
       {/* Metode bayar + hitung mundur (COD tanpa hitung mundur) */}
@@ -309,6 +407,7 @@ export default function History() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
+  const [receiptId, setReceiptId] = useState(null);
 
   const [activeTab, setActiveTab] = useState('Semua');
   const tabs = ['Semua', 'Pending', 'Dikirim', 'Selesai'];
@@ -536,6 +635,50 @@ export default function History() {
   };
 
   // Kirim bukti pembayaran lewat form di Chrome
+  // Bukti pesanan (invoice PDF) — hanya untuk pesanan yang sudah selesai,
+  // dipakai pembeli sebagai bukti pembelian/garansi.
+  const handleDownloadReceipt = async (order) => {
+    if (!order) return;
+    setReceiptId(order.kode_transaksi || order.id);
+    try {
+      const html = buildInvoiceA4Html({
+        invoice: {
+          kode_transaksi: order.kode_transaksi || order.id,
+          status: order.status,
+          produk: {
+            nama: order.name,
+            RAM: order.ram ? String(order.ram).replace(/\s*GB$/i, '') : null,
+            ROM: order.rom,
+            warna: order.color,
+            hargaIdr: order.price,
+          },
+          pelanggan: {
+            nama: order.recipient || user?.username || 'Pelanggan',
+            kontak: order.phone || '-',
+            alamat: order.alamat || '-',
+          },
+          pembayaran: { waktu_pembayaran: order.rawDate || order.date },
+        },
+        settings: null,
+      });
+      const { uri } = await Print.printToFileAsync({ html });
+      const bisaBagikan = await Sharing.isAvailableAsync();
+      if (bisaBagikan) {
+        await Sharing.shareAsync(uri, {
+          mimeType: 'application/pdf',
+          dialogTitle: `Bukti ${order.kode_transaksi || order.id}`,
+          UTI: '.pdf',
+        });
+      } else {
+        alert('Bukti dibuat', `File tersimpan di ${uri}`);
+      }
+    } catch (error) {
+      alert('Gagal membuat bukti', error.message || 'Coba lagi.');
+    } finally {
+      setReceiptId(null);
+    }
+  };
+
   const handleUploadProof = async (order) => {
     if (!order) return;
     const orderId = order.kode_transaksi || order.id;
@@ -700,6 +843,15 @@ export default function History() {
                   <DetailRow label="Total" value={selectedOrder.priceFormatted} />
                   <DetailRow label="Tanggal" value={selectedOrder.date} />
                   <DetailRow label="Produk" value={selectedOrder.name} />
+                  {selectedOrder.resi ? (
+                    <DetailRow label="Nomor Resi" value={selectedOrder.resi} mono />
+                  ) : null}
+                  {selectedOrder.voucher ? (
+                    <DetailRow
+                      label="Voucher"
+                      value={`${selectedOrder.voucher} (-Rp ${(selectedOrder.discount || 0).toLocaleString('id-ID')})`}
+                    />
+                  ) : null}
                 </View>
 
                 {detailCod && ['Pending', 'Process', 'Shipped'].includes(selectedOrder.status) ? (
@@ -772,6 +924,23 @@ export default function History() {
                     </TouchableOpacity>
                   ) : null}
                 </View>
+
+                {['Delivered', 'Success'].includes(selectedOrder.status) ? (
+                  <TouchableOpacity
+                    onPress={() => handleDownloadReceipt(selectedOrder)}
+                    disabled={receiptId === (selectedOrder.kode_transaksi || selectedOrder.id)}
+                    activeOpacity={0.85}
+                    className="w-full py-3 rounded-[16px] items-center bg-primary flex-row justify-center gap-1.5"
+                    style={{ opacity: receiptId === (selectedOrder.kode_transaksi || selectedOrder.id) ? 0.7 : 1 }}
+                  >
+                    {receiptId === (selectedOrder.kode_transaksi || selectedOrder.id) ? (
+                      <ActivityIndicator size="small" color="#FFFFFF" />
+                    ) : (
+                      <MaterialIcons name="download" size={16} color="#FFFFFF" />
+                    )}
+                    <Text className="text-white font-bold text-xs">Unduh Bukti Pesanan</Text>
+                  </TouchableOpacity>
+                ) : null}
               </>
             ) : null}
           </Pressable>
