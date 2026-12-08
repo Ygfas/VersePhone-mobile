@@ -125,7 +125,7 @@ export default function AdminPengaturan() {
               </Text>
             </View>
             <TouchableOpacity
-              onPress={() => router.push('/(tabs)')}
+              onPress={() => router.navigate('/(tabs)')}
               style={{
                 minHeight: 40,
                 paddingHorizontal: spacing.md,

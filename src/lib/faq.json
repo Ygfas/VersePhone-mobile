@@ -1,0 +1,725 @@
+[
+  {
+    "id": "pesan-01",
+    "kategori": "Pesanan",
+    "q": "Bagaimana cara memesan HP di VersePhone?",
+    "a": "Pilih HP yang kamu suka, buka halaman detail, lalu tekan Beli Sekarang atau masukkan ke Keranjang. Setelah itu pilih alamat pengiriman, cek ringkasan pesanan, dan lanjut ke pembayaran.",
+    "keywords": [
+      "cara",
+      "pesan",
+      "memesan",
+      "beli",
+      "order",
+      "checkout",
+      "keranjang",
+      "cart"
+    ]
+  },
+  {
+    "id": "pesan-02",
+    "kategori": "Pesanan",
+    "q": "Di mana saya bisa melihat status pesanan?",
+    "a": "Buka menu Riwayat (ikon jam di bawah) untuk melihat semua pesanan beserta statusnya: Pending (menunggu pembayaran), Process (sedang diproses), atau Success (selesai).",
+    "keywords": [
+      "status",
+      "pesanan",
+      "riwayat",
+      "lacak",
+      "tracking",
+      "order",
+      "history",
+      "progress"
+    ]
+  },
+  {
+    "id": "pesan-03",
+    "kategori": "Pesanan",
+    "q": "Bisakah saya membatalkan pesanan?",
+    "a": "Pesanan yang belum dibayar bisa dibiarkan hangus otomatis setelah batas waktu pembayaran. Kalau pesanan sudah dibayar, ajukan pembatalan lewat Hubungi Kami dan tim CS akan bantu prosesnya.",
+    "keywords": [
+      "batal",
+      "batalkan",
+      "cancel",
+      "pembatalan",
+      "pesanan"
+    ]
+  },
+  {
+    "id": "pesan-04",
+    "kategori": "Pesanan",
+    "q": "Apakah saya bisa mengubah alamat setelah pesanan dibuat?",
+    "a": "Alamat tidak bisa diubah setelah pesanan masuk karena paket langsung diteruskan ke gudang. Kalau salah alamat, segera hubungi CS sebelum status berubah menjadi Process.",
+    "keywords": [
+      "ubah",
+      "ganti",
+      "alamat",
+      "salah",
+      "kirim",
+      "pesanan"
+    ]
+  },
+  {
+    "id": "pesan-05",
+    "kategori": "Pesanan",
+    "q": "Kenapa jumlah barang di keranjang berubah sendiri?",
+    "a": "Keranjang mengikuti stok terbaru. Kalau stok menipis, jumlah akan disesuaikan otomatis saat checkout supaya pesananmu tidak gagal di tengah jalan.",
+    "keywords": [
+      "keranjang",
+      "cart",
+      "jumlah",
+      "qty",
+      "stok",
+      "berubah"
+    ]
+  },
+  {
+    "id": "pesan-06",
+    "kategori": "Pesanan",
+    "q": "Bisakah saya memesan lebih dari satu unit HP?",
+    "a": "Bisa. Di halaman checkout ada tombol tambah/kurang jumlah untuk setiap produk, dan total harga ikut menyesuaikan otomatis.",
+    "keywords": [
+      "qty",
+      "jumlah",
+      "lebih",
+      "unit",
+      "banyak",
+      "dua"
+    ]
+  },
+  {
+    "id": "bayar-01",
+    "kategori": "Pembayaran",
+    "q": "Metode pembayaran apa saja yang didukung?",
+    "a": "Kami menerima transfer Virtual Account bank, e-wallet (GoPay, OVO, Dana, ShopeePay), QRIS, kartu kredit/debit, dan COD (Bayar di Tempat).",
+    "keywords": [
+      "pembayaran",
+      "bayar",
+      "metode",
+      "transfer",
+      "va",
+      "virtual",
+      "account",
+      "ewallet",
+      "gopay",
+      "ovo",
+      "dana",
+      "qris",
+      "kartu",
+      "cod"
+    ]
+  },
+  {
+    "id": "bayar-02",
+    "kategori": "Pembayaran",
+    "q": "Berapa lama batas waktu pembayaran?",
+    "a": "Pesanan non-COD harus dibayar dalam 60 menit sejak dibuat. Hitungan mundur muncul di halaman Riwayat; lewat dari itu pesanan otomatis dibatalkan.",
+    "keywords": [
+      "batas",
+      "waktu",
+      "deadline",
+      "kadaluarsa",
+      "expired",
+      "60",
+      "menit",
+      "bayar"
+    ]
+  },
+  {
+    "id": "bayar-03",
+    "kategori": "Pembayaran",
+    "q": "Apakah COD tersedia?",
+    "a": "Tersedia untuk pesanan dengan total di bawah Rp 5.000.000. COD tidak punya batas waktu pembayaran, dan pesanan akan diproses setelah dikonfirmasi admin.",
+    "keywords": [
+      "cod",
+      "bayar",
+      "tempat",
+      "tunai",
+      "kurir"
+    ]
+  },
+  {
+    "id": "bayar-04",
+    "kategori": "Pembayaran",
+    "q": "Kenapa metode pembayaran tertentu tidak muncul?",
+    "a": "Beberapa metode dibatasi untuk nilai transaksi tertentu. Untuk total di atas Rp 5.000.000, e-wallet, QRIS, dan COD tidak tersedia; gunakan Virtual Account atau kartu.",
+    "keywords": [
+      "metode",
+      "tidak",
+      "muncul",
+      "hilang",
+      "limit",
+      "5",
+      "juta",
+      "batas"
+    ]
+  },
+  {
+    "id": "bayar-05",
+    "kategori": "Pembayaran",
+    "q": "Pembayaran saya sudah berhasil, tapi status masih Pending",
+    "a": "Status biasanya diperbarui dalam 1-5 menit setelah pembayaran. Kalau lebih dari 10 menit masih Pending, kirim bukti bayar lewat Hubungi Kami agar kami sinkronkan manual.",
+    "keywords": [
+      "sudah",
+      "bayar",
+      "berhasil",
+      "pending",
+      "status",
+      "belum",
+      "masuk"
+    ]
+  },
+  {
+    "id": "bayar-06",
+    "kategori": "Pembayaran",
+    "q": "Apakah ada biaya tambahan?",
+    "a": "Total yang tertera di checkout adalah total akhir. Biaya admin atau biaya kanal pembayaran (bila ada) sudah ditampilkan sebelum kamu menekan Bayar.",
+    "keywords": [
+      "biaya",
+      "admin",
+      "tambahan",
+      "ongkir",
+      "fee",
+      "charge"
+    ]
+  },
+  {
+    "id": "bayar-07",
+    "kategori": "Pembayaran",
+    "q": "Apakah bisa mencicil atau paylater?",
+    "a": "Saat ini pembayaran di VersePhone dilakukan penuh dalam satu kali transaksi. Opsi cicilan lewat kartu kredit mengikuti ketentuan bank penerbit kartumu.",
+    "keywords": [
+      "cicil",
+      "cicilan",
+      "installment",
+      "paylater",
+      "kredit",
+      "tenor"
+    ]
+  },
+  {
+    "id": "kirim-01",
+    "kategori": "Pengiriman",
+    "q": "Berapa lama waktu pengiriman?",
+    "a": "Pengiriman reguler 2-4 hari kerja tergantung kota tujuan. Untuk area tertentu tersedia pengiriman instan di hari yang sama.",
+    "keywords": [
+      "lama",
+      "pengiriman",
+      "kirim",
+      "hari",
+      "estimasi",
+      "sampai",
+      "reguler",
+      "instan"
+    ]
+  },
+  {
+    "id": "kirim-02",
+    "kategori": "Pengiriman",
+    "q": "Bagaimana cara melacak paket?",
+    "a": "Nomor resi muncul di detail pesanan pada menu Riwayat setelah paket diserahkan ke kurir. Kamu bisa menyalin resi itu ke situs kurir untuk pelacakan detail.",
+    "keywords": [
+      "lacak",
+      "resi",
+      "tracking",
+      "paket",
+      "kurir",
+      "posisi"
+    ]
+  },
+  {
+    "id": "kirim-03",
+    "kategori": "Pengiriman",
+    "q": "Apakah bisa dikirim ke luar kota?",
+    "a": "Bisa, ke seluruh Indonesia. Pastikan alamat dan nomor telepon aktif karena kurir akan menghubungi kamu saat pengantaran.",
+    "keywords": [
+      "luar",
+      "kota",
+      "luar kota",
+      "seluruh",
+      "indonesia",
+      "alamat",
+      "kirim"
+    ]
+  },
+  {
+    "id": "kirim-04",
+    "kategori": "Pengiriman",
+    "q": "Paket saya belum sampai padahal estimasi sudah lewat",
+    "a": "Cek dulu status resi di menu Riwayat. Kalau resi tidak bergerak lebih dari 2 hari, hubungi CS dengan nomor pesanan agar kami eskalasi ke kurir.",
+    "keywords": [
+      "belum",
+      "sampai",
+      "telat",
+      "terlambat",
+      "hilang",
+      "resi",
+      "paket"
+    ]
+  },
+  {
+    "id": "kirim-05",
+    "kategori": "Pengiriman",
+    "q": "Apakah bisa ambil sendiri di toko?",
+    "a": "Saat ini semua pesanan dikirim melalui kurir. Pengambilan langsung di toko belum tersedia.",
+    "keywords": [
+      "ambil",
+      "sendiri",
+      "toko",
+      "offline",
+      "pickup",
+      "datang"
+    ]
+  },
+  {
+    "id": "garansi-01",
+    "kategori": "Garansi & Retur",
+    "q": "Bagaimana cara klaim garansi?",
+    "a": "Hubungi CS lewat menu Hubungi Kami dengan menyertakan nomor pesanan, foto unit, dan video unboxing. Tim kami akan memandu proses klaim sampai selesai.",
+    "keywords": [
+      "klaim",
+      "garansi",
+      "rusak",
+      "service",
+      "servis",
+      "perbaikan",
+      "warranty"
+    ]
+  },
+  {
+    "id": "garansi-02",
+    "kategori": "Garansi & Retur",
+    "q": "Berapa lama masa garansi HP?",
+    "a": "Masa garansi mengikuti ketentuan resmi distributor, umumnya 12 bulan untuk kerusakan pabrikan. Kartu garansi dan nota pembelian disertakan dalam paket.",
+    "keywords": [
+      "masa",
+      "garansi",
+      "lama",
+      "bulan",
+      "12",
+      "resmi",
+      "distributor"
+    ]
+  },
+  {
+    "id": "garansi-03",
+    "kategori": "Garansi & Retur",
+    "q": "Apakah bisa tukar unit kalau barang rusak?",
+    "a": "Bisa, untuk kerusakan pabrikan yang dilaporkan maksimal 2x24 jam setelah paket diterima, dengan syarat video unboxing dan kondisi unit lengkap.",
+    "keywords": [
+      "tukar",
+      "ganti",
+      "retur",
+      "return",
+      "rusak",
+      "cacat",
+      "baru"
+    ]
+  },
+  {
+    "id": "garansi-04",
+    "kategori": "Garansi & Retur",
+    "q": "Kenapa video unboxing wajib?",
+    "a": "Video unboxing adalah bukti kondisi paket saat diterima, sehingga klaim kerusakan atau kekurangan barang bisa diproses lebih cepat tanpa perdebatan.",
+    "keywords": [
+      "video",
+      "unboxing",
+      "wajib",
+      "bukti",
+      "syarat"
+    ]
+  },
+  {
+    "id": "garansi-05",
+    "kategori": "Garansi & Retur",
+    "q": "Apakah barang bisa dikembalikan tanpa alasan?",
+    "a": "Pengembalian hanya untuk unit cacat pabrikan atau salah kirim. Perubahan pikiran setelah unit dibuka belum bisa kami terima.",
+    "keywords": [
+      "kembali",
+      "pengembalian",
+      "refund",
+      "uang",
+      "tanpa",
+      "alasan"
+    ]
+  },
+  {
+    "id": "akun-01",
+    "kategori": "Akun",
+    "q": "Bagaimana cara membuat akun VersePhone?",
+    "a": "Buka menu Masuk lalu pilih Daftar. Isi username, email, dan password, atau langsung masuk dengan akun Google.",
+    "keywords": [
+      "daftar",
+      "akun",
+      "signup",
+      "buat",
+      "registrasi",
+      "google"
+    ]
+  },
+  {
+    "id": "akun-02",
+    "kategori": "Akun",
+    "q": "Saya lupa password, bagaimana?",
+    "a": "Di halaman Masuk pilih Lupa Password. Kode OTP 6 digit dikirim ke emailmu dan berlaku 10 menit; setelah itu kamu bisa membuat password baru.",
+    "keywords": [
+      "lupa",
+      "password",
+      "sandi",
+      "reset",
+      "otp",
+      "email"
+    ]
+  },
+  {
+    "id": "akun-03",
+    "kategori": "Akun",
+    "q": "Bisakah masuk pakai Google?",
+    "a": "Bisa. Tekan tombol Masuk dengan Google, pilih akun, dan kamu akan otomatis terhubung kembali ke aplikasi.",
+    "keywords": [
+      "google",
+      "login",
+      "masuk",
+      "signin",
+      "akun"
+    ]
+  },
+  {
+    "id": "akun-04",
+    "kategori": "Akun",
+    "q": "Kenapa saya keluar sendiri dari aplikasi?",
+    "a": "Sesi bisa berakhir bila aplikasi dibersihkan dari memori atau token kedaluwarsa. Cukup masuk ulang, data pesanan dan wishlist tetap tersimpan di akunmu.",
+    "keywords": [
+      "keluar",
+      "logout",
+      "sendiri",
+      "sesi",
+      "session",
+      "login"
+    ]
+  },
+  {
+    "id": "akun-05",
+    "kategori": "Akun",
+    "q": "Bagaimana mengubah nomor HP atau username?",
+    "a": "Buka Akun lalu Edit Profil. Username dan nomor HP bisa diubah di sana, begitu juga foto profil.",
+    "keywords": [
+      "ubah",
+      "ganti",
+      "nomor",
+      "hp",
+      "username",
+      "profil",
+      "foto"
+    ]
+  },
+  {
+    "id": "akun-06",
+    "kategori": "Akun",
+    "q": "Apakah OTP tidak masuk ke email?",
+    "a": "Periksa folder Spam atau Promosi, lalu tunggu 1-2 menit dan minta ulang. Kalau tetap tidak masuk, hubungi CS melalui WhatsApp agar dibantu manual.",
+    "keywords": [
+      "otp",
+      "tidak",
+      "masuk",
+      "email",
+      "kode",
+      "spam"
+    ]
+  },
+  {
+    "id": "app-01",
+    "kategori": "Aplikasi",
+    "q": "Bagaimana cara mengubah tema gelap atau terang?",
+    "a": "Buka menu Akun lalu aktifkan saklar Mode Gelap. Pilihan tema tersimpan dan dipakai lagi saat aplikasi dibuka.",
+    "keywords": [
+      "tema",
+      "gelap",
+      "terang",
+      "dark",
+      "mode",
+      "tampilan"
+    ]
+  },
+  {
+    "id": "app-02",
+    "kategori": "Aplikasi",
+    "q": "Apakah aplikasi bisa berbahasa Inggris?",
+    "a": "Bisa. Di menu Akun pilih Bahasa lalu tentukan Indonesia atau English. Sebagian teks otomatis mengikuti pilihan tersebut.",
+    "keywords": [
+      "bahasa",
+      "inggris",
+      "english",
+      "indonesia",
+      "language"
+    ]
+  },
+  {
+    "id": "app-03",
+    "kategori": "Aplikasi",
+    "q": "Bagaimana cara menyimpan HP ke wishlist?",
+    "a": "Tekan ikon hati di kartu produk atau di halaman detail. Semua yang kamu simpan muncul di menu Wishlist.",
+    "keywords": [
+      "wishlist",
+      "simpan",
+      "favorit",
+      "hati",
+      "love",
+      "suka"
+    ]
+  },
+  {
+    "id": "app-04",
+    "kategori": "Aplikasi",
+    "q": "Notifikasi tidak muncul di HP saya",
+    "a": "Pastikan izin notifikasi untuk aplikasi VersePhone sudah aktif di pengaturan HP. Notifikasi pembayaran dan status pesanan akan muncul di lonceng pada halaman utama.",
+    "keywords": [
+      "notifikasi",
+      "notif",
+      "tidak",
+      "muncul",
+      "izin",
+      "bell",
+      "lonceng"
+    ]
+  },
+  {
+    "id": "app-05",
+    "kategori": "Aplikasi",
+    "q": "Aplikasi terasa lambat atau gagal memuat data",
+    "a": "Coba tutup dan buka ulang aplikasi, lalu pastikan koneksi internet stabil. Kalau masih gagal, cek kembali beberapa saat karena data mungkin sedang dimuat ulang dari server.",
+    "keywords": [
+      "lambat",
+      "lemot",
+      "error",
+      "gagal",
+      "loading",
+      "memuat",
+      "koneksi"
+    ]
+  },
+  {
+    "id": "app-06",
+    "kategori": "Aplikasi",
+    "q": "Bagaimana memberi rating aplikasi?",
+    "a": "Buka menu Akun lalu pilih Beri Rating Aplikasi. Kamu bisa memberi bintang dan menulis ulasan singkat tentang pengalaman memakai VersePhone.",
+    "keywords": [
+      "rating",
+      "ulasan",
+      "review",
+      "bintang",
+      "aplikasi"
+    ]
+  },
+  {
+    "id": "app-07",
+    "kategori": "Aplikasi",
+    "q": "Di mana pusat bantuan lengkap?",
+    "a": "Buka menu Akun lalu Pusat Bantuan. Semua pertanyaan umum dikelompokkan per topik dan bisa dicari, atau kamu bisa langsung bertanya ke CS lewat chat.",
+    "keywords": [
+      "pusat",
+      "bantuan",
+      "help",
+      "faq",
+      "menu",
+      "cs"
+    ]
+  },
+  {
+    "id": "promo-01",
+    "kategori": "Promo & Harga",
+    "q": "Apakah harga di aplikasi sudah final?",
+    "a": "Harga yang tampil adalah harga jual saat itu dan sudah termasuk pajak. Harga dapat berubah mengikuti stok dan promo berjalan.",
+    "keywords": [
+      "harga",
+      "final",
+      "pajak",
+      "ppn",
+      "mahal",
+      "murah"
+    ]
+  },
+  {
+    "id": "promo-02",
+    "kategori": "Promo & Harga",
+    "q": "Di mana promo dan iklan terbaru?",
+    "a": "Promo tampil di carousel dan banner halaman utama. Ketuk banner untuk membuka detail penawaran yang sedang berjalan.",
+    "keywords": [
+      "promo",
+      "diskon",
+      "potongan",
+      "iklan",
+      "banner",
+      "carousel",
+      "voucher"
+    ]
+  },
+  {
+    "id": "promo-03",
+    "kategori": "Promo & Harga",
+    "q": "Apakah ada voucher atau kode diskon?",
+    "a": "Voucher dibagikan lewat banner promo dan notifikasi aplikasi saat ada kampanye. Kode yang aktif bisa langsung dipakai di halaman checkout.",
+    "keywords": [
+      "voucher",
+      "kode",
+      "diskon",
+      "kupon",
+      "promo"
+    ]
+  },
+  {
+    "id": "promo-04",
+    "kategori": "Promo & Harga",
+    "q": "Kenapa harga berubah saat saya buka lagi?",
+    "a": "Harga mengikuti data terbaru dari server, termasuk perubahan promo atau stok. Harga yang berlaku adalah harga saat kamu menekan Bayar.",
+    "keywords": [
+      "harga",
+      "berubah",
+      "beda",
+      "naik",
+      "turun"
+    ]
+  },
+  {
+    "id": "produk-01",
+    "kategori": "Produk",
+    "q": "Apakah semua HP di VersePhone baru dan resmi?",
+    "a": "Semua unit yang kami jual adalah barang baru bersegel dengan garansi resmi distributor, bukan rekondisi atau bekas.",
+    "keywords": [
+      "baru",
+      "resmi",
+      "segel",
+      "original",
+      "oris",
+      "rekondisi",
+      "bekas"
+    ]
+  },
+  {
+    "id": "produk-02",
+    "kategori": "Produk",
+    "q": "Bagaimana cara membandingkan spesifikasi HP?",
+    "a": "Setiap halaman detail memuat spesifikasi lengkap: layar, chipset, RAM/ROM, kamera, dan baterai. Kamu bisa membuka dua produk bergantian dari Wishlist.",
+    "keywords": [
+      "spesifikasi",
+      "spek",
+      "banding",
+      "compare",
+      "ram",
+      "kamera",
+      "baterai"
+    ]
+  },
+  {
+    "id": "produk-03",
+    "kategori": "Produk",
+    "q": "Apakah stok selalu tersedia?",
+    "a": "Stok berkurang otomatis setiap ada pesanan. Kalau produk habis, tombol beli akan nonaktif dan kami sarankan produk dengan spesifikasi terdekat.",
+    "keywords": [
+      "stok",
+      "habis",
+      "tersedia",
+      "kosong",
+      "ready"
+    ]
+  },
+  {
+    "id": "produk-04",
+    "kategori": "Produk",
+    "q": "Apakah ada pilihan warna atau varian?",
+    "a": "Varian warna dan kapasitas ditampilkan di halaman detail. Pilih varian lebih dulu agar harga dan stok yang muncul sesuai.",
+    "keywords": [
+      "warna",
+      "varian",
+      "kapasitas",
+      "rom",
+      "pilih",
+      "model"
+    ]
+  },
+  {
+    "id": "produk-05",
+    "kategori": "Produk",
+    "q": "Apakah ada ulasan pembeli lain?",
+    "a": "Ada. Di halaman detail produk terdapat rating bintang dan ulasan dari pembeli yang sudah menyelesaikan pesanan.",
+    "keywords": [
+      "ulasan",
+      "review",
+      "rating",
+      "bintang",
+      "komentar",
+      "pembeli"
+    ]
+  },
+  {
+    "id": "cs-01",
+    "kategori": "Layanan",
+    "q": "Bagaimana cara menghubungi customer service?",
+    "a": "Kamu bisa langsung chat dengan saya di sini, atau buka menu Akun lalu Hubungi Kami untuk WhatsApp dan email resmi VersePhone.",
+    "keywords": [
+      "hubungi",
+      "cs",
+      "customer",
+      "service",
+      "admin",
+      "whatsapp",
+      "kontak",
+      "bantuan"
+    ]
+  },
+  {
+    "id": "cs-02",
+    "kategori": "Layanan",
+    "q": "Jam operasional layanan pelanggan",
+    "a": "Chat CS tersedia 24 jam untuk pertanyaan umum. Untuk penanganan kasus khusus seperti klaim garansi, tim kami merespons pada jam kerja 08.00-21.00 WIB.",
+    "keywords": [
+      "jam",
+      "operasional",
+      "buka",
+      "layanan",
+      "cs",
+      "kerja"
+    ]
+  },
+  {
+    "id": "cs-03",
+    "kategori": "Layanan",
+    "q": "Apa yang harus saya siapkan saat menghubungi CS?",
+    "a": "Siapkan nomor pesanan dan tangkapan layar kendala. Untuk klaim fisik, tambahkan foto unit serta video unboxing agar penanganan lebih cepat.",
+    "keywords": [
+      "siapkan",
+      "syarat",
+      "data",
+      "nomor",
+      "pesanan",
+      "cs",
+      "bantuan"
+    ]
+  },
+  {
+    "id": "privasi-01",
+    "kategori": "Layanan",
+    "q": "Apakah data saya aman?",
+    "a": "Data akun hanya dipakai untuk memproses pesanan dan layanan pelanggan. Password disimpan dalam bentuk terenkripsi dan tidak pernah dibagikan ke pihak lain.",
+    "keywords": [
+      "data",
+      "aman",
+      "privasi",
+      "keamanan",
+      "password",
+      "enkripsi"
+    ]
+  },
+  {
+    "id": "privasi-02",
+    "kategori": "Layanan",
+    "q": "Bagaimana cara menghapus akun saya?",
+    "a": "Ajukan penghapusan akun lewat Hubungi Kami dengan menyertakan email terdaftar. Tim kami akan memverifikasi kepemilikan akun sebelum memproses.",
+    "keywords": [
+      "hapus",
+      "akun",
+      "delete",
+      "nonaktif",
+      "tutup"
+    ]
+  }
+]

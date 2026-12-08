@@ -283,7 +283,7 @@ function OrderCard({ order, onOpen, onConfirmDelivered, onCheckPayment, isUpdati
           {/* Tombol Beli Lagi (Jika sudah Selesai/Delivered) */}
           {isDelivered && (
             <TouchableOpacity
-              onPress={() => router.push('/(tabs)')}
+              onPress={() => router.navigate('/(tabs)')}
               activeOpacity={0.8}
               className="border border-primary px-4 py-1.5 rounded-full flex-row items-center gap-1"
             >
@@ -641,7 +641,7 @@ export default function History() {
                   : `Tidak ada pesanan dengan status "${activeTab}".`}
               </Text>
               <TouchableOpacity
-                onPress={() => router.push('/(tabs)')}
+                onPress={() => router.navigate('/(tabs)')}
                 activeOpacity={0.85}
                 className="bg-primary px-6 py-2.5 rounded-full mt-5"
               >

@@ -153,9 +153,16 @@ export default function More() {
                 </View>
               </View>
               <TouchableOpacity
-                onPress={async () => {
-                  await logout();
-                }}
+                onPress={() =>
+                  alert(
+                    'Keluar dari akun?',
+                    'Kamu perlu masuk lagi untuk melihat riwayat pesanan dan wishlist.',
+                    [
+                      { text: 'Batal', style: 'cancel' },
+                      { text: 'Keluar', variant: 'primary', onPress: () => logout() },
+                    ]
+                  )
+                }
                 activeOpacity={0.8}
                 className="bg-white/20 border border-white/40 px-3 py-2 rounded-full flex-row items-center"
               >
@@ -242,12 +249,12 @@ export default function More() {
           <SettingsRow
             icon="receipt-long"
             title="Riwayat Pesanan"
-            onPress={() => router.push('/history')}
+            onPress={() => router.navigate('/history')}
           />
           <SettingsRow
             icon="favorite-border"
             title="Wishlist"
-            onPress={() => router.push('/wishlist')}
+            onPress={() => router.navigate('/wishlist')}
           />
           <SettingsRow
             icon="credit-card"

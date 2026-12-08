@@ -139,7 +139,7 @@ export default function Notifikasi() {
       router.push(route);
       return;
     }
-    router.push('/history');
+    router.navigate('/history');
   };
 
   const renderItem = ({ item }) => {
@@ -267,7 +267,7 @@ export default function Notifikasi() {
                 Pembaruan status pesanan Anda akan muncul di sini.
               </Text>
               <TouchableOpacity
-                onPress={() => router.push('/history')}
+                onPress={() => router.navigate('/history')}
                 activeOpacity={0.8}
                 className="mt-6 bg-primary/10 dark:bg-[#1E3A5F] px-5 py-3 rounded-full flex-row items-center justify-center gap-2"
               >

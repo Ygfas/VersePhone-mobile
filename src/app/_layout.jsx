@@ -8,6 +8,7 @@ import { registerPushToken, listenPushTap } from '../lib/push';
 import * as SplashScreen from 'expo-splash-screen';
 import '../global.css';
 import CustomAlert from '../components/CustomAlert';
+import SupportChat from '../components/SupportChat';
 import { useVerseAlert } from '../hooks/useVerseAlert';
 
 SplashScreen.preventAutoHideAsync();
@@ -134,6 +135,14 @@ export default function RootLayout() {
                               animation: 'slide_from_right',
                               cardStyle: { backgroundColor: isDark ? '#0F172A' : '#FFFFFF' }
                             }} />
+              <Stack.Screen name="pusat-bantuan" options={{ 
+                              animation: 'slide_from_right',
+                              cardStyle: { backgroundColor: isDark ? '#0F172A' : '#FFFFFF' }
+                            }} />
+              <Stack.Screen name="hubungi-kami" options={{ 
+                              animation: 'slide_from_right',
+                              cardStyle: { backgroundColor: isDark ? '#0F172A' : '#FFFFFF' }
+                            }} />
                             <Stack.Screen name="cart" options={{ 
                               animation: 'slide_from_right',
                               cardStyle: { backgroundColor: isDark ? '#0F172A' : '#FFFFFF' }
@@ -159,6 +168,7 @@ export default function RootLayout() {
                                             cardStyle: { backgroundColor: isDark ? '#0F172A' : '#FFFFFF' }
                                           }} />
                           </Stack>
+      <SupportChat />
     </View>
   );
 }

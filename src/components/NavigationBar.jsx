@@ -33,7 +33,7 @@ function NavItem({ item, isSelected, color, isAdmin, isDark }) {
   const tName = useTranslatedText(item.name);
   return (
     <TouchableOpacity
-      onPress={() => router.push(item.route)}
+      onPress={() => router.navigate(item.route)}
       activeOpacity={0.7}
       style={{
         flex: 1,

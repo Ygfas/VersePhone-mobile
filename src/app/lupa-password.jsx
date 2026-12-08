@@ -1,9 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
   View,
   Text,
   TouchableOpacity,
-  Platform,
   KeyboardAvoidingView,
   ScrollView,
   ActivityIndicator,
@@ -15,6 +14,7 @@ import { AuthBackground, AuthCard, AuthField, AuthButton, StepDots } from "../co
 import { useThemeMode } from "../store/theme-store";
 import { getApiBaseUrl } from "../lib/api";
 import { useVerseAlert } from "../hooks/useVerseAlert";
+import { useKeyboardScroll } from "../hooks/useKeyboardScroll";
 
 // Lupa password 3 langkah: email -> kode OTP (dikirim ke Gmail) -> password baru.
 export default function LupaPassword() {
@@ -22,6 +22,8 @@ export default function LupaPassword() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { alert } = useVerseAlert();
+  const scrollRef = useRef(null);
+  useKeyboardScroll(scrollRef);
 
   const [step, setStep] = useState(0);
   const [email, setEmail] = useState("");
@@ -128,7 +130,7 @@ export default function LupaPassword() {
 
   return (
     <AuthBackground isDark={isDark}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1">
+      <KeyboardAvoidingView behavior="padding" className="flex-1">
         <View style={{ height: insets.top + 8 }} />
 
         <View className="flex-row items-center px-4 h-[52px]">
@@ -145,6 +147,7 @@ export default function LupaPassword() {
         </View>
 
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 40 }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}

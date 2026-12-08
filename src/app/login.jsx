@@ -1,10 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   View,
   Text,
   TouchableOpacity,
   ActivityIndicator,
-  Platform,
   Image,
   KeyboardAvoidingView,
   ScrollView,
@@ -18,6 +17,7 @@ import { useThemeMode } from "../store/theme-store";
 import { useTranslatedText } from "../store/language-store";
 import { useAuth, login, loginWithGoogle, checkSession } from "../store/auth";
 import { useVerseAlert } from "../hooks/useVerseAlert";
+import { useKeyboardScroll } from "../hooks/useKeyboardScroll";
 
 export default function Login() {
   const isDark = useThemeMode();
@@ -25,6 +25,8 @@ export default function Login() {
   const router = useRouter();
   const { user, isLoading } = useAuth();
   const { alert } = useVerseAlert();
+  const scrollRef = useRef(null);
+  useKeyboardScroll(scrollRef);
   const [showPassword, setShowPassword] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -106,7 +108,7 @@ export default function Login() {
   return (
     <AuthBackground isDark={isDark}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
         className="flex-1"
       >
         <View style={{ height: insets.top + 8 }} />
@@ -137,6 +139,7 @@ export default function Login() {
         </View>
 
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40 }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}

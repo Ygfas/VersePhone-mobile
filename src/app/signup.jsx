@@ -1,9 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
   View,
   Text,
   TouchableOpacity,
-  Platform,
   KeyboardAvoidingView,
   ScrollView,
   Modal,
@@ -19,6 +18,7 @@ import { useThemeMode } from "../store/theme-store";
 import { useTranslatedText } from "../store/language-store";
 import { register, loginWithGoogle } from "../store/auth";
 import { useVerseAlert } from "../hooks/useVerseAlert";
+import { useKeyboardScroll } from "../hooks/useKeyboardScroll";
 
 const TERMS_TEXT = `Syarat & Ketentuan Versephone
 
@@ -70,6 +70,8 @@ export default function SignUp() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { alert } = useVerseAlert();
+  const scrollRef = useRef(null);
+  useKeyboardScroll(scrollRef);
   const [isChecked, setIsChecked] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [policyDoc, setPolicyDoc] = useState(null); // null | 'terms' | 'privacy'
@@ -193,7 +195,7 @@ export default function SignUp() {
   return (
     <AuthBackground isDark={isDark}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
         className="flex-1"
       >
         <View style={{ height: insets.top + 8 }} />
@@ -223,6 +225,7 @@ export default function SignUp() {
         </View>
 
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40 }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
