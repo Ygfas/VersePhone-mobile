@@ -87,6 +87,7 @@ export function buildInvoiceA4Html({ invoice, settings }) {
         td { padding: 10px; border-bottom: 1px solid #e2e8f0; }
         .right { text-align: right; }
         .total-box { text-align: right; font-size: 16px; font-weight: 700; }
+        .resi { border: 1px dashed #94a3b8; border-radius: 6px; padding: 10px; margin-bottom: 20px; font-size: 14px; }
       </style>
     </head>
     <body>
@@ -114,6 +115,7 @@ export function buildInvoiceA4Html({ invoice, settings }) {
           <div style="margin-top:4px;">${escapeHtml(formatDateTimeId(invoice.pembayaran?.waktu_pembayaran))}</div>
         </div>
       </div>
+      ${invoice.resi ? `<div class="resi">Nomor Resi Pengiriman: <strong>${escapeHtml(invoice.resi)}</strong></div>` : ''}
       <table>
         <thead>
           <tr>
@@ -132,6 +134,7 @@ export function buildInvoiceA4Html({ invoice, settings }) {
           </tr>
         </tbody>
       </table>
+      ${invoice.produk?.diskon ? `<div class="total-box" style="font-size:13px;font-weight:400;color:#475569;">Diskon voucher: -${escapeHtml(formatIdr(invoice.produk.diskon))}</div>` : ''}
       <div class="total-box">Total Tagihan: ${escapeHtml(price)}</div>
     </body>
     </html>

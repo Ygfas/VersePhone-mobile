@@ -72,17 +72,17 @@ export default function AdminKirimNotifikasi() {
       });
       setDevices(Number(res.devices || 0) - Number(res.removed || 0));
       showAdminToast({
-        type: res.failed > 0 ? 'info' : 'success',
-        title: `Terkirim ke ${res.sent} dari ${res.devices} HP`,
+        type: 'success',
+        title: res.devices > 0 ? `Terkirim ke ${res.sent} dari ${res.devices} HP` : 'Pengumuman tersimpan',
         message:
-          res.failed > 0
-            ? `${res.failed} gagal. ${(res.errors || []).join(', ')}`
-            : 'Notifikasi sudah dikirim ke HP pelanggan.',
+          res.devices > 0
+            ? res.failed > 0
+              ? `${res.failed} gagal. ${(res.errors || []).join(', ')}`
+              : 'Notifikasi sudah dikirim ke HP pelanggan.'
+            : 'Belum ada HP dengan izin notifikasi — pengumuman tetap tampil di daftar notifikasi app.',
       });
-      if (res.failed === 0) {
-        setTitle('');
-        setBody('');
-      }
+      setTitle('');
+      setBody('');
     } catch (err) {
       showAdminToast({ type: 'error', title: 'Gagal mengirim', message: err.message });
     } finally {
@@ -141,8 +141,8 @@ export default function AdminKirimNotifikasi() {
               Belum ada HP terdaftar
             </Text>
             <Text style={[typography.caption, { color: colors.warning }]}>
-              Token push hanya bisa didaftarkan oleh app APK dev build, bukan Expo Go. Buka app di HP,
-              izinkan notifikasi, lalu tap badge di atas untuk refresh.
+              Token push hanya bisa didaftarkan oleh app APK dev build, bukan Expo Go. Pengumuman
+              yang dikirim tetap tampil di daftar notifikasi dalam app semua pelanggan.
             </Text>
           </View>
         )}

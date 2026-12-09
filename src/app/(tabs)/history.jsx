@@ -651,7 +651,9 @@ export default function History() {
             ROM: order.rom,
             warna: order.color,
             hargaIdr: order.price,
+            diskon: order.discount || 0,
           },
+          resi: order.resi || null,
           pelanggan: {
             nama: order.recipient || user?.username || 'Pelanggan',
             kontak: order.phone || '-',
@@ -925,7 +927,7 @@ export default function History() {
                   ) : null}
                 </View>
 
-                {['Delivered', 'Success'].includes(selectedOrder.status) ? (
+                {['Delivered', 'Success'].includes(selectedOrder.status) || selectedOrder.resi ? (
                   <TouchableOpacity
                     onPress={() => handleDownloadReceipt(selectedOrder)}
                     disabled={receiptId === (selectedOrder.kode_transaksi || selectedOrder.id)}
@@ -938,7 +940,7 @@ export default function History() {
                     ) : (
                       <MaterialIcons name="download" size={16} color="#FFFFFF" />
                     )}
-                    <Text className="text-white font-bold text-xs">Unduh Bukti Pesanan</Text>
+                    <Text className="text-white font-bold text-xs">Unduh Bukti & Resi</Text>
                   </TouchableOpacity>
                 ) : null}
               </>

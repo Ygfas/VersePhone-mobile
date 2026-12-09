@@ -9,6 +9,18 @@ import { T, useTranslatedText } from '../../store/language-store';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../../store/auth';
 import { useThemeMode } from '../../store/theme-store';
+import { getApiBaseUrl } from '../../lib/api';
+
+// Gambar wishlist: pakai URL tersimpan; kalau kosong/relatif (item lama),
+// turunkan dari id produk supaya thumbnail tetap tampil.
+function wishlistImageUri(item) {
+  const raw = item?.image;
+  if (typeof raw === 'string' && raw.trim()) {
+    return raw.startsWith('/') ? `${getApiBaseUrl()}${raw}` : raw;
+  }
+  const m = String(item?.id || '').match(/^product-(\d+)$/);
+  return m ? `${getApiBaseUrl()}/api/product/image/${m[1]}` : null;
+}
 
 // Kartu wishlist grid 2 kolom dengan gaya Neumorphism & card bisa diklik ke detail
 function WishlistCard({ item }) {
@@ -35,7 +47,7 @@ function WishlistCard({ item }) {
       {/* Container gambar dengan background putih */}
       <View className="w-full aspect-square relative bg-white dark:bg-[#1E293B] items-center justify-center p-3">
         <ImageWithFallback
-          uri={item.image}
+          uri={wishlistImageUri(item)}
           style={{ width: '100%', height: '100%' }}
           contentFit="contain"
         />

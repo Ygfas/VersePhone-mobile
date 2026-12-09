@@ -141,8 +141,9 @@ function AutoBannerCarousel({ data }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const timerRef = useRef(null);
 
-  const loopData = [...data, ...data, ...data];
-  const MID_OFFSET = data.length;
+  const count = data.length;
+  const loopData = count ? [...data, ...data, ...data] : [];
+  const MID_OFFSET = count;
 
   const clearTimer = useCallback(() => {
     if (timerRef.current) clearInterval(timerRef.current);
@@ -150,17 +151,19 @@ function AutoBannerCarousel({ data }) {
 
   const startTimer = useCallback(() => {
     clearTimer();
+    if (!count) return;
     timerRef.current = setInterval(() => {
       setActiveIndex((prev) => {
         const next = prev + 1;
-        const absIndex = MID_OFFSET + (next % data.length);
+        const absIndex = MID_OFFSET + (next % count);
         flatListRef.current?.scrollToIndex({ index: absIndex, animated: true });
-        return next % data.length;
+        return next % count;
       });
     }, 10000);
-  }, [clearTimer, MID_OFFSET, data.length]);
+  }, [clearTimer, MID_OFFSET, count]);
 
   useEffect(() => {
+    if (!count) return;
     const t = setTimeout(() => {
       flatListRef.current?.scrollToIndex({ index: MID_OFFSET, animated: false });
     }, 50);
@@ -169,16 +172,17 @@ function AutoBannerCarousel({ data }) {
       clearTimeout(t);
       clearTimer();
     };
-  }, [MID_OFFSET, clearTimer, startTimer]);
+  }, [MID_OFFSET, count, clearTimer, startTimer]);
 
   const onScrollEnd = (e) => {
+    if (!count) return;
     const offsetX = e.nativeEvent.contentOffset.x;
     const rawIndex = Math.round(offsetX / width);
-    const realIndex = rawIndex % data.length;
+    const realIndex = rawIndex % count;
     setActiveIndex(realIndex);
 
-    if (rawIndex < data.length || rawIndex >= data.length * 2) {
-      const targetIndex = data.length + realIndex;
+    if (rawIndex < count || rawIndex >= count * 2) {
+      const targetIndex = count + realIndex;
       flatListRef.current?.scrollToIndex({ index: targetIndex, animated: false });
     }
     startTimer();
@@ -644,20 +648,22 @@ export default function Home() {
 
   const wishlistIds = new Set(useWishlist().map((w) => w.id));
 
-  const [carouselData, setCarouselData] = useState([
-    { id: 1, image: require('../../../assets/thumbnail/xiaomi1.jpg') },
-    { id: 2, image: require('../../../assets/thumbnail/samsung1.jpg') },
-    { id: 3, image: require('../../../assets/thumbnail/ip1.jpg') },
-    { id: 4, image: require('../../../assets/thumbnail/vivo1.jpg') },
-    { id: 5, image: require('../../../assets/thumbnail/oppo1.jpg') },
-    { id: 6, image: require('../../../assets/thumbnail/iqoo1.jpg') },
-    { id: 7, image: require('../../../assets/thumbnail/infinix1.jpg') },
-  ]);
+  const [carouselData, setCarouselData] = useState([]);
 
   // Slide carousel diambil dari tabel `carousel` (gambar BLOB di-stream lewat
   // /api/carousel/image/[id]). Gambar lokal hanya dipakai kalau API kosong.
+  // Mulai dari array kosong supaya slide lama tidak sempat berkedip saat load.
   useEffect(() => {
     let aktif = true;
+    const fallback = [
+      { id: 1, image: require('../../../assets/thumbnail/xiaomi1.jpg') },
+      { id: 2, image: require('../../../assets/thumbnail/samsung1.jpg') },
+      { id: 3, image: require('../../../assets/thumbnail/ip1.jpg') },
+      { id: 4, image: require('../../../assets/thumbnail/vivo1.jpg') },
+      { id: 5, image: require('../../../assets/thumbnail/oppo1.jpg') },
+      { id: 6, image: require('../../../assets/thumbnail/iqoo1.jpg') },
+      { id: 7, image: require('../../../assets/thumbnail/infinix1.jpg') },
+    ];
     (async () => {
       try {
         const API_URL = getApiBaseUrl();
@@ -666,7 +672,8 @@ export default function Home() {
         const response = await fetch(`${API_URL}/api/carousel`, { signal: controller.signal });
         clearTimeout(timeout);
         const data = await response.json();
-        if (aktif && response.ok && Array.isArray(data) && data.length > 0) {
+        if (!aktif) return;
+        if (response.ok && Array.isArray(data) && data.length > 0) {
           setCarouselData(
             data.map((slide, index) => ({
               id: slide.id ?? index,
@@ -675,9 +682,11 @@ export default function Home() {
                 : `${API_URL}${slide.image}`,
             }))
           );
+        } else {
+          setCarouselData(fallback);
         }
       } catch {
-        // biarkan gambar lokal tampil
+        if (aktif) setCarouselData(fallback);
       }
     })();
     return () => {

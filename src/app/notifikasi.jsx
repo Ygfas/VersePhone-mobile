@@ -29,6 +29,7 @@ const TYPE_META = {
   order_delivered: { icon: 'check-circle', wrap: 'bg-emerald-100 dark:bg-emerald-950/40', color: '#047857' },
   order_cancelled: { icon: 'cancel', wrap: 'bg-rose-100 dark:bg-rose-950/40', color: '#BE123C' },
   order_created: { icon: 'receipt-long', wrap: 'bg-sky-100 dark:bg-sky-950/40', color: '#0369A1' },
+  pengumuman: { icon: 'campaign', wrap: 'bg-sky-100 dark:bg-sky-950/40', color: '#0369A1' },
   payment_review: { icon: 'fact-check', wrap: 'bg-amber-100 dark:bg-amber-950/40', color: '#B45309' },
   low_stock: { icon: 'inventory-2', wrap: 'bg-rose-100 dark:bg-rose-950/40', color: '#BE123C' },
 };

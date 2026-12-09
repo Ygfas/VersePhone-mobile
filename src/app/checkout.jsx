@@ -116,8 +116,9 @@ export default function CheckoutScreen() {
     }
     setVoucherChecking(true);
     try {
+      const userId = user?.id_user || user?.id || '';
       const res = await fetch(
-        `${getApiBaseUrl()}/api/voucher?kode=${encodeURIComponent(kode)}&subtotal=${Math.round(productsSubtotal)}`
+        `${getApiBaseUrl()}/api/voucher?kode=${encodeURIComponent(kode)}&subtotal=${Math.round(productsSubtotal)}&ongkir=${Math.round(shippingCost || 0)}&id_user=${userId}`
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.valid) {
