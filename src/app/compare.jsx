@@ -4,16 +4,16 @@ import {
   Image,
   Modal,
   ScrollView,
-  Text,
-  TextInput,
   TouchableOpacity,
-  View,
-} from 'react-native';
+  View} from 'react-native';
+import Text from '../components/Text.jsx';
+import TextInput from '../components/TextInput';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { TopAppBar } from '../components/TopAppBar';
 import { useThemeMode } from '../store/theme-store';
 import { getApiBaseUrl } from '../lib/api';
+import { tr } from '../store/language-store';
 
 const SPEC_ROWS = [
   { key: 'RAM', label: 'RAM', format: (v) => (v ? `${v} GB` : '-') },
@@ -184,13 +184,13 @@ export default function CompareScreen() {
             <View className="flex-row justify-between">
               <PhoneHeader
                 item={first}
-                placeholder="Pilih HP pertama"
+                placeholder={tr('Pilih HP pertama')}
                 onPick={() => setPickerFor('first')}
                 onClear={second ? () => setPickerFor('first') : null}
               />
               <PhoneHeader
                 item={second}
-                placeholder="Pilih HP kedua"
+                placeholder={tr('Pilih HP kedua')}
                 onPick={() => setPickerFor('second')}
                 onClear={second ? () => setSecondId(null) : null}
               />
@@ -295,7 +295,7 @@ export default function CompareScreen() {
               <TextInput
                 value={query}
                 onChangeText={setQuery}
-                placeholder="Cari brand atau model..."
+                placeholder={tr('Cari brand atau model...')}
                 placeholderTextColor={isDark ? '#9CA3AF' : '#79747E'}
                 className="flex-1 ml-2 text-xs"
                 style={{ color: textMain }}

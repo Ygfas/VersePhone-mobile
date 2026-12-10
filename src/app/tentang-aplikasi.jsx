@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Image } from 'react-native';
+import Text from '../components/Text.jsx';
 import { useRouter } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -25,7 +26,7 @@ const INFO = [
   { label: 'Versi aplikasi', value: '1.0.0' },
   { label: 'Pengembang', value: 'VerseGroup' },
   { label: 'Kategori', value: 'Belanja / Marketplace' },
-  { label: 'Email dukungan', value: 'support@versephonevp.com' },
+  { label: 'Email dukungan', value: 'versephonevp.com' },
 ];
 
 function Aksi({ isDark, icon, title, text, onPress }) {

@@ -1,13 +1,12 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
   View,
-  Text,
   TouchableOpacity,
   ActivityIndicator,
   Image,
   KeyboardAvoidingView,
-  ScrollView,
-} from "react-native";
+  ScrollView} from 'react-native';
+import Text from '../components/Text.jsx';
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";

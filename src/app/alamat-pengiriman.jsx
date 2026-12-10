@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Modal, TextInput, Pressable } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Modal, Pressable } from 'react-native';
+import Text from '../components/Text.jsx';
+import TextInput from '../components/TextInput';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter } from 'expo-router';
 import { TopAppBar } from '../components/TopAppBar';
 import { useThemeMode } from '../store/theme-store';
 import { useAddresses, addAddress, updateAddress, deleteAddress, setDefaultAddress, detectCurrentLocationAddress, getPendingMapLocation } from '../store/address';
 import { useVerseAlert } from '../hooks/useVerseAlert';
+import { tr } from '../store/language-store';
 
 export default function AlamatPengirimanScreen() {
   const router = useRouter();
@@ -220,7 +223,7 @@ export default function AlamatPengirimanScreen() {
                 <TextInput
                   value={formData.name}
                   onChangeText={(v) => setFormData(prev => ({ ...prev, name: v }))}
-                  placeholder="Nama lengkap penerima"
+                  placeholder={tr('Nama lengkap penerima')}
                   className="bg-surfaceContainerLow dark:bg-[#1E293B] px-4 py-3 rounded-[12px] text-sm text-onSurface dark:text-[#E3F2FD] border border-outlineVariant dark:border-[#334155]"
                 />
               </View>
@@ -257,7 +260,7 @@ export default function AlamatPengirimanScreen() {
                 <TextInput
                   value={formData.detail}
                   onChangeText={(v) => setFormData(prev => ({ ...prev, detail: v }))}
-                  placeholder="Jalan, RT/RW, Kelurahan, Kecamatan, Kota, Provinsi, Kode Pos"
+                  placeholder={tr('Jalan, RT/RW, Kelurahan, Kecamatan, Kota, Provinsi, Kode Pos')}
                   multiline
                   numberOfLines={3}
                   className="bg-surfaceContainerLow dark:bg-[#1E293B] px-4 py-3 rounded-[12px] text-sm text-onSurface dark:text-[#E3F2FD] border border-outlineVariant dark:border-[#334155]"

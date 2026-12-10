@@ -5,19 +5,19 @@ import {
   Dimensions,
   Keyboard,
   ScrollView,
-  Text,
-  TextInput,
   TouchableOpacity,
-  View,
-} from 'react-native';
+  View} from 'react-native';
+import Text from './Text.jsx';
+import TextInput from './TextInput';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeMode } from '../store/theme-store';
 import { useAuth } from '../store/auth';
-import { findAnswer } from '../lib/faq-search';
+import { findAnswer, FAQS_EN } from '../lib/faq-search';
 import { askSupport } from '../lib/support-ai';
+import { useLanguage } from '../store/language-store';
 import { closeSupportChat, openSupportChat, useSupportChat } from '../lib/support-chat-store';
 
 const GREETING =
@@ -70,6 +70,7 @@ function TypingDots({ color }) {
 
 export default function SupportChat() {
   const isDark = useThemeMode();
+  const lang = useLanguage();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { open, preset, seq: openSeq } = useSupportChat();
@@ -135,10 +136,10 @@ export default function SupportChat() {
     setInput('');
     // Kunci thread saat kirim: balasan yang telat tidak boleh masuk ke akun lain.
     const key = threadUser.current;
-    append({ id: newId('u'), role: 'user', text });
+    append({ id: newId('u'), role: 'user', text, raw: true });
 
     // Langkah 1: jawab dari knowledge base lokal — tidak memakai token.
-    const local = findAnswer(text);
+    const local = findAnswer(text, lang === 'en' ? FAQS_EN : undefined);
     if (local) {
       setTimeout(() => {
         if (threadUser.current !== key) return;
@@ -147,6 +148,7 @@ export default function SupportChat() {
           role: 'bot',
           text: local.entry.a,
           faqQ: local.entry.q,
+          raw: lang === 'en',
         });
         busy.current = false;
       }, 320);
@@ -156,13 +158,14 @@ export default function SupportChat() {
     // Langkah 2: baru panggil Gemini untuk pertanyaan yang tidak ada di FAQ.
     setTyping(true);
     const { text: reply } = await askSupport(
-      listRef.current.map((m) => ({ role: m.role, text: m.text }))
+      listRef.current.map((m) => ({ role: m.role, text: m.text })),
+      { lang }
     );
     if (threadUser.current !== key) return;
     setTyping(false);
-    append({ id: newId('b'), role: 'bot', text: reply });
+    append({ id: newId('b'), role: 'bot', text: reply, raw: lang === 'en' });
     busy.current = false;
-  }, []);
+  }, [lang]);
 
   // Tombol "Tanya CS" di Pusat Bantuan membuka widget ini dengan pertanyaan terisi.
   useEffect(() => {
@@ -218,7 +221,7 @@ export default function SupportChat() {
                 borderColor: 'rgba(255,255,255,0.45)',
               }}
             >
-              <Text style={{ color: '#FFFFFF', fontSize: 14, lineHeight: 20 }}>{m.text}</Text>
+              <Text translate={!m.raw} style={{ color: '#FFFFFF', fontSize: 14, lineHeight: 20 }}>{m.text}</Text>
             </LinearGradient>
           ) : (
             <>
@@ -239,7 +242,7 @@ export default function SupportChat() {
                   elevation: isDark ? 0 : 2,
                 }}
               >
-                <Text style={{ color: botText, fontSize: 14, lineHeight: 21 }}>{m.text}</Text>
+                <Text translate={!m.raw} style={{ color: botText, fontSize: 14, lineHeight: 21 }}>{m.text}</Text>
               </View>
               {m.faqQ ? (
                 <TouchableOpacity

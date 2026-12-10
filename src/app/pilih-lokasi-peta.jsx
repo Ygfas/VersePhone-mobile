@@ -1,5 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { View, StyleSheet, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
+import Text from '../components/Text.jsx';
 import { WebView } from 'react-native-webview';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { TopAppBar } from '../components/TopAppBar';
@@ -7,14 +8,16 @@ import { useThemeMode } from '../store/theme-store';
 import { useRouter } from 'expo-router';
 import { setPendingMapLocation } from '../store/address';
 import { useVerseAlert } from '../hooks/useVerseAlert';
+import { tr, useLanguage } from '../store/language-store';
 
-const MAP_HTML = `
+// Teks di dalam WebView tidak lewat komponen Text, jadi diterjemahkan di sini.
+const buildMapHtml = (t) => `
 <!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Pilih Lokasi</title>
+  <title>${t('Pilih Lokasi')}</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     body { margin: 0; padding: 0; height: 100vh; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
@@ -33,11 +36,11 @@ const MAP_HTML = `
 <body>
   <div id="map"></div>
   <div class="info-panel" id="infoPanel">
-    <h3>Pilih Lokasi di Peta</h3>
-    <p>Geser peta untuk memilih lokasi. Titik merah = lokasi terpilih.</p>
-    <p class="coords" id="coordsDisplay">Menunggu lokasi...</p>
+    <h3>${t('Pilih Lokasi di Peta')}</h3>
+    <p>${t('Geser peta untuk memilih lokasi. Titik merah = lokasi terpilih.')}</p>
+    <p class="coords" id="coordsDisplay">${t('Menunggu lokasi...')}</p>
   </div>
-  <button class="btn-confirm" id="confirmBtn" disabled>Gunakan Lokasi Ini</button>
+  <button class="btn-confirm" id="confirmBtn" disabled>${t('Gunakan Lokasi Ini')}</button>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
@@ -138,6 +141,9 @@ const MAP_HTML = `
 export default function PilihLokasiPetaScreen() {
   const router = useRouter();
   const isDark = useThemeMode();
+  const lang = useLanguage();
+  // Bangun ulang HTML hanya saat bahasa berganti, supaya peta tidak reload tiap render.
+  const mapHtml = useMemo(() => buildMapHtml(tr), [lang]);
   const { alert } = useVerseAlert();
   const webViewRef = useRef(null);
   const [loading, setLoading] = useState(true);
@@ -190,7 +196,7 @@ export default function PilihLokasiPetaScreen() {
         <WebView
           ref={webViewRef}
           originWhitelist={['*']}
-          source={{ html: MAP_HTML }}
+          source={{ html: mapHtml }}
           onMessage={onMessage}
           onLoad={onLoad}
           onError={onError}

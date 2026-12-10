@@ -1,19 +1,19 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   View,
-  Text,
-  TextInput,
   TouchableOpacity,
   ScrollView,
   Image,
-  ActivityIndicator,
-} from "react-native";
+  ActivityIndicator} from 'react-native';
+import Text from '../components/Text.jsx';
+import TextInput from '../components/TextInput';
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { TopAppBar } from "../components/TopAppBar";
 import RatingStars from "../components/RatingStars";
 import { getApiBaseUrl } from "../lib/api";
 import { useAuth, getAuthHeaders } from "../store/auth";
+import { tr } from "../store/language-store";
 import { useThemeMode } from "../store/theme-store";
 import { useVerseAlert } from "../hooks/useVerseAlert";
 
@@ -123,7 +123,7 @@ export default function RatingAplikasi() {
           </View>
           <RatingStars value={ringkasan?.average || 0} size={16} className="mt-1" />
           <Text className="text-[11px] text-outline dark:text-[#9CA3AF] mt-1">
-            {ringkasan?.count > 0 ? `${ringkasan.count} penilaian pengguna` : "Belum ada penilaian"}
+            {ringkasan?.count > 0 ? `${ringkasan.count} ${tr('penilaian pengguna')}` : tr("Belum ada penilaian")}
           </Text>
         </View>
 
@@ -139,7 +139,7 @@ export default function RatingAplikasi() {
           <View className="items-center mt-4">
             <RatingStars value={rating} size={36} editable onChange={setRating} />
             <Text className="text-[11px] text-outline dark:text-[#9CA3AF] mt-2">
-              {rating > 0 ? `${rating} dari 5 bintang` : "Ketuk bintang untuk menilai"}
+              {rating > 0 ? `${rating} ${tr('dari 5 bintang')}` : tr("Ketuk bintang untuk menilai")}
             </Text>
           </View>
 

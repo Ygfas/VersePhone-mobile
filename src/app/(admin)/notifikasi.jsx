@@ -1,11 +1,10 @@
 import React, { useState, useCallback } from 'react';
 import {
   View,
-  Text,
   FlatList,
   TouchableOpacity,
-  RefreshControl,
-} from 'react-native';
+  RefreshControl} from 'react-native';
+import Text from '../../components/Text.jsx';
 import { useFocusEffect, useRouter } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { AdminShell } from '../../components/admin/AdminShell';
@@ -13,6 +12,7 @@ import {
   SkeletonCardList,
   EmptyState,
   ErrorState,
+  ConfirmDialog,
 } from '../../components/admin/AdminStates';
 import { useAdminTokens } from '../../theme/tokens';
 import { adminFetch } from '../../lib/admin-api';
@@ -26,31 +26,50 @@ const FILTERS = [
   { key: 'low_stock', label: 'Stok Menipis' },
 ];
 
+const TABS = [
+  { key: 'sistem', label: 'Sistem' },
+  { key: 'biasa', label: 'Notifikasi Biasa' },
+];
+
 export default function AdminNotifications() {
   const router = useRouter();
   const { colors, spacing, radius, typography } = useAdminTokens();
 
   const [items, setItems] = useState([]);
+  const [announcements, setAnnouncements] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [filter, setFilter] = useState('all');
+  const [tab, setTab] = useState('sistem');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
     else setLoading(true);
     setError(null);
-    try {
-      const res = await adminFetch('/api/dashboard/notifications?structured=1');
-      setItems(res.items || []);
-      setUnreadCount(Number(res.unreadCount || 0));
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
+
+    // Dua sumber: notifikasi sistem (pesanan/stok) dan notifikasi biasa
+    // (pengumuman yang dibuat admin lewat menu Buat Notifikasi).
+    const [sys, ann] = await Promise.allSettled([
+      adminFetch('/api/dashboard/notifications?structured=1'),
+      adminFetch('/api/dashboard/pengumuman'),
+    ]);
+
+    if (sys.status === 'fulfilled') {
+      setItems(sys.value.items || []);
+      setUnreadCount(Number(sys.value.unreadCount || 0));
+    } else {
+      setError(sys.reason?.message || 'Gagal memuat notifikasi.');
     }
+    if (ann.status === 'fulfilled') {
+      setAnnouncements(ann.value.items || []);
+    }
+
+    setLoading(false);
+    setRefreshing(false);
   }, []);
 
   useFocusEffect(
@@ -81,6 +100,26 @@ export default function AdminNotifications() {
     }
     if (item.target?.route) {
       router.push(item.target.route);
+    }
+  };
+
+  const confirmDelete = async () => {
+    const target = deleteTarget;
+    if (!target) return;
+    setDeleting(true);
+    try {
+      await adminFetch(`/api/dashboard/pengumuman?id=${target.id_pengumuman}`, {
+        method: 'DELETE',
+      });
+      setAnnouncements((prev) =>
+        prev.filter((n) => n.id_pengumuman !== target.id_pengumuman)
+      );
+      showAdminToast({ type: 'success', title: 'Notifikasi dihapus' });
+    } catch (err) {
+      showAdminToast({ type: 'error', title: 'Gagal menghapus', message: err.message });
+    } finally {
+      setDeleting(false);
+      setDeleteTarget(null);
     }
   };
 
@@ -147,14 +186,66 @@ export default function AdminNotifications() {
     );
   };
 
+  // Notifikasi biasa = pengumuman yang dibuat lewat menu Buat Notifikasi.
+  const renderAnnouncement = ({ item }) => (
+    <View
+      style={{
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.border,
+        borderRadius: radius.md,
+        padding: spacing.md,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.md,
+      }}
+    >
+      <View
+        style={{
+          width: 40,
+          height: 40,
+          borderRadius: radius.sm,
+          backgroundColor: colors.infoSoft,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <MaterialIcons name="campaign" size={20} color={colors.info} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={[typography.body, { color: colors.text, fontWeight: '600' }]}>
+          {item.title}
+        </Text>
+        <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
+          {item.body}
+        </Text>
+        <Text style={[typography.caption, { color: colors.textMuted, marginTop: 2 }]}>
+          {formatDateTimeId(item.created_at)}
+        </Text>
+      </View>
+      <TouchableOpacity
+        onPress={() => setDeleteTarget(item)}
+        accessibilityRole="button"
+        accessibilityLabel={`Hapus ${item.title}`}
+        style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}
+      >
+        <MaterialIcons name="delete-outline" size={20} color={colors.danger} />
+      </TouchableOpacity>
+    </View>
+  );
+
   return (
     <AdminShell
       title="Notifikasi"
-      subtitle={`${unreadCount} belum dibaca`}
+      subtitle={
+        tab === 'sistem'
+          ? `${unreadCount} belum dibaca`
+          : `${announcements.length} notifikasi biasa`
+      }
       showBack
       unreadCount={unreadCount}
       rightAction={
-        unreadCount > 0 ? (
+        tab === 'sistem' && unreadCount > 0 ? (
           <TouchableOpacity
             onPress={() => markRead(items.filter((n) => !n.isRead).map((n) => n.key))}
             accessibilityRole="button"
@@ -168,8 +259,75 @@ export default function AdminNotifications() {
       }
     >
       <View style={{ flex: 1 }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, padding: spacing.lg, paddingBottom: spacing.sm }}>
-          {FILTERS.map((f) => {
+        {/* Pilih sumber notifikasi: sistem atau pengumuman biasa. */}
+        <View
+          style={{
+            flexDirection: 'row',
+            gap: spacing.xs,
+            padding: spacing.lg,
+            paddingBottom: spacing.sm,
+          }}
+        >
+          {TABS.map((t) => {
+            const active = t.key === tab;
+            return (
+              <TouchableOpacity
+                key={t.key}
+                onPress={() => setTab(t.key)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                style={{
+                  flex: 1,
+                  minHeight: 40,
+                  borderRadius: radius.sm,
+                  borderWidth: 1,
+                  borderColor: active ? colors.accent : colors.border,
+                  backgroundColor: active ? colors.accentSoft : colors.surface,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Text
+                  style={[
+                    typography.caption,
+                    {
+                      color: active ? colors.accentText : colors.textSecondary,
+                      fontWeight: '700',
+                    },
+                  ]}
+                >
+                  {t.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {tab === 'biasa' ? (
+          <FlatList
+            data={announcements}
+            keyExtractor={(item) => String(item.id_pengumuman)}
+            renderItem={renderAnnouncement}
+            contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm, paddingBottom: 32 }}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => load(true)}
+                tintColor={colors.accent}
+              />
+            }
+            ListEmptyComponent={
+              <EmptyState
+                icon="campaign"
+                title="Belum ada notifikasi biasa"
+                description="Notifikasi yang dibuat lewat menu Buat Notifikasi tampil di sini."
+              />
+            }
+          />
+        ) : (
+          <>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }}>
+              {FILTERS.map((f) => {
             const active = f.key === filter;
             return (
               <TouchableOpacity
@@ -228,8 +386,25 @@ export default function AdminNotifications() {
               />
             }
           />
+            )}
+          </>
         )}
       </View>
+
+      <ConfirmDialog
+        visible={Boolean(deleteTarget)}
+        title="Hapus notifikasi ini?"
+        message={
+          deleteTarget
+            ? `"${deleteTarget.title}" akan hilang dari daftar notifikasi pengguna.`
+            : ''
+        }
+        confirmLabel="Hapus"
+        destructive
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </AdminShell>
   );
 }

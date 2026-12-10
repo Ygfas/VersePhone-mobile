@@ -49,3 +49,4 @@ example
 
 # Firebase service account (RAHASIA)
 *firebase-adminsdk*.json
+.expo-export*/

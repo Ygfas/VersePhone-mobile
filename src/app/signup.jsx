@@ -1,22 +1,22 @@
 import React, { useState, useRef } from "react";
 import {
   View,
-  Text,
   TouchableOpacity,
   KeyboardAvoidingView,
   ScrollView,
   Modal,
   Pressable,
-  ActivityIndicator,
-} from "react-native";
+  ActivityIndicator} from 'react-native';
+import Text from '../components/Text.jsx';
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import GoogleLogo from "../components/GoogleLogo";
 import { AuthBackground, AuthCard, AuthField, AuthButton } from "../components/auth-ui";
 import { useThemeMode } from "../store/theme-store";
-import { useTranslatedText } from "../store/language-store";
+import { useTranslatedText, tr, useLanguage } from "../store/language-store";
 import { register, loginWithGoogle } from "../store/auth";
+import { TERMS_EN, PRIVACY_EN } from "../lib/legal-en";
 import { useVerseAlert } from "../hooks/useVerseAlert";
 import { useKeyboardScroll } from "../hooks/useKeyboardScroll";
 
@@ -87,6 +87,12 @@ export default function SignUp() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Dokumen legal panjang: versi Inggris statis (tanpa jaringan).
+  const lang = useLanguage();
+  const legalDoc = (doc) =>
+    lang === 'en'
+      ? doc === 'privacy' ? PRIVACY_EN : TERMS_EN
+      : doc === 'privacy' ? PRIVACY_TEXT : TERMS_TEXT;
 
   const tSignUp = useTranslatedText("Daftar");
   const tLogin = useTranslatedText("Masuk");
@@ -161,7 +167,7 @@ export default function SignUp() {
     setIsSubmitting(false);
 
     if (result.success) {
-      alert("Berhasil", `Akun ${result.username} berhasil dibuat! Silakan login.`, [
+      alert(tr("Berhasil"), `${tr('Akun')} ${result.username} ${tr('berhasil dibuat! Silakan login.')}`, [
         { text: "OK", onPress: () => router.replace("/login") },
       ]);
     } else {
@@ -429,8 +435,8 @@ export default function SignUp() {
                   </TouchableOpacity>
                 </View>
                 <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 340 }}>
-                  <Text className="text-[12px] leading-5 text-onSurfaceVariant dark:text-[#CADCFC]">
-                    {policyDoc === "privacy" ? PRIVACY_TEXT : TERMS_TEXT}
+                  <Text translate={false} className="text-[12px] leading-5 text-onSurfaceVariant dark:text-[#CADCFC]">
+                    {legalDoc(policyDoc)}
                   </Text>
                 </ScrollView>
                 <AuthButton

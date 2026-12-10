@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, useWindowDimensions } from 'react-native';
+import { View, TouchableOpacity, useWindowDimensions } from 'react-native';
+import Text from '../Text.jsx';
 import Svg, { Path, Circle, Polyline, Polygon, Line } from 'react-native-svg';
 import { useAdminTokens, getStatusTone } from '../../theme/tokens';
 import { formatCompactIdr, formatIdr, formatDateShortId } from '../../lib/format';

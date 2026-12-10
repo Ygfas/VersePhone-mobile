@@ -2,19 +2,16 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   ScrollView,
-  Text,
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
   Modal,
   Pressable,
-  AppState,
-} from 'react-native';
+  AppState} from 'react-native';
+import Text from '../../components/Text.jsx';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter, useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Print from 'expo-print';
-import * as Sharing from 'expo-sharing';
 import * as Clipboard from 'expo-clipboard';
 import { TopAppBar } from '../../components/TopAppBar';
 import ImageWithFallback from '../../components/ImageWithFallback';
@@ -29,9 +26,10 @@ import {
   watchPayment,
 } from '../../lib/payment';
 import { useVerseAlert } from '../../hooks/useVerseAlert';
-import { T } from '../../store/language-store';
+import { T, tr } from '../../store/language-store';
 import { paymentLabel, isCod as isCodMethod } from '../../lib/payment-labels';
 import { buildInvoiceA4Html } from '../../lib/receipt-html';
+import { shareOrSavePdf } from '../../lib/share-pdf';
 
 // Tenggat bayar online (sama dengan PAYMENT_WINDOW_MS di server). COD tidak
 // punya tenggat: uangnya dibayar saat barang diterima.
@@ -316,7 +314,11 @@ function OrderCard({ order, onOpen, onConfirmDelivered, onCheckPayment, isUpdati
                 countdown.expired ? 'text-rose-700 dark:text-rose-300' : 'text-amber-800 dark:text-amber-300'
               }`}
             >
-              {countdown.expired ? 'Batas bayar lewat' : `Bayar dalam ${countdown.text}`}
+              {countdown.expired ? 'Batas bayar lewat' : (
+                <>
+                  Bayar dalam {countdown.text}
+                </>
+              )}
             </Text>
           </View>
         ) : cod && isPending ? (
@@ -565,7 +567,7 @@ export default function History() {
       console.log('[History] Check payment status:', status);
 
       if (['Process', 'Success', 'Shipped', 'Delivered'].includes(status.status)) {
-        alert('Status Pembayaran', `Pembayaran berhasil. Pesanan berstatus ${status.status}.`);
+        alert(tr('Status Pembayaran'), `${tr('Pembayaran berhasil. Pesanan berstatus')} ${status.status}.`);
         fetchOrders();
         return;
       }
@@ -607,7 +609,7 @@ export default function History() {
       const statusName = finalStatus?.status || 'Pending';
 
       if (['Process', 'Success', 'Shipped', 'Delivered'].includes(statusName)) {
-        alert('Pembayaran Berhasil', `Status pesanan: ${statusName}.`);
+        alert(tr('Pembayaran Berhasil'), `${tr('Status pesanan:')} ${statusName}.`);
       } else if (statusName === 'Cancelled') {
         alert(
           'Pembayaran Tidak Terdeteksi',
@@ -663,16 +665,13 @@ export default function History() {
         },
         settings: null,
       });
-      const { uri } = await Print.printToFileAsync({ html });
-      const bisaBagikan = await Sharing.isAvailableAsync();
-      if (bisaBagikan) {
-        await Sharing.shareAsync(uri, {
-          mimeType: 'application/pdf',
-          dialogTitle: `Bukti ${order.kode_transaksi || order.id}`,
-          UTI: '.pdf',
-        });
-      } else {
-        alert('Bukti dibuat', `File tersimpan di ${uri}`);
+      // PDF Android ditulis lewat Storage Access Framework (tanpa expo-sharing).
+      const status = await shareOrSavePdf(html, {
+        dialogTitle: `Bukti ${order.kode_transaksi || order.id}`,
+        fileName: `Bukti-${order.kode_transaksi || order.id}`,
+      });
+      if (status === 'download') {
+        alert('Bukti tersimpan', 'File PDF bukti pesanan sudah disimpan ke folder Download.');
       }
     } catch (error) {
       alert('Gagal membuat bukti', error.message || 'Coba lagi.');

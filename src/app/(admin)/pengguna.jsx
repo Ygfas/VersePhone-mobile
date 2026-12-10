@@ -1,11 +1,10 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
-  Text,
   FlatList,
   TouchableOpacity,
-  RefreshControl,
-} from 'react-native';
+  RefreshControl} from 'react-native';
+import Text from '../../components/Text.jsx';
 import { useFocusEffect } from 'expo-router';
 import { AdminShell } from '../../components/admin/AdminShell';
 import {

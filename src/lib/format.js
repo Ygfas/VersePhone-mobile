@@ -1,25 +1,39 @@
-const idrFormatter = new Intl.NumberFormat('id-ID', {
-  style: 'currency',
-  currency: 'IDR',
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 0,
-});
+import { getLanguage } from '../store/language-store';
 
-const dateTimeFormatter = new Intl.DateTimeFormat('id-ID', {
-  timeZone: 'Asia/Jakarta',
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-});
-
-const dateOnlyFormatter = new Intl.DateTimeFormat('id-ID', {
-  timeZone: 'Asia/Jakarta',
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-});
+// Format ikut bahasa aktif: id-ID (default) atau en-GB saat mode English.
+// ponytail: dua locale saja; tambah locale baru di sini kalau perlu.
+let cachedLang = null;
+let cached = null;
+function formatters() {
+  const lang = getLanguage();
+  if (cachedLang !== lang) {
+    const locale = lang === 'en' ? 'en-GB' : 'id-ID';
+    cachedLang = lang;
+    cached = {
+      idr: new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency: 'IDR',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
+      }),
+      dateTime: new Intl.DateTimeFormat(locale, {
+        timeZone: 'Asia/Jakarta',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+      dateOnly: new Intl.DateTimeFormat(locale, {
+        timeZone: 'Asia/Jakarta',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }),
+    };
+  }
+  return cached;
+}
 
 export function toIdr(hargaJuta) {
   const n = Number(hargaJuta);
@@ -30,7 +44,7 @@ export function toIdr(hargaJuta) {
 export function formatIdr(amountIdr) {
   const n = Number(amountIdr);
   if (!Number.isFinite(n)) return 'Rp 0';
-  return idrFormatter.format(Math.round(n));
+  return formatters().idr.format(Math.round(n));
 }
 
 export function formatCompactIdr(amountIdr) {
@@ -49,7 +63,7 @@ export function formatDateTimeId(value) {
     const iso = raw.includes('T') ? raw : `${raw.replace(' ', 'T')}+07:00`;
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return raw;
-    return dateTimeFormatter.format(d);
+    return formatters().dateTime.format(d);
   } catch {
     return String(value);
   }
@@ -62,7 +76,7 @@ export function formatDateShortId(value) {
     const iso = raw.includes('T') ? raw : raw.length === 10 ? `${raw}T00:00:00+07:00` : `${raw.replace(' ', 'T')}+07:00`;
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return raw;
-    return dateOnlyFormatter.format(d);
+    return formatters().dateOnly.format(d);
   } catch {
     return String(value);
   }

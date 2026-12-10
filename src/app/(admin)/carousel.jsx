@@ -1,13 +1,12 @@
 import React, { useCallback, useState } from 'react';
 import {
   View,
-  Text,
   FlatList,
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
-  Platform,
-} from 'react-native';
+  Platform} from 'react-native';
+import Text from '../../components/Text.jsx';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect } from 'expo-router';

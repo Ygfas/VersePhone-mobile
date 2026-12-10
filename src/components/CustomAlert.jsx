@@ -1,4 +1,5 @@
-import { View, Text, Animated, Modal, TouchableOpacity, StyleSheet, Pressable } from 'react-native';
+import { View, Animated, Modal, TouchableOpacity, StyleSheet, Pressable } from 'react-native';
+import Text from './Text.jsx';
 import React, { useEffect, useRef } from 'react';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 

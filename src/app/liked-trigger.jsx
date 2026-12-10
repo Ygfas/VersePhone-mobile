@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, ScrollView, Text } from 'react-native';
+import { View, ScrollView} from 'react-native';
+import Text from '../components/Text.jsx';
 import { useRouter } from 'expo-router';
 import { IconButton, Button } from '../components/Button';
 import { Card } from '../components/Card';

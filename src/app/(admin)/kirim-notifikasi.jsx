@@ -1,12 +1,11 @@
 import React, { useCallback, useState } from 'react';
 import {
   View,
-  Text,
   ScrollView,
   TextInput,
   TouchableOpacity,
-  ActivityIndicator,
-} from 'react-native';
+  ActivityIndicator} from 'react-native';
+import Text from '../../components/Text.jsx';
 import { useFocusEffect } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { AdminShell } from '../../components/admin/AdminShell';
@@ -103,7 +102,7 @@ export default function AdminKirimNotifikasi() {
   };
 
   return (
-    <AdminShell title="Kirim Notifikasi" subtitle="Push notification ke HP pelanggan">
+    <AdminShell title="Buat Notifikasi" subtitle="Pengumuman & push notification ke pelanggan">
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl }}>
         {/* Jumlah HP terdaftar */}
         <TouchableOpacity

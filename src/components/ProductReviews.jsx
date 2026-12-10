@@ -1,22 +1,22 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   View,
-  Text,
   TouchableOpacity,
   Modal,
-  TextInput,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  Image,
-} from "react-native";
+  Image} from 'react-native';
+import Text from './Text.jsx';
+import TextInput from './TextInput';
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import RatingStars from "./RatingStars";
 import { getApiBaseUrl } from "../lib/api";
 import { useAuth, getAuthHeaders } from "../store/auth";
+import { tr } from "../store/language-store";
 import { useThemeMode } from "../store/theme-store";
 import { useVerseAlert } from "../hooks/useVerseAlert";
 
@@ -161,7 +161,7 @@ export default function ProductReviews({ productId }) {
             </View>
             <RatingStars value={rata} size={15} className="mt-1" />
             <Text className="text-[11px] text-outline dark:text-[#9CA3AF] mt-1">
-              {jumlah > 0 ? `${jumlah} ulasan pembeli` : "Belum ada ulasan"}
+              {jumlah > 0 ? `${jumlah} ${tr('ulasan pembeli')}` : "Belum ada ulasan"}
             </Text>
           </View>
 
@@ -304,7 +304,7 @@ export default function ProductReviews({ productId }) {
               <View className="items-center mt-4">
                 <RatingStars value={rating} size={34} editable onChange={setRating} />
                 <Text className="text-[11px] text-outline dark:text-[#9CA3AF] mt-2">
-                  {rating > 0 ? `${rating} dari 5 bintang` : "Ketuk bintang untuk menilai"}
+                  {rating > 0 ? `${rating} ${tr('dari 5 bintang')}` : "Ketuk bintang untuk menilai"}
                 </Text>
               </View>
 

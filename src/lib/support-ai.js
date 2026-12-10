@@ -18,7 +18,7 @@ Kirim: reguler 2-4 hari kerja, ada pengiriman instan di kota tertentu. Resi munc
 Garansi/retur: klaim lewat menu Hubungi Kami dengan nomor pesanan + foto unit + video unboxing; lapor maksimal 2x24 jam untuk tukar unit cacat pabrikan.
 Akun: daftar dengan email atau Google; lupa password lewat OTP 6 digit di email (berlaku 10 menit); edit profil di menu Akun.
 Aplikasi: mode gelap dan pilihan bahasa Indonesia/English ada di menu Akun; Pusat Bantuan berisi puluhan pertanyaan yang bisa dicari.
-CS manusia: WhatsApp +62 823-3064-5822, email support@versephonevp.com.`;
+CS manusia: WhatsApp +62 823-3064-5822, email versephonevp.com.`;
 
 const SYSTEM = `Kamu adalah "Verse CS", customer service VersePhone di dalam aplikasi mobile.
 Gaya bicara: ramah, hangat, sopan, senang melayani, memakai bahasa Indonesia sehari-hari dan menyapa "Kak".
@@ -37,9 +37,10 @@ const toContents = (messages) =>
     parts: [{ text: m.text }],
   }));
 
-async function callModel(model, messages, timeoutMs) {
+async function callModel(model, messages, timeoutMs, lang = 'id') {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const system = lang === 'en' ? `${SYSTEM}\nIMPORTANT: reply in English.` : SYSTEM;
   try {
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
@@ -47,7 +48,7 @@ async function callModel(model, messages, timeoutMs) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': API_KEY },
         body: JSON.stringify({
-          system_instruction: { parts: [{ text: SYSTEM }] },
+          system_instruction: { parts: [{ text: system }] },
           contents: toContents(messages),
           generationConfig: { temperature: 0.8, topP: 0.95, maxOutputTokens: 420 },
         }),
@@ -71,13 +72,13 @@ async function callModel(model, messages, timeoutMs) {
 const FALLBACK =
   'Maaf ya Kak, aku belum bisa menjawab itu dengan pasti. Coba cek menu Akun > Pusat Bantuan, atau hubungi CS kami di WhatsApp +62 823-3064-5822 supaya dibantu langsung.';
 
-export async function askSupport(messages, { timeoutMs = 20000 } = {}) {
+export async function askSupport(messages, { timeoutMs = 20000, lang = 'id' } = {}) {
   if (!API_KEY) return { text: FALLBACK, source: 'fallback' };
 
   let lastError = null;
   for (const model of MODELS) {
     try {
-      return { text: await callModel(model, messages, timeoutMs), source: 'ai', model };
+      return { text: await callModel(model, messages, timeoutMs, lang), source: 'ai', model };
     } catch (e) {
       lastError = e;
       if (e.status === 429) {

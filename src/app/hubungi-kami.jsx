@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Linking } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Linking } from 'react-native';
+import Text from '../components/Text.jsx';
 import { useRouter } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -8,7 +9,7 @@ import { useThemeMode } from '../store/theme-store';
 import { openSupportChat } from '../lib/support-chat-store';
 
 const WHATSAPP = '+62 823-3064-5822';
-const EMAIL = 'support@versephonevp.com';
+const EMAIL = 'versephonevp.com';
 
 const TIPS = [
   'Sertakan nomor pesanan (contoh: TRX-…) supaya riwayat cepat ditemukan.',

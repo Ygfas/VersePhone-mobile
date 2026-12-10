@@ -1,16 +1,24 @@
 import React from 'react';
-import { View, ScrollView, Text } from 'react-native';
+import { View, ScrollView} from 'react-native';
+import Text from '../../components/Text.jsx';
 import { useRouter } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { TopAppBar } from '../../components/TopAppBar';
 import ImageWithFallback from '../../components/ImageWithFallback';
 import { useCurrentPromo } from '../../store/promo-view';
-import { T } from '../../store/language-store';
+import { T, useAiTranslatedText } from '../../store/language-store';
 
 // Halaman khusus Detail Promo (dibuka dari: strip Flash Sale & kartu promo di Home)
 export default function PromoPage() {
   const router = useRouter();
   const promo = useCurrentPromo();
+  // Judul & isi promo berasal dari DB (prosa) -> Gemini + cache.
+  const tTitle = useAiTranslatedText(promo?.title || '');
+  const safeBody =
+    typeof promo?.body === 'string' && promo.body.trim()
+      ? promo.body
+      : 'Detail promo ini akan segera hadir. Nantikan terus update dari kami!';
+  const tBody = useAiTranslatedText(safeBody);
 
   if (!promo) {
     return (
@@ -25,11 +33,6 @@ export default function PromoPage() {
       </View>
     );
   }
-
-  const safeBody =
-    typeof promo.body === 'string' && promo.body.trim()
-      ? promo.body
-      : 'Detail promo ini akan segera hadir. Nantikan terus update dari kami!';
 
   return (
     <View className="flex-1 bg-surface dark:bg-[#0F172A]">
@@ -55,11 +58,11 @@ export default function PromoPage() {
         </View>
 
         <View className="px-4 pt-5">
-          <Text className="text-2xl font-bold text-onSurface dark:text-[#E3F2FD] leading-8">{promo.title}</Text>
+          <Text className="text-2xl font-bold text-onSurface dark:text-[#E3F2FD] leading-8">{tTitle || promo.title}</Text>
 
           <View className="h-px bg-outlineVariant my-5" />
 
-          <Text className="text-[15px] text-onSurface dark:text-[#E3F2FD] leading-7">{safeBody}</Text>
+          <Text translate={false} className="text-[15px] text-onSurface dark:text-[#E3F2FD] leading-7">{tBody}</Text>
         </View>
       </ScrollView>
     </View>

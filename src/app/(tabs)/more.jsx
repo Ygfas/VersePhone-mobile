@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Switch, Share, Modal, Pressable } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Switch, Share, Modal, Pressable } from 'react-native';
+import Text from '../../components/Text.jsx';
 import { useRouter, useFocusEffect } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { TopAppBar } from '../../components/TopAppBar';
 import { useThemeMode, setDarkMode } from '../../store/theme-store';
-import { useLanguage, setLanguage, useTranslatedText } from '../../store/language-store';
+import { T, useLanguage, setLanguage, useTranslatedText } from '../../store/language-store';
 import { useAuth, logout, checkSession, getAuthHeaders } from '../../store/auth';
 import { getApiBaseUrl } from '../../lib/api';
 import { useVerseAlert } from '../../hooks/useVerseAlert';
@@ -73,6 +74,13 @@ export default function More() {
   const tLogin = useTranslatedText('Masuk');
   const tRegister = useTranslatedText('Daftar');
   const tPilihBahasa = useTranslatedText('Pilih Bahasa');
+  const tLogoutTitle = useTranslatedText('Keluar dari akun?');
+  const tLogoutBody = useTranslatedText('Kamu perlu masuk lagi untuk melihat riwayat pesanan dan wishlist.');
+  const tCancel = useTranslatedText('Batal');
+  const tLogout = useTranslatedText('Keluar');
+  const tShareMsg = useTranslatedText('Temukan smartphone impianmu dengan harga terbaik di VersePhone! Unduh sekarang: https://versephone.com/download');
+  const tShareTitle = useTranslatedText('Bagikan VersePhone');
+  const tVersion = useTranslatedText('Versi 1.0.0');
 
   useEffect(() => {
     checkSession();
@@ -155,11 +163,11 @@ export default function More() {
               <TouchableOpacity
                 onPress={() =>
                   alert(
-                    'Keluar dari akun?',
-                    'Kamu perlu masuk lagi untuk melihat riwayat pesanan dan wishlist.',
+                    tLogoutTitle,
+                    tLogoutBody,
                     [
-                      { text: 'Batal', style: 'cancel' },
-                      { text: 'Keluar', variant: 'primary', onPress: () => logout() },
+                      { text: tCancel, style: 'cancel' },
+                      { text: tLogout, variant: 'primary', onPress: () => logout() },
                     ]
                   )
                 }
@@ -167,7 +175,7 @@ export default function More() {
                 className="bg-white/20 border border-white/40 px-3 py-2 rounded-full flex-row items-center"
               >
                 <MaterialIcons name="logout" size={16} color="#FFFFFF" style={{ marginRight: 4 }} />
-                <Text className="text-white font-bold text-xs">Keluar</Text>
+                <Text className="text-white font-bold text-xs">{tLogout}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -304,8 +312,8 @@ export default function More() {
             onPress={async () => {
               try {
                 await Share.share({
-                  message: 'Temukan smartphone impianmu dengan harga terbaik di VersePhone! Unduh sekarang: https://versephone.com/download',
-                  title: 'Bagikan VersePhone',
+                  message: tShareMsg,
+                  title: tShareTitle,
                 });
               } catch {
                 // ponytail: abaikan share dismiss / error minor
@@ -316,7 +324,7 @@ export default function More() {
         </SettingsSection>
 
         <Text className="text-center text-xs text-onSurfaceVariant dark:text-[#90CAF9] mt-2">
-          Versi 1.0.0
+          {tVersion}
         </Text>
       </ScrollView>
 

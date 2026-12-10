@@ -1,15 +1,14 @@
 import React, { useState, useCallback } from 'react';
 import {
   View,
-  Text,
   FlatList,
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
   Modal,
   Pressable,
-  ScrollView,
-} from 'react-native';
+  ScrollView} from 'react-native';
+import Text from '../components/Text.jsx';
 import { useRouter, useFocusEffect } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import * as Clipboard from 'expo-clipboard';
@@ -20,6 +19,7 @@ import { useAuth, getAuthHeaders } from '../store/auth';
 import { getApiBaseUrl } from '../lib/api';
 import { paymentLabel, isCod } from '../lib/payment-labels';
 import { formatDateTimeId } from '../lib/format';
+import { T, useTranslatedText } from '../store/language-store';
 
 const TYPE_META = {
   order_pending: { icon: 'schedule', wrap: 'bg-amber-100 dark:bg-amber-950/40', color: '#B45309' },
@@ -33,6 +33,51 @@ const TYPE_META = {
   payment_review: { icon: 'fact-check', wrap: 'bg-amber-100 dark:bg-amber-950/40', color: '#B45309' },
   low_stock: { icon: 'inventory-2', wrap: 'bg-rose-100 dark:bg-rose-950/40', color: '#BE123C' },
 };
+
+// Satu baris notifikasi. Judul & isi pengumuman berasal dari DB, jadi
+// diterjemahkan lewat hook (otomatis ikut berubah saat bahasa diganti).
+function NotificationRow({ item, onOpen, isDark }) {
+  const meta = TYPE_META[item.type] || TYPE_META.order_pending;
+  const title = useTranslatedText(item.title);
+  // Body pesanan berisi nama produk + harga, tidak perlu diterjemahkan.
+  const body = useTranslatedText(item.type === 'pengumuman' ? item.body : '');
+
+  return (
+    <TouchableOpacity
+      onPress={() => onOpen(item)}
+      activeOpacity={0.85}
+      accessibilityRole="button"
+      className={`flex-row items-start p-4 mb-3 rounded-[16px] border ${
+        item.isRead
+          ? 'bg-white dark:bg-[#1E293B] border-outlineVariant dark:border-[#334155]'
+          : 'bg-primary/5 dark:bg-[#1E3A5F]/40 border-primary/40 dark:border-[#90CAF9]/40'
+      }`}
+    >
+      <View className={`w-11 h-11 rounded-full items-center justify-center mr-3 ${meta.wrap}`}>
+        <MaterialIcons name={meta.icon} size={22} color={meta.color} />
+      </View>
+      <View className="flex-1">
+        <Text
+          className={`text-[15px] text-onSurface dark:text-[#E3F2FD] ${
+            item.isRead ? 'font-medium' : 'font-bold'
+          }`}
+        >
+          {title || item.title}
+        </Text>
+        <Text className="text-[13px] text-onSurfaceVariant dark:text-[#90CAF9] mt-1" numberOfLines={2}>
+          {body || item.body}
+        </Text>
+        <Text className="text-[11px] text-outline dark:text-[#90CAF9]/70 mt-1.5">
+          {item.detail} {item.timestamp ? `· ${formatDateTimeId(item.timestamp)}` : ''}
+        </Text>
+      </View>
+      <View className="items-end ml-2">
+        {!item.isRead && <View className="w-2 h-2 rounded-full bg-primary mb-1.5" />}
+        <MaterialIcons name="chevron-right" size={18} color={isDark ? '#90CAF9' : '#80756C'} />
+      </View>
+    </TouchableOpacity>
+  );
+}
 
 export default function Notifikasi() {
   const router = useRouter();
@@ -49,6 +94,13 @@ export default function Notifikasi() {
   const [error, setError] = useState(null);
   const [detailItem, setDetailItem] = useState(null);
   const [copied, setCopied] = useState(false);
+
+  // Judul/isi notifikasi berasal dari DB (pengumuman admin + status pesanan).
+  // Baris daftar memakai NotificationRow; modal detail butuh hook sendiri.
+  const detailTitle = useTranslatedText(detailItem?.title || '');
+  const detailBody = useTranslatedText(
+    detailItem?.type === 'pengumuman' ? detailItem?.body || '' : ''
+  );
 
   const load = useCallback(async (isRefresh = false) => {
     if (!user) {
@@ -143,45 +195,9 @@ export default function Notifikasi() {
     router.navigate('/history');
   };
 
-  const renderItem = ({ item }) => {
-    const meta = TYPE_META[item.type] || TYPE_META.order_pending;
-
-    return (
-      <TouchableOpacity
-        onPress={() => openDetail(item)}
-        activeOpacity={0.85}
-        accessibilityRole="button"
-        className={`flex-row items-start p-4 mb-3 rounded-[16px] border ${
-          item.isRead
-            ? 'bg-white dark:bg-[#1E293B] border-outlineVariant dark:border-[#334155]'
-            : 'bg-primary/5 dark:bg-[#1E3A5F]/40 border-primary/40 dark:border-[#90CAF9]/40'
-        }`}
-      >
-        <View className={`w-11 h-11 rounded-full items-center justify-center mr-3 ${meta.wrap}`}>
-          <MaterialIcons name={meta.icon} size={22} color={meta.color} />
-        </View>
-        <View className="flex-1">
-          <Text
-            className={`text-[15px] text-onSurface dark:text-[#E3F2FD] ${
-              item.isRead ? 'font-medium' : 'font-bold'
-            }`}
-          >
-            {item.title}
-          </Text>
-          <Text className="text-[13px] text-onSurfaceVariant dark:text-[#90CAF9] mt-1" numberOfLines={2}>
-            {item.body}
-          </Text>
-          <Text className="text-[11px] text-outline dark:text-[#90CAF9]/70 mt-1.5">
-            {item.detail} {item.timestamp ? `· ${formatDateTimeId(item.timestamp)}` : ''}
-          </Text>
-        </View>
-        <View className="items-end ml-2">
-          {!item.isRead && <View className="w-2 h-2 rounded-full bg-primary mb-1.5" />}
-          <MaterialIcons name="chevron-right" size={18} color={isDark ? '#90CAF9' : '#80756C'} />
-        </View>
-      </TouchableOpacity>
-    );
-  };
+  const renderItem = ({ item }) => (
+    <NotificationRow item={item} onOpen={openDetail} isDark={isDark} />
+  );
 
   return (
     <View className="flex-1 bg-surface dark:bg-[#0F172A]">
@@ -197,9 +213,9 @@ export default function Notifikasi() {
           <View className="w-24 h-24 rounded-full bg-surfaceContainerHigh dark:bg-[#1E293B] items-center justify-center">
             <MaterialIcons name="lock" size={44} color="#2196F3" />
           </View>
-          <Text className="text-lg font-bold text-onSurface dark:text-[#E3F2FD] mt-5">Silakan Login</Text>
+          <Text className="text-lg font-bold text-onSurface dark:text-[#E3F2FD] mt-5"><T>Silakan Login</T></Text>
           <Text className="text-sm text-onSurfaceVariant dark:text-[#90CAF9] text-center mt-2 leading-5">
-            Login untuk melihat pembaruan status pesanan Anda.
+            <T>Login untuk melihat pembaruan status pesanan Anda.</T>
           </Text>
           <TouchableOpacity
             onPress={() => router.push('/login')}
@@ -207,7 +223,7 @@ export default function Notifikasi() {
             className="mt-6 bg-primary px-6 py-3.5 rounded-[16px] shadow-md flex-row items-center justify-center gap-2"
           >
             <MaterialIcons name="login" size={20} color="#FFFFFF" />
-            <Text className="text-white font-bold text-base">Masuk</Text>
+            <Text className="text-white font-bold text-base"><T>Masuk</T></Text>
           </TouchableOpacity>
         </View>
       ) : loading ? (
@@ -305,7 +321,7 @@ export default function Notifikasi() {
                   </View>
                   <View className="flex-1">
                     <Text className="text-[16px] font-bold text-onSurface dark:text-[#E3F2FD] leading-6">
-                      {detailItem?.title}
+                      {detailTitle || detailItem?.title}
                     </Text>
                     {detailItem?.timestamp ? (
                       <Text className="text-[11px] text-onSurfaceVariant dark:text-[#90CAF9] mt-1">
@@ -320,7 +336,7 @@ export default function Notifikasi() {
 
                 <ScrollView style={{ maxHeight: 190 }} className="mt-3">
                   <Text className="text-[13px] leading-6 text-onSurfaceVariant dark:text-[#CADCFC]">
-                    {detailItem?.body}
+                    {detailBody || detailItem?.body}
                   </Text>
                   {detailItem?.detail ? (
                     <Text className="text-[12px] text-onSurface dark:text-[#E3F2FD] mt-2">

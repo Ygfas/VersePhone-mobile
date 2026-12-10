@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, Modal, TextInput, Pressable, ActivityIndicator } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Image, Modal, Pressable, ActivityIndicator } from 'react-native';
+import Text from '../components/Text.jsx';
+import TextInput from '../components/TextInput';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Linking from 'expo-linking';
@@ -16,6 +18,7 @@ import { getApiBaseUrl } from '../lib/api';
 import { buildProofUploadUrl, fetchPaymentStatus, openInChrome, watchPayment } from '../lib/payment';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useVerseAlert } from '../hooks/useVerseAlert';
+import { tr } from '../store/language-store';
 
 export default function CheckoutScreen() {
   const router = useRouter();
@@ -162,7 +165,7 @@ export default function CheckoutScreen() {
     if (overPaymentLimit) {
       alert(
         'Metode Pembayaran Dibatasi',
-        `COD dan e-wallet maksimal Rp ${PAYMENT_LIMIT_IDR.toLocaleString('id-ID')}. Total tagihan Rp ${totalPayment.toLocaleString('id-ID')} — pilih transfer bank atau kartu.`
+        `${tr('COD dan e-wallet maksimal Rp')} ${PAYMENT_LIMIT_IDR.toLocaleString('id-ID')}. ${tr('Total tagihan Rp')} ${totalPayment.toLocaleString('id-ID')} — ${tr('pilih transfer bank atau kartu.')}`
       );
       return;
     }
@@ -280,7 +283,7 @@ export default function CheckoutScreen() {
       console.log('[Checkout] API Response:', data);
 
       if (!response.ok || !data.success) {
-        throw new Error(data.error || `Server error (${response.status})`);
+        throw new Error(data.error || `${tr('Server error')} (${response.status})`);
       }
 
       // Simpan riwayat ID pesanan ke AsyncStorage lokal
@@ -495,7 +498,7 @@ export default function CheckoutScreen() {
           </View>
           <View className="flex-row gap-2 mt-2">
             <TextInput
-              placeholder="Masukkan kode voucher dari promo"
+              placeholder={tr('Masukkan kode voucher dari promo')}
               placeholderTextColor={isDark ? '#64748B' : '#94A3B8'}
               value={voucherCode}
               onChangeText={(v) => {
@@ -542,8 +545,8 @@ export default function CheckoutScreen() {
             {isLimitedMethod(selectedPayment.id) ? (
               <Text className={`text-[11px] mt-0.5 ${overPaymentLimit ? 'text-red-500 font-bold' : 'text-outline dark:text-[#90CAF9]'}`}>
                 {overPaymentLimit
-                  ? `Melebihi batas Rp ${PAYMENT_LIMIT_IDR.toLocaleString('id-ID')} — pilih transfer bank atau kartu.`
-                  : `Maksimal Rp ${PAYMENT_LIMIT_IDR.toLocaleString('id-ID')}`}
+                  ? `${tr('Melebihi batas Rp')} ${PAYMENT_LIMIT_IDR.toLocaleString('id-ID')} — ${tr('pilih transfer bank atau kartu.')}`
+                  : `${tr('Maksimal Rp')} ${PAYMENT_LIMIT_IDR.toLocaleString('id-ID')}`}
               </Text>
             ) : null}
             {selectedPayment.id === 'all' && totalPayment > PAYMENT_LIMIT_IDR ? (
@@ -811,7 +814,7 @@ export default function CheckoutScreen() {
                     if (isLimitedMethod(p.id) && totalPayment > PAYMENT_LIMIT_IDR) {
                       alert(
                         'Metode Tidak Tersedia',
-                        `${p.name} dibatasi maksimal Rp ${PAYMENT_LIMIT_IDR.toLocaleString('id-ID')} untuk pesanan ini. Pilih transfer bank atau kartu.`
+                        `${p.name} ${tr('dibatasi maksimal Rp')} ${PAYMENT_LIMIT_IDR.toLocaleString('id-ID')} ${tr('untuk pesanan ini. Pilih transfer bank atau kartu.')}`
                       );
                       return;
                     }

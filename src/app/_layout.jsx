@@ -1,6 +1,7 @@
 import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { View, Text, Image, Animated, Dimensions, Platform } from 'react-native';
+import { View, Image, Animated, Dimensions, Platform } from 'react-native';
+import Text from '../components/Text.jsx';
 import { useEffect, useState, useRef } from 'react';
 import { useColorScheme } from 'nativewind';
 import { useThemeMode } from '../store/theme-store';

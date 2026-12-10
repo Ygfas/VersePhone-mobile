@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { View, Text, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { View, ActivityIndicator, TouchableOpacity } from 'react-native';
+import Text from '../../components/Text.jsx';
 import { Stack, useRouter } from 'expo-router';
 import { useAuth, checkSession } from '../../store/auth';
 import { useAdminTokens } from '../../theme/tokens';

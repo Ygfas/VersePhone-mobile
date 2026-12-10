@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
 import {
   View,
-  Text,
   TextInput,
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
-  Platform,
-} from 'react-native';
+  Platform} from 'react-native';
+import Text from '../Text.jsx';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';

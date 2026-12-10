@@ -1,5 +1,6 @@
 import React from 'react';
-import { TouchableOpacity, Text, View } from 'react-native';
+import { TouchableOpacity, View } from 'react-native';
+import Text from './Text.jsx';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useThemeMode } from '../store/theme-store';
 

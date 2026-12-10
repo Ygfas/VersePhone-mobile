@@ -1,5 +1,7 @@
 import React from "react";
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, StyleSheet } from "react-native";
+import { View, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
+import Text from './Text.jsx';
+import TextInput from './TextInput';
 import { LinearGradient } from "expo-linear-gradient";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 

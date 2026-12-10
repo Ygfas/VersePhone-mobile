@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { View, ScrollView, Image, Text, TouchableOpacity, Modal, Pressable, FlatList, useWindowDimensions, Animated, TextInput } from 'react-native';
+import { View, ScrollView, Image, TouchableOpacity, Modal, Pressable, FlatList, useWindowDimensions, Animated } from 'react-native';
+import Text from '../../components/Text.jsx';
+import TextInput from '../../components/TextInput';
 import { useRouter, useFocusEffect } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,7 +13,7 @@ import GlassCard from '../../components/GlassCard';
 import { setCurrentArticle } from '../../store/article-view';
 import { setCurrentPromo } from '../../store/promo-view';
 import { useThemeMode } from '../../store/theme-store';
-import { useTranslatedText } from '../../store/language-store';
+import { useTranslatedText, T } from '../../store/language-store';
 import { useWishlist, addToWishlist, removeFromWishlist } from '../../store/wishlist';
 import { useSearchHistory, addSearchHistory, removeSearchHistory, clearSearchHistory } from '../../store/search-history';
 import { useCart } from '../../store/cart';
@@ -308,8 +310,8 @@ function ArticleSlider({ articles, onArticlePress, loading, error }) {
         >
           <ImageWithFallback uri={item.image} style={{ width: '100%', height: 200 }} />
           <View className="p-4">
-            <Text className="text-onSurface dark:text-[#E3F2FD] font-bold text-base mb-1" numberOfLines={2}>{item.title}</Text>
-            <Text className="text-onSurfaceVariant dark:text-[#90CAF9] text-sm" numberOfLines={2}>{item.summary}</Text>
+            <Text className="text-onSurface dark:text-[#E3F2FD] font-bold text-base mb-1" numberOfLines={2}><T>{item.title}</T></Text>
+            <Text className="text-onSurfaceVariant dark:text-[#90CAF9] text-sm" numberOfLines={2}><T>{item.summary}</T></Text>
             <View className="flex-row items-center mt-3">
                           <MaterialIcons name="menu-book" size={14} color={isDarkMode ? "#90CAF9" : "#4F453D"} />
                           <Text className="text-onSurfaceVariant dark:text-[#90CAF9] text-xs ml-1">{tReadMore}</Text>
@@ -435,6 +437,8 @@ export default function Home() {
     const tLoadArticleFail = useTranslatedText('Gagal memuat artikel dari server');
     const tConnectFail = useTranslatedText('Gagal terhubung ke server API artikel');
     const tClickDetail = useTranslatedText('Klik untuk membaca detail artikel ini.');
+    const tProductsLoadFail = useTranslatedText('Gagal memuat produk dari server');
+    const tProductsConnectFail = useTranslatedText('Gagal terhubung ke server API produk');
 
     // Manfaat berbelanja (info chips)
     const benefits = [
@@ -534,17 +538,17 @@ export default function Home() {
         AsyncStorage.setItem('verse_cache_products', JSON.stringify(mappedProducts)).catch(() => {});
         setProductsError(null);
       } else if (products.length === 0) {
-        setProductsError('Gagal memuat produk dari server');
+        setProductsError(tProductsLoadFail);
       }
     } catch (err) {
       console.error('Error fetching products:', err);
       if (products.length === 0) {
-        setProductsError('Gagal terhubung ke server API produk');
+        setProductsError(tProductsConnectFail);
       }
     } finally {
       setProductsLoading(false);
     }
-  }, [products.length]);
+  }, [products.length, tProductsLoadFail, tProductsConnectFail]);
 
   const fetchIklan = useCallback(async () => {
     try {
@@ -918,7 +922,7 @@ export default function Home() {
               ))
             ) : (
               <View className="p-4 items-center">
-                <Text className="text-xs text-onSurfaceVariant dark:text-[#90CAF9]">Belum ada riwayat pencarian</Text>
+                <Text className="text-xs text-onSurfaceVariant dark:text-[#90CAF9]"><T>Belum ada riwayat pencarian</T></Text>
               </View>
             )}
             {searchHistory.length > 0 && (
@@ -927,7 +931,7 @@ export default function Home() {
                 onPress={() => clearSearchHistory()}
                 activeOpacity={0.7}
               >
-                <Text className="text-xs text-primary dark:text-[#90CAF9] font-medium">Hapus Semua Riwayat</Text>
+                <Text className="text-xs text-primary dark:text-[#90CAF9] font-medium"><T>Hapus Semua Riwayat</T></Text>
               </TouchableOpacity>
             )}
           </View>
@@ -1103,7 +1107,7 @@ export default function Home() {
                   activeOpacity={0.8}
                 >
                   <Text className={`text-sm font-medium ${active ? 'text-primary dark:text-[#90CAF9]' : 'text-onSurfaceVariant dark:text-[#90CAF9]'}`}>
-                    {tab}
+                    <T>{tab}</T>
                   </Text>
                   {active && <View className="absolute bottom-0 w-10 h-[3px] bg-primary rounded-t-full" />}
                 </TouchableOpacity>
@@ -1187,14 +1191,14 @@ export default function Home() {
                                     <Text className="text-[10px] text-outline dark:text-[#9CA3AF]" numberOfLines={1}>
                                       {product.reviewCount > 0
                                         ? `${product.rating.toFixed(1)} (${product.reviewCount})`
-                                        : 'Belum ada ulasan'}
+                                        : <T>Belum ada ulasan</T>}
                                     </Text>
                                   </View>
                                   <Text className="text-primary dark:text-[#90CAF9] font-extrabold text-[15px]">
                                     Rp {product.price.toLocaleString('id-ID')}
                                   </Text>
                                   <Text className="text-[10px] text-outline dark:text-[#9CA3AF]">
-                                    Stok {product.stock} unit
+                                    <T>Stok</T> {product.stock} <T>unit</T>
                                   </Text>
                                 </TouchableOpacity>
                               </GlassCard>
@@ -1203,7 +1207,7 @@ export default function Home() {
                           ) : (
                     <View className="w-full px-4 py-8 items-center">
                       <Text className="text-onSurfaceVariant dark:text-[#90CAF9] text-center">
-                        {productsError || 'Tidak ada produk tersedia'}
+                        {productsError || <T>Tidak ada produk tersedia</T>}
                       </Text>
                     </View>
                   )}
@@ -1296,7 +1300,7 @@ export default function Home() {
 
             {/* Judul Status */}
             <Text className="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight text-center mb-1.5">
-              Berhasil!
+              <T>Berhasil</T>!
             </Text>
 
             {/* Pesan Utama */}

@@ -1,7 +1,9 @@
 import React from 'react';
-import { View, TextInput, TouchableOpacity } from 'react-native';
+import { View, TouchableOpacity } from 'react-native';
+import TextInput from './TextInput';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useThemeMode } from '../store/theme-store';
+import { useLanguage, tr } from '../store/language-store';
 
 export const SearchBar = ({
   placeholder = '',
@@ -14,6 +16,7 @@ export const SearchBar = ({
   className = ''
 }) => {
   const isDark = useThemeMode();
+  useLanguage();
   const searchCol = isDark ? '#90CAF9' : '#0D47A1';
   const trailCol = isDark ? '#9CA3AF' : '#4F453D';
   let containerStyle = 'flex-row items-center h-[56px] px-4 rounded-full ';
@@ -32,7 +35,7 @@ export const SearchBar = ({
       
       <TextInput
         className="flex-1 text-base text-onSurface dark:text-[#E3F2FD]"
-        placeholder={placeholder}
+        placeholder={tr(placeholder)}
         placeholderTextColor="#4F453D"
         value={value}
         onChangeText={onChangeText}

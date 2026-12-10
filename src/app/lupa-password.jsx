@@ -1,12 +1,11 @@
 import React, { useState, useRef } from "react";
 import {
   View,
-  Text,
   TouchableOpacity,
   KeyboardAvoidingView,
   ScrollView,
-  ActivityIndicator,
-} from "react-native";
+  ActivityIndicator} from 'react-native';
+import Text from '../components/Text.jsx';
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -15,6 +14,7 @@ import { useThemeMode } from "../store/theme-store";
 import { getApiBaseUrl } from "../lib/api";
 import { useVerseAlert } from "../hooks/useVerseAlert";
 import { useKeyboardScroll } from "../hooks/useKeyboardScroll";
+import { tr } from '../store/language-store';
 
 // Lupa password 3 langkah: email -> kode OTP (dikirim ke Gmail) -> password baru.
 export default function LupaPassword() {
@@ -257,7 +257,7 @@ export default function LupaPassword() {
                   isDark={isDark}
                   label="Password Baru"
                   icon="vpn-key"
-                  placeholder="Minimal 8 karakter + angka"
+                  placeholder={tr('Minimal 8 karakter + angka')}
                   secureTextEntry={!showPassword}
                   value={password}
                   onChangeText={(v) => {
@@ -278,7 +278,7 @@ export default function LupaPassword() {
                   isDark={isDark}
                   label="Ulangi Password"
                   icon="lock-outline"
-                  placeholder="Ketik ulang password baru"
+                  placeholder={tr('Ketik ulang password baru')}
                   secureTextEntry={!showPassword}
                   value={confirm}
                   onChangeText={(v) => {

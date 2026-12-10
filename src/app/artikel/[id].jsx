@@ -1,17 +1,26 @@
 import React from 'react';
-import { View, ScrollView, Text } from 'react-native';
+import { View, ScrollView} from 'react-native';
+import Text from '../../components/Text.jsx';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { TopAppBar } from '../../components/TopAppBar';
 import ImageWithFallback from '../../components/ImageWithFallback';
 import { useCurrentArticle } from '../../store/article-view';
-import { T } from '../../store/language-store';
+import { T, useAiTranslatedText } from '../../store/language-store';
 
 // Halaman khusus Detail Artikel (dibuka dari: kartu artikel di Home)
 export default function ArticlePage() {
   const router = useRouter();
   const { id } = useLocalSearchParams();
   const article = useCurrentArticle();
+  // Judul & isi artikel berasal dari DB (prosa panjang) -> diterjemahkan
+  // lewat Gemini lalu di-cache, bukan MyMemory.
+  const tTitle = useAiTranslatedText(article?.title || '');
+  const safeBody =
+    typeof article?.body === 'string' && article.body.trim()
+      ? article.body
+      : 'Detail artikel belum tersedia.';
+  const tBody = useAiTranslatedText(safeBody);
 
   if (!article) {
     return (
@@ -27,11 +36,6 @@ export default function ArticlePage() {
     );
   }
 
-  const safeBody =
-    typeof article.body === 'string' && article.body.trim()
-      ? article.body
-      : 'Detail artikel belum tersedia.';
-
   return (
     <View className="flex-1 bg-surface dark:bg-[#0F172A]">
       <TopAppBar title="Artikel" leftIcon="arrow-back" onLeftPress={() => router.back()} />
@@ -41,7 +45,7 @@ export default function ArticlePage() {
         <ImageWithFallback uri={article.image} style={{ width: '100%', height: 240 }} />
 
         <View className="px-4 pt-5">
-          <Text className="text-2xl font-bold text-onSurface dark:text-[#E3F2FD] leading-8">{article.title}</Text>
+          <Text className="text-2xl font-bold text-onSurface dark:text-[#E3F2FD] leading-8">{tTitle || article.title}</Text>
 
           {/* {article.summary ? (
             <Text className="text-sm text-onSurfaceVariant dark:text-[#90CAF9] dark:text-[#E3F2FD] mt-3 leading-5">
@@ -51,7 +55,7 @@ export default function ArticlePage() {
 
           <View className="h-px bg-outlineVariant my-5" />
 
-          <Text className="text-[15px] text-onSurface dark:text-[#E3F2FD] leading-7">{safeBody}</Text>
+          <Text translate={false} className="text-[15px] text-onSurface dark:text-[#E3F2FD] leading-7">{tBody}</Text>
 
           {article.sumber ? (
             <Text className="text-lg text-onSurfaceVariant dark:text-[#90CAF9] mt-6 italic">

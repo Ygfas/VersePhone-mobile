@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/refs */
 import React, { useState, useRef, useEffect } from 'react';
-import { View, ScrollView, Text, TouchableOpacity, Image, Modal, Pressable, Share, Animated, Easing } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Image, Modal, Pressable, Share, Animated, Easing } from 'react-native';
+import Text from '../components/Text.jsx';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createURL } from 'expo-linking';
@@ -11,7 +12,7 @@ import { useWishlist, addToWishlist, removeFromWishlist } from '../store/wishlis
 import { addToCart } from '../store/cart';
 import { useAuth } from '../store/auth';
 import { useThemeMode } from '../store/theme-store';
-import { useTranslatedText } from '../store/language-store';
+import { tr, useTranslatedText } from '../store/language-store';
 import { IconButton } from '../components/Button';
 import ProductReviews from '../components/ProductReviews';
 import GlassCard from '../components/GlassCard';
@@ -397,7 +398,7 @@ export default function Detail() {
 
                         {/* Stok */}
                         <Text className={`text-xs mt-1 ${productStock > 0 ? 'text-emerald-600 dark:text-emerald-300' : 'text-red-500'} font-medium`}>
-                          {productStock > 0 ? `Stok: ${productStock} unit` : 'Stok habis'}
+                          {productStock > 0 ? `${tr('Stok')}: ${productStock} ${tr('unit')}` : tr('Stok habis')}
                         </Text>
 
                         {/* Select Color (3 Warna) */}

@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { View, ScrollView, Text, TouchableOpacity, TextInput, Animated } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Animated } from 'react-native';
+import Text from '../components/Text.jsx';
+import TextInput from '../components/TextInput';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

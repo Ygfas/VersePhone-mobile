@@ -1,16 +1,14 @@
 import React, { useState, useCallback } from 'react';
 import {
   View,
-  Text,
   ScrollView,
   TouchableOpacity,
   Modal,
   Pressable,
-  ActivityIndicator,
-} from 'react-native';
+  ActivityIndicator} from 'react-native';
+import Text from '../../../components/Text.jsx';
 import { Image } from 'expo-image';
 import * as Print from 'expo-print';
-import * as Sharing from 'expo-sharing';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { AdminShell } from '../../../components/admin/AdminShell';
@@ -24,6 +22,7 @@ import { useAdminTokens, getStatusTone } from '../../../theme/tokens';
 import { adminFetch } from '../../../lib/admin-api';
 import { formatIdr, formatDateTimeId } from '../../../lib/format';
 import { buildReceiptHtml, buildInvoiceA4Html } from '../../../lib/receipt-html';
+import { shareOrSavePdf } from '../../../lib/share-pdf';
 import { showAdminToast } from '../../../store/admin-toast';
 import { paymentLabel, isCod } from '../../../lib/payment-labels';
 
@@ -147,15 +146,10 @@ export default function InvoiceDetail() {
     setPrinting(true);
     try {
       const html = buildInvoiceA4Html({ invoice, settings });
-      const { uri } = await Print.printToFileAsync({ html });
-      const canShare = await Sharing.isAvailableAsync();
-      if (canShare) {
-        await Sharing.shareAsync(uri, {
-          mimeType: 'application/pdf',
-          dialogTitle: `Invoice ${invoice.kode_transaksi}`,
-          UTI: '.pdf',
-        });
-      }
+      await shareOrSavePdf(html, {
+        dialogTitle: `Invoice ${invoice.kode_transaksi}`,
+        fileName: `Invoice-${invoice.kode_transaksi}`,
+      });
     } catch (err) {
       showAdminToast({ type: 'error', title: 'Gagal ekspor PDF', message: err.message });
     } finally {

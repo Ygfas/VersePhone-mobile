@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { View, ScrollView, Text, TextInput, TouchableOpacity } from 'react-native';
+import { View, ScrollView, TouchableOpacity } from 'react-native';
+import Text from '../../components/Text.jsx';
+import TextInput from '../../components/TextInput';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { TopAppBar } from '../../components/TopAppBar';
@@ -11,15 +13,26 @@ import { useAuth } from '../../store/auth';
 import { useThemeMode } from '../../store/theme-store';
 import { getApiBaseUrl } from '../../lib/api';
 
-// Gambar wishlist: pakai URL tersimpan; kalau kosong/relatif (item lama),
-// turunkan dari id produk supaya thumbnail tetap tampil.
+// Gambar wishlist: item bisa menyimpan URL lengkap dengan host LAN saat
+// disimpan (mis. http://192.168.1.7:3000/...). Kalau IP/host berubah, URL itu
+// mati. Jadi kalau ada id produk numerik, gambar SELALU diambil dari host API
+// yang aktif sekarang; URL tersimpan hanya dipakai untuk data URI / host lain
+// (mis. CDN) yang tidak bisa diturunkan ulang.
 function wishlistImageUri(item) {
-  const raw = item?.image;
-  if (typeof raw === 'string' && raw.trim()) {
-    return raw.startsWith('/') ? `${getApiBaseUrl()}${raw}` : raw;
-  }
-  const m = String(item?.id || '').match(/^product-(\d+)$/);
-  return m ? `${getApiBaseUrl()}/api/product/image/${m[1]}` : null;
+  const raw = typeof item?.image === 'string' ? item.image.trim() : '';
+  const numeric =
+    raw.match(/\/api\/product\/image\/(\d+)/i)?.[1] || String(item?.id || '').match(/(\d+)$/)?.[1];
+
+  if (numeric) return `${getApiBaseUrl()}/api/product/image/${numeric}`;
+  if (!raw) return null;
+  return raw.startsWith('/') ? `${getApiBaseUrl()}${raw}` : raw;
+}
+
+// Cadangan kalau URL turunan di atas gagal: pakai URL tersimpan apa adanya.
+function wishlistFallbackUri(item) {
+  const raw = typeof item?.image === 'string' ? item.image.trim() : '';
+  if (!raw) return null;
+  return raw.startsWith('/') ? `${getApiBaseUrl()}${raw}` : raw;
 }
 
 // Kartu wishlist grid 2 kolom dengan gaya Neumorphism & card bisa diklik ke detail
@@ -48,6 +61,7 @@ function WishlistCard({ item }) {
       <View className="w-full aspect-square relative bg-white dark:bg-[#1E293B] items-center justify-center p-3">
         <ImageWithFallback
           uri={wishlistImageUri(item)}
+          fallbackUri={wishlistFallbackUri(item)}
           style={{ width: '100%', height: '100%' }}
           contentFit="contain"
         />

@@ -1,0 +1,202 @@
+{
+  "pesan-01": {
+    "q": "How do I order a phone on VersePhone?",
+    "a": "Pick the phone you like, open its detail page, then tap Buy Now or add it to your Cart. After that, choose a delivery address, review your order summary, and continue to payment."
+  },
+  "pesan-02": {
+    "q": "Where can I see my order status?",
+    "a": "Open the History menu (the clock icon at the bottom) to see all your orders along with their status: Pending (waiting for payment), Process (being prepared), or Success (completed)."
+  },
+  "pesan-03": {
+    "q": "Can I cancel an order?",
+    "a": "Unpaid orders can simply be left to expire automatically once the payment deadline passes. If the order is already paid, request a cancellation through Contact Us and our CS team will help process it."
+  },
+  "pesan-04": {
+    "q": "Can I change my address after placing an order?",
+    "a": "The address can't be changed once the order goes through, because the package is passed straight to the warehouse. If the address is wrong, contact CS immediately before the status changes to Process."
+  },
+  "pesan-05": {
+    "q": "Why does the quantity in my cart change by itself?",
+    "a": "The cart follows the latest stock. If stock is running low, the quantity is adjusted automatically at checkout so your order doesn't fail halfway through."
+  },
+  "pesan-06": {
+    "q": "Can I order more than one phone?",
+    "a": "Yes. On the checkout page there's a plus/minus quantity button for each product, and the total price adjusts automatically."
+  },
+  "bayar-01": {
+    "q": "What payment methods are supported?",
+    "a": "We accept bank Virtual Account transfers, e-wallets (GoPay, OVO, Dana, ShopeePay), QRIS, credit/debit cards, and COD (Cash on Delivery)."
+  },
+  "bayar-02": {
+    "q": "How long do I have to pay?",
+    "a": "Non-COD orders must be paid within 60 minutes of being placed. A countdown appears on the History page; past that, the order is automatically cancelled."
+  },
+  "bayar-03": {
+    "q": "Is COD available?",
+    "a": "It's available for orders totaling under Rp 5.000.000. COD has no payment deadline, and the order will be processed once an admin confirms it."
+  },
+  "bayar-04": {
+    "q": "Why isn't a certain payment method showing up?",
+    "a": "Some methods are restricted to certain transaction values. For totals above Rp 5.000.000, e-wallets, QRIS, and COD aren't available; use a Virtual Account or a card instead."
+  },
+  "bayar-05": {
+    "q": "My payment went through, but the status is still Pending",
+    "a": "The status is usually updated within 1-5 minutes of payment. If it's still Pending after more than 10 minutes, send proof of payment through Contact Us so we can sync it manually."
+  },
+  "bayar-06": {
+    "q": "Are there any extra fees?",
+    "a": "The total shown at checkout is the final total. Admin fees or payment channel fees (if any) are already displayed before you tap Pay."
+  },
+  "bayar-07": {
+    "q": "Can I pay in installments or use paylater?",
+    "a": "For now, payments on VersePhone are made in full in a single transaction. Installment options through credit cards follow the terms of your card-issuing bank."
+  },
+  "kirim-01": {
+    "q": "How long does delivery take?",
+    "a": "Regular delivery takes 2-4 business days depending on the destination city. Same-day instant delivery is available in certain areas."
+  },
+  "kirim-02": {
+    "q": "How do I track my package?",
+    "a": "The tracking number appears in the order details under the History menu once the package is handed to the courier. You can copy that number onto the courier's site for detailed tracking."
+  },
+  "kirim-03": {
+    "q": "Can you ship outside my city?",
+    "a": "Yes, anywhere in Indonesia. Make sure your address and phone number are active, since the courier will contact you on delivery."
+  },
+  "kirim-04": {
+    "q": "My package hasn't arrived even though the estimate has passed",
+    "a": "First check the tracking status in the History menu. If the tracking hasn't moved for more than 2 days, contact CS with your order number so we can escalate it to the courier."
+  },
+  "kirim-05": {
+    "q": "Can I pick up my order in store?",
+    "a": "For now all orders are shipped via courier. In-store pickup isn't available yet."
+  },
+  "garansi-01": {
+    "q": "How do I claim the warranty?",
+    "a": "Contact CS through the Contact Us menu and include your order number, photos of the unit, and an unboxing video. Our team will guide you through the claim process to the end."
+  },
+  "garansi-02": {
+    "q": "How long is the phone warranty?",
+    "a": "The warranty period follows the official distributor's terms, generally 12 months for manufacturing defects. The warranty card and purchase receipt are included in the package."
+  },
+  "garansi-03": {
+    "q": "Can I exchange the unit if it's defective?",
+    "a": "Yes, for manufacturing defects reported within 2x24 hours of receiving the package, provided you have an unboxing video and the unit is complete."
+  },
+  "garansi-04": {
+    "q": "Why is an unboxing video required?",
+    "a": "The unboxing video is proof of the package's condition when received, so damage or missing-item claims can be processed faster without dispute."
+  },
+  "garansi-05": {
+    "q": "Can I return an item with no reason?",
+    "a": "Returns are only for units with manufacturing defects or wrong shipments. We can't accept a change of mind after the unit has been opened."
+  },
+  "akun-01": {
+    "q": "How do I create a VersePhone account?",
+    "a": "Open the Sign In menu and choose Sign Up. Fill in a username, email, and password, or sign in directly with a Google account."
+  },
+  "akun-02": {
+    "q": "I forgot my password, what do I do?",
+    "a": "On the Sign In page, choose Forgot Password. A 6-digit OTP code is sent to your email and is valid for 10 minutes; after that you can create a new password."
+  },
+  "akun-03": {
+    "q": "Can I sign in with Google?",
+    "a": "Yes. Tap the Sign in with Google button, pick an account, and you'll be connected back to the app automatically."
+  },
+  "akun-04": {
+    "q": "Why do I get signed out of the app by myself?",
+    "a": "A session can end if the app is cleared from memory or the token expires. Just sign in again — your order data and wishlist stay saved to your account."
+  },
+  "akun-05": {
+    "q": "How do I change my phone number or username?",
+    "a": "Open Account and then Edit Profile. You can change your username and phone number there, as well as your profile photo."
+  },
+  "akun-06": {
+    "q": "What if the OTP doesn't arrive in my email?",
+    "a": "Check your Spam or Promotions folder, then wait 1-2 minutes and request it again. If it still doesn't arrive, contact CS via WhatsApp for manual help."
+  },
+  "app-01": {
+    "q": "How do I switch between dark and light theme?",
+    "a": "Open the Account menu and turn on the Dark Mode switch. Your theme choice is saved and used again when the app is opened."
+  },
+  "app-02": {
+    "q": "Can the app be set to English?",
+    "a": "Yes. In the Account menu, choose Language and then select Indonesian or English. Some text follows that choice automatically."
+  },
+  "app-03": {
+    "q": "How do I save a phone to my wishlist?",
+    "a": "Tap the heart icon on the product card or on the detail page. Everything you save appears in the Wishlist menu."
+  },
+  "app-04": {
+    "q": "Notifications aren't showing up on my phone",
+    "a": "Make sure notification permission for the VersePhone app is enabled in your phone settings. Payment and order status notifications will appear under the bell on the home page."
+  },
+  "app-05": {
+    "q": "The app feels slow or fails to load data",
+    "a": "Try closing and reopening the app, then make sure your internet connection is stable. If it still fails, check back in a moment, as data may be reloading from the server."
+  },
+  "app-06": {
+    "q": "How do I rate the app?",
+    "a": "Open the Account menu and choose Rate the App. You can give stars and write a short review about your experience using VersePhone."
+  },
+  "app-07": {
+    "q": "Where is the full help center?",
+    "a": "Open the Account menu and then Help Center. All common questions are grouped by topic and searchable, or you can ask CS directly via chat."
+  },
+  "promo-01": {
+    "q": "Is the price in the app final?",
+    "a": "The price shown is the selling price at that time and already includes tax. Prices can change with stock and ongoing promos."
+  },
+  "promo-02": {
+    "q": "Where are the latest promos and ads?",
+    "a": "Promos appear in the carousel and banners on the home page. Tap a banner to open the details of the offer that's currently running."
+  },
+  "promo-03": {
+    "q": "Are there vouchers or discount codes?",
+    "a": "Vouchers are shared through promo banners and app notifications when there's a campaign. Active codes can be used right away on the checkout page."
+  },
+  "promo-04": {
+    "q": "Why does the price change when I open it again?",
+    "a": "The price follows the latest data from the server, including promo or stock changes. The price that applies is the price at the moment you tap Pay."
+  },
+  "produk-01": {
+    "q": "Are all the phones on VersePhone new and official?",
+    "a": "Every unit we sell is new, sealed stock with an official distributor warranty — not refurbished or second-hand."
+  },
+  "produk-02": {
+    "q": "How do I compare phone specs?",
+    "a": "Each detail page contains the full specs: display, chipset, RAM/ROM, camera, and battery. You can open two products one after another from your Wishlist."
+  },
+  "produk-03": {
+    "q": "Is stock always available?",
+    "a": "Stock decreases automatically with every order. If a product sells out, the buy button is disabled and we'll suggest a product with the closest specs."
+  },
+  "produk-04": {
+    "q": "Are there color or variant options?",
+    "a": "Color and capacity variants are shown on the detail page. Choose a variant first so the price and stock shown match."
+  },
+  "produk-05": {
+    "q": "Are there reviews from other buyers?",
+    "a": "Yes. On the product detail page there are star ratings and reviews from buyers who have completed their orders."
+  },
+  "cs-01": {
+    "q": "How do I contact customer service?",
+    "a": "You can chat with me right here, or open the Account menu and then Contact Us for VersePhone's official WhatsApp and email."
+  },
+  "cs-02": {
+    "q": "Customer service operating hours",
+    "a": "CS chat is available 24 hours for general questions. For special cases like warranty claims, our team responds during working hours, 08.00-21.00 WIB."
+  },
+  "cs-03": {
+    "q": "What should I prepare when contacting CS?",
+    "a": "Prepare your order number and a screenshot of the issue. For physical claims, add photos of the unit and an unboxing video so it can be handled faster."
+  },
+  "privasi-01": {
+    "q": "Is my data safe?",
+    "a": "Account data is only used to process orders and provide customer service. Passwords are stored in encrypted form and are never shared with other parties."
+  },
+  "privasi-02": {
+    "q": "How do I delete my account?",
+    "a": "Request account deletion through Contact Us and include your registered email. Our team will verify account ownership before processing it."
+  }
+}

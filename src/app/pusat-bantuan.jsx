@@ -1,17 +1,22 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, TextInput } from 'react-native';
+import { View, ScrollView, TouchableOpacity } from 'react-native';
+import Text from '../components/Text.jsx';
+import TextInput from '../components/TextInput';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { TopAppBar } from '../components/TopAppBar';
 import { useThemeMode } from '../store/theme-store';
-import { FAQS, KATEGORI, searchFaqs } from '../lib/faq-search';
+import { FAQS, FAQS_EN, KATEGORI, searchFaqs } from '../lib/faq-search';
 import { openSupportChat } from '../lib/support-chat-store';
+import { tr, useLanguage } from '../store/language-store';
 
 export default function PusatBantuanScreen() {
   const isDark = useThemeMode();
   const router = useRouter();
   const { q } = useLocalSearchParams();
+  const lang = useLanguage();
+  const faqList = lang === 'en' ? FAQS_EN : FAQS;
 
   const [search, setSearch] = useState('');
   const [kategori, setKategori] = useState('Semua');
@@ -25,10 +30,10 @@ export default function PusatBantuanScreen() {
   }, [q]);
 
   const results = useMemo(() => {
-    let list = search.trim() ? searchFaqs(search) : FAQS;
+    let list = search.trim() ? searchFaqs(search, faqList) : faqList;
     if (kategori !== 'Semua') list = list.filter((f) => f.kategori === kategori);
     return list;
-  }, [search, kategori]);
+  }, [search, kategori, faqList]);
 
   // Saat tidak sedang mencari/memfilter, tampilkan per topik supaya mudah dipindai.
   const groups = useMemo(() => {
@@ -67,7 +72,7 @@ export default function PusatBantuanScreen() {
           onPress={() => setExpanded(isOpen ? null : faq.id)}
           style={{ flexDirection: 'row', alignItems: 'center', padding: 14 }}
         >
-          <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: textMain, lineHeight: 20 }}>
+          <Text translate={false} style={{ flex: 1, fontSize: 14, fontWeight: '700', color: textMain, lineHeight: 20 }}>
             {faq.q}
           </Text>
           <MaterialIcons
@@ -86,7 +91,7 @@ export default function PusatBantuanScreen() {
               borderTopColor: isDark ? 'rgba(51,65,85,0.8)' : 'rgba(157,187,219,0.4)',
             }}
           >
-            <Text style={{ fontSize: 13, lineHeight: 20, color: textSub, marginTop: 10 }}>{faq.a}</Text>
+            <Text translate={false} style={{ fontSize: 13, lineHeight: 20, color: textSub, marginTop: 10 }}>{faq.a}</Text>
             <TouchableOpacity
               onPress={() => openSupportChat(faq.q)}
               style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12, alignSelf: 'flex-start' }}
@@ -142,7 +147,7 @@ export default function PusatBantuanScreen() {
                 style={{ marginRight: 8 }}
               />
               <TextInput
-                placeholder="Cari kendala atau pertanyaan..."
+                placeholder={tr('Cari kendala atau pertanyaan...')}
                 placeholderTextColor={isDark ? '#9CA3AF' : '#79747E'}
                 value={search}
                 onChangeText={setSearch}

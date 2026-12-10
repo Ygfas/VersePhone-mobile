@@ -1,14 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import {
   View,
-  Text,
   TouchableOpacity,
   Modal,
   Pressable,
   ScrollView,
   useWindowDimensions,
-  BackHandler,
-} from 'react-native';
+  BackHandler} from 'react-native';
+import Text from '../Text.jsx';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname, useRouter } from 'expo-router';
@@ -33,8 +32,16 @@ const DRAWER_MENU = [
   { key: 'carousel', label: 'Carousel Beranda', icon: 'view-carousel', route: '/(admin)/carousel' },
   { key: 'iklan', label: 'Iklan Random', icon: 'campaign', route: '/(admin)/iklan' },
   { key: 'voucher', label: 'Voucher', icon: 'local-offer', route: '/(admin)/voucher' },
-  { key: 'notifikasi', label: 'Notifikasi', icon: 'notifications', route: '/(admin)/notifikasi' },
-  { key: 'kirim-notifikasi', label: 'Kirim Notifikasi', icon: 'send', route: '/(admin)/kirim-notifikasi' },
+  {
+    // Menu bertingkat: parent "Notifikasi" + dropdown dua sub-halaman.
+    key: 'notifikasi',
+    label: 'Notifikasi',
+    icon: 'notifications',
+    children: [
+      { key: 'notifikasi-daftar', label: 'Notifikasi', icon: 'notifications-none', route: '/(admin)/notifikasi' },
+      { key: 'notifikasi-buat', label: 'Buat Notifikasi', icon: 'send', route: '/(admin)/kirim-notifikasi' },
+    ],
+  },
   { key: 'pengguna', label: 'Pengguna', icon: 'people', route: '/(admin)/pengguna' },
   { key: 'aktivitas', label: 'Log Aktivitas', icon: 'history', route: '/(admin)/aktivitas' },
   { key: 'pengaturan', label: 'Pengaturan Toko', icon: 'settings', route: '/(admin)/pengaturan' },
@@ -59,6 +66,12 @@ export function AdminShell({
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [openGroups, setOpenGroups] = useState({});
+
+  const isRouteActive = (route) => {
+    const clean = route.replace('/(admin)', '');
+    return pathname === clean || pathname.startsWith(`${clean}/`);
+  };
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -102,8 +115,110 @@ export function AdminShell({
 
         <ScrollView style={{ maxHeight: 480 }} contentContainerStyle={{ padding: spacing.sm, gap: 2 }}>
           {DRAWER_MENU.map((item) => {
-            const cleanRoute = item.route.replace('/(admin)', '');
-            const active = pathname === cleanRoute || pathname.startsWith(`${cleanRoute}/`);
+            // Parent dengan dropdown: render submenu sebagai list bertingkat.
+            if (item.children) {
+              const childActive = item.children.some((child) => isRouteActive(child.route));
+              // Default: terbuka kalau submenu-nya aktif; setelah diklik,
+              // pilihan pengguna yang dipakai.
+              const expanded = openGroups[item.key] ?? childActive;
+              return (
+                <View key={item.key}>
+                  <TouchableOpacity
+                    onPress={() =>
+                      setOpenGroups((prev) => ({ ...prev, [item.key]: !expanded }))
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={item.label}
+                    accessibilityState={{ expanded }}
+                    style={{
+                      minHeight: 44,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: spacing.md,
+                      paddingHorizontal: spacing.md,
+                      borderRadius: radius.sm,
+                      backgroundColor: childActive ? colors.accentSoft : 'transparent',
+                    }}
+                  >
+                    <MaterialIcons
+                      name={item.icon}
+                      size={20}
+                      color={childActive ? colors.accentText : colors.textSecondary}
+                    />
+                    <Text
+                      style={[
+                        typography.body,
+                        {
+                          color: childActive ? colors.accentText : colors.text,
+                          fontWeight: childActive ? '600' : '400',
+                          flex: 1,
+                        },
+                      ]}
+                    >
+                      {item.label}
+                    </Text>
+                    <MaterialIcons
+                      name={expanded ? 'expand-less' : 'expand-more'}
+                      size={18}
+                      color={colors.textMuted}
+                    />
+                  </TouchableOpacity>
+
+                  {expanded ? (
+                    <View
+                      style={{
+                        marginLeft: spacing.lg,
+                        borderLeftWidth: 1,
+                        borderColor: colors.border,
+                        paddingLeft: spacing.xs,
+                      }}
+                    >
+                      {item.children.map((child) => {
+                        const active = isRouteActive(child.route);
+                        return (
+                          <TouchableOpacity
+                            key={child.key}
+                            onPress={() => navigateTo(child.route)}
+                            accessibilityRole="button"
+                            accessibilityLabel={child.label}
+                            style={{
+                              minHeight: 40,
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              gap: spacing.sm,
+                              paddingHorizontal: spacing.md,
+                              borderRadius: radius.sm,
+                              backgroundColor: active ? colors.accentSoft : 'transparent',
+                            }}
+                          >
+                            <MaterialIcons
+                              name={child.icon}
+                              size={16}
+                              color={active ? colors.accentText : colors.textMuted}
+                            />
+                            <Text
+                              style={[
+                                typography.body,
+                                {
+                                  fontSize: 13,
+                                  color: active ? colors.accentText : colors.text,
+                                  fontWeight: active ? '600' : '400',
+                                  flex: 1,
+                                },
+                              ]}
+                            >
+                              {child.label}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  ) : null}
+                </View>
+              );
+            }
+
+            const active = isRouteActive(item.route);
             return (
               <TouchableOpacity
                 key={item.key}

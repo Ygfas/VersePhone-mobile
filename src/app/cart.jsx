@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, Image, Modal, Pressable } from 'react-native';
+import { View, TouchableOpacity, ScrollView, Image, Modal, Pressable } from 'react-native';
+import Text from '../components/Text.jsx';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { TopAppBar } from '../components/TopAppBar';
@@ -8,6 +9,7 @@ import { useCart, updateCartQty, removeFromCart, toggleCartItemCheck, toggleAllC
 import { useAuth } from '../store/auth';
 import { useThemeMode } from '../store/theme-store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { T, useTranslatedText } from '../store/language-store';
 
 export default function CartScreen() {
   const router = useRouter();
@@ -17,6 +19,7 @@ export default function CartScreen() {
   const auth = useAuth();
   const user = auth?.user;
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const tTitle = useTranslatedText('Keranjang Belanja');
 
   const totalHarga = cart.reduce((acc, i) => {
     if (!i.checked) return acc;
@@ -36,16 +39,16 @@ export default function CartScreen() {
 
   return (
     <View className="flex-1 bg-surface dark:bg-[#0F172A]">
-      <TopAppBar title="Keranjang Belanja" leftIcon="arrow-back" />
+      <TopAppBar title={tTitle} leftIcon="arrow-back" />
 
       {!user ? (
         <View className="flex-1 items-center justify-center px-8" style={{ paddingBottom: 100 }}>
           <View className="w-24 h-24 rounded-full bg-surfaceContainerHigh dark:bg-[#1E293B] items-center justify-center shadow-inner">
             <MaterialIcons name="lock" size={44} color="#2196F3" />
           </View>
-          <Text className="text-lg font-bold text-onSurface dark:text-[#E3F2FD] mt-5">Silakan Login</Text>
+          <Text className="text-lg font-bold text-onSurface dark:text-[#E3F2FD] mt-5"><T>Silakan Login</T></Text>
           <Text className="text-sm text-onSurfaceVariant dark:text-[#90CAF9] text-center mt-2 leading-5">
-            Login terlebih dahulu untuk menggunakan keranjang belanja.
+            <T>Login terlebih dahulu untuk menggunakan keranjang belanja.</T>
           </Text>
           <TouchableOpacity
             onPress={() => router.push('/login')}
@@ -53,7 +56,7 @@ export default function CartScreen() {
             className="mt-6 bg-primary px-6 py-3.5 rounded-[16px] shadow-md flex-row items-center justify-center gap-2 self-center flex-shrink-0"
           >
             <MaterialIcons name="login" size={20} color="#FFFFFF" />
-            <Text className="text-white font-bold text-base">Masuk</Text>
+            <Text className="text-white font-bold text-base"><T>Masuk</T></Text>
           </TouchableOpacity>
         </View>
       ) : cart.length > 0 ? (
@@ -70,7 +73,7 @@ export default function CartScreen() {
                   {allChecked && <MaterialIcons name="check" size={16} color="#FFFFFF" />}
                 </View>
                 <Text className="font-bold text-base text-onSurface dark:text-[#E3F2FD]">
-                  Pilih Semua ({cart.length})
+                  <T>Pilih Semua</T> ({cart.length})
                 </Text>
               </TouchableOpacity>
 
@@ -80,7 +83,7 @@ export default function CartScreen() {
                 activeOpacity={0.7}
               >
                 <MaterialIcons name="delete-outline" size={16} color="#EF4444" />
-                <Text className="text-red-500 font-bold text-xs">Bersihkan</Text>
+                <Text className="text-red-500 font-bold text-xs"><T>Bersihkan</T></Text>
               </TouchableOpacity>
             </View>
 
@@ -176,7 +179,7 @@ export default function CartScreen() {
             style={{ paddingBottom: Math.max(insets.bottom, 16), paddingTop: 16, zIndex: 50 }}
           >
             <View className="flex-1">
-              <Text className="text-xs text-outline dark:text-[#90CAF9] uppercase tracking-wider font-bold">Total Pembayaran</Text>
+              <Text className="text-xs text-outline dark:text-[#90CAF9] uppercase tracking-wider font-bold"><T>Total Pembayaran</T></Text>
               <Text className="text-xl font-black text-primary dark:text-[#90CAF9] mt-0.5">
                 Rp {totalHarga ? totalHarga.toLocaleString('id-ID') : '0'}
               </Text>
@@ -187,7 +190,7 @@ export default function CartScreen() {
               className="bg-primary px-8 py-3.5 rounded-[16px] shadow-md flex-row items-center gap-2"
             >
               <MaterialIcons name="shopping-bag" size={18} color="#FFFFFF" />
-              <Text className="text-white font-bold text-base">Checkout</Text>
+              <Text className="text-white font-bold text-base"><T>Checkout</T></Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -197,10 +200,12 @@ export default function CartScreen() {
             <MaterialIcons name="shopping-cart" size={44} color="#2196F3" />
           </View>
           <Text className="text-2xl font-bold text-onSurface dark:text-[#E3F2FD] mt-5">
-            Keranjang Belanja Kosong
+            <T>Keranjang Belanja Kosong</T>
           </Text>
           <Text className="text-md text-onSurfaceVariant dark:text-[#90CAF9] text-center mt-2 leading-5">
-            {"Belum ada produk di keranjang belanja Anda.\nYuk temukan produk impianmu sekarang!"}
+            <T>Belum ada produk di keranjang belanja Anda.</T>
+            {'\n'}
+            <T>Yuk temukan produk impianmu sekarang!</T>
           </Text>
           <TouchableOpacity
             onPress={() => router.replace('/(tabs)')}
@@ -209,7 +214,7 @@ export default function CartScreen() {
           >
             <MaterialIcons name="storefront" size={20} color="#FFFFFF" />
             <Text className="text-white font-bold text-base" numberOfLines={1}>
-              Mulai Belanja
+              <T>Mulai Belanja</T>
             </Text>
           </TouchableOpacity>
         </View>
@@ -224,9 +229,9 @@ export default function CartScreen() {
       >
         <Pressable className="flex-1 bg-black/50 items-center justify-center px-6" onPress={() => setDeleteTarget(null)}>
           <Pressable className="bg-white dark:bg-[#1E293B] p-6 rounded-[24px] w-full max-w-sm" onPress={(e) => e.stopPropagation()}>
-            <Text className="text-lg font-bold text-onSurface dark:text-[#E3F2FD] mb-2">Hapus dari Keranjang?</Text>
+            <Text className="text-lg font-bold text-onSurface dark:text-[#E3F2FD] mb-2"><T>Hapus dari Keranjang?</T></Text>
             <Text className="text-sm text-onSurfaceVariant dark:text-[#90CAF9] mb-6">
-              Hapus {deleteTarget?.name} dari keranjang belanja Anda?
+              <T>Hapus</T> {deleteTarget?.name} <T>dari keranjang belanja Anda?</T>
             </Text>
             <View className="flex-row gap-3">
               <TouchableOpacity
@@ -234,7 +239,7 @@ export default function CartScreen() {
                 className="flex-1 py-3 rounded-full bg-surfaceContainerLow dark:bg-[#0F172A] items-center"
                 activeOpacity={0.8}
               >
-                <Text className="text-onSurface dark:text-[#E3F2FD] font-bold">Batal</Text>
+                <Text className="text-onSurface dark:text-[#E3F2FD] font-bold"><T>Batal</T></Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => {
@@ -246,7 +251,7 @@ export default function CartScreen() {
                 className="flex-1 py-3 rounded-full bg-red-500 items-center"
                 activeOpacity={0.8}
               >
-                <Text className="text-white font-bold">Hapus</Text>
+                <Text className="text-white font-bold"><T>Hapus</T></Text>
               </TouchableOpacity>
             </View>
           </Pressable>

@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import {
   View,
-  Text,
-  TextInput,
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
-  KeyboardAvoidingView,
-} from 'react-native';
+  KeyboardAvoidingView} from 'react-native';
+import Text from '../components/Text.jsx';
+import TextInput from '../components/TextInput';
 import { useRouter } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
@@ -18,6 +17,7 @@ import { useAuth, updateProfile, updateProfilePhoto, removeProfilePhoto, getAuth
 import { useThemeMode } from '../store/theme-store';
 import { getApiBaseUrl } from '../lib/api';
 import { useVerseAlert } from '../hooks/useVerseAlert';
+import { tr } from '../store/language-store';
 
 export default function EditProfil() {
   const router = useRouter();
@@ -264,7 +264,7 @@ export default function EditProfil() {
                 <TextInput
                   value={username}
                   onChangeText={setUsername}
-                  placeholder="Masukkan username"
+                  placeholder={tr('Masukkan username')}
                   placeholderTextColor={placeholderColor}
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -283,7 +283,7 @@ export default function EditProfil() {
                 <TextInput
                   value={noHp}
                   onChangeText={(text) => setNoHp(text.replace(/[^0-9]/g, ''))}
-                  placeholder="Contoh: 081234567890"
+                  placeholder={tr('Contoh: 081234567890')}
                   placeholderTextColor={placeholderColor}
                   keyboardType="phone-pad"
                   maxLength={13}
