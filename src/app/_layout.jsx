@@ -140,6 +140,10 @@ export default function RootLayout() {
                               animation: 'slide_from_right',
                               cardStyle: { backgroundColor: isDark ? '#0F172A' : '#FFFFFF' }
                             }} />
+              <Stack.Screen name="voucher" options={{ 
+                              animation: 'slide_from_right',
+                              cardStyle: { backgroundColor: isDark ? '#0F172A' : '#FFFFFF' }
+                            }} />
               <Stack.Screen name="pusat-bantuan" options={{ 
                               animation: 'slide_from_right',
                               cardStyle: { backgroundColor: isDark ? '#0F172A' : '#FFFFFF' }

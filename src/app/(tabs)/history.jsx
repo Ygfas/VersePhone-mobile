@@ -27,6 +27,7 @@ import {
 } from '../../lib/payment';
 import { useVerseAlert } from '../../hooks/useVerseAlert';
 import { T, tr } from '../../store/language-store';
+import LoginGate from '../../components/LoginGate';
 import { paymentLabel, isCod as isCodMethod } from '../../lib/payment-labels';
 import { buildInvoiceA4Html } from '../../lib/receipt-html';
 import { shareOrSavePdf } from '../../lib/share-pdf';
@@ -730,6 +731,10 @@ export default function History() {
     <View className="flex-1 bg-surface dark:bg-[#0F172A]">
       <TopAppBar title="Riwayat Pesanan" />
 
+      {!user ? (
+        <LoginGate message="Login terlebih dahulu untuk melihat riwayat pesanan." />
+      ) : (
+        <>
       {/* Tab Filter Pesanan */}
       <View className="flex-row h-[48px] border-b border-outlineVariant dark:border-[#334155] bg-white dark:bg-[#1E293B]">
         {tabs.map((tab) => {
@@ -807,6 +812,8 @@ export default function History() {
             ))
           )}
         </ScrollView>
+      )}
+        </>
       )}
 
       {/* MODAL DETAIL + AKSI PESANAN */}

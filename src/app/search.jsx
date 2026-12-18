@@ -10,6 +10,8 @@ import ImageWithFallback from '../components/ImageWithFallback';
 import { useThemeMode } from '../store/theme-store';
 import { useWishlist, addToWishlist, removeFromWishlist } from '../store/wishlist';
 import { addSearchHistory } from '../store/search-history';
+import { useAuth } from '../store/auth';
+import { useVerseAlert } from '../hooks/useVerseAlert';
 
 function Skeleton({ className = '' }) {
   const [pulse] = useState(() => new Animated.Value(0.5));
@@ -37,6 +39,8 @@ export default function SearchScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const isDarkMode = useThemeMode();
+  const { user } = useAuth();
+  const { alert } = useVerseAlert();
   const { q, brand } = useLocalSearchParams();
 
   const [query, setQuery] = useState(typeof q === 'string' ? q : (typeof brand === 'string' ? brand : ''));
@@ -222,6 +226,13 @@ export default function SearchScreen() {
                     </TouchableOpacity>
                     <TouchableOpacity
                       onPress={() => {
+                        if (!user) {
+                          alert('Login Diperlukan', 'Silakan login terlebih dahulu sebelum menambahkan produk ke wishlist.', [
+                            { text: 'Batal', style: 'cancel' },
+                            { text: 'Masuk', onPress: () => router.push('/login') },
+                          ]);
+                          return;
+                        }
                         const item = {
                           id: wishId,
                           slug: product.slug,

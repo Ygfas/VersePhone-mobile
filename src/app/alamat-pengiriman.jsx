@@ -9,11 +9,14 @@ import { useThemeMode } from '../store/theme-store';
 import { useAddresses, addAddress, updateAddress, deleteAddress, setDefaultAddress, detectCurrentLocationAddress, getPendingMapLocation } from '../store/address';
 import { useVerseAlert } from '../hooks/useVerseAlert';
 import { tr } from '../store/language-store';
+import { useAuth } from '../store/auth';
+import LoginGate from '../components/LoginGate';
 
 export default function AlamatPengirimanScreen() {
   const router = useRouter();
   const isDark = useThemeMode();
   const { alert } = useVerseAlert();
+  const { user } = useAuth();
   const addresses = useAddresses();
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingAddress, setEditingAddress] = useState(null);
@@ -118,6 +121,9 @@ export default function AlamatPengirimanScreen() {
     <View className="flex-1 bg-surface dark:bg-[#0F172A]">
       <TopAppBar title="Alamat Pengiriman" leftIcon="arrow-back" />
 
+      {!user ? (
+        <LoginGate message="Login terlebih dahulu untuk mengelola alamat pengiriman." />
+      ) : (
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
@@ -203,9 +209,10 @@ export default function AlamatPengirimanScreen() {
           <Text className="text-white font-bold text-base">Tambah Alamat Baru</Text>
         </TouchableOpacity>
       </ScrollView>
+      )}
 
       {/* Add/Edit Modal */}
-      <Modal visible={showAddModal} transparent animationType="slide">
+      <Modal visible={showAddModal && !!user} transparent animationType="slide">
         <Pressable className="flex-1 justify-end bg-black/50" onPress={() => { if (!editingAddress) setShowAddModal(false); }}>
           <Pressable className="bg-surface dark:bg-[#0F172A] rounded-t-[24px] p-6 gap-4 max-h-[85%]">
             <View className="flex-row items-center justify-between">

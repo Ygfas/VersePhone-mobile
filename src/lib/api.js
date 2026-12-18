@@ -56,3 +56,17 @@ export function getApiBaseUrl() {
   if (__DEV__) console.warn('[api] hostUri tidak mengandung IPv4:', hostUri, '-> fallback', fallback);
   return fallback;
 }
+
+// Pesan error API yang seragam di semua layar.
+// status: kode HTTP (400, 401, 404, 500, ...); 0/undefined = gagal jaringan/timeout.
+export function pesanErrorStatus(status, fallback = 'Permintaan gagal. Coba lagi.') {
+  if (!status) return 'Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.';
+  if (status === 400) return 'Permintaan tidak valid.';
+  if (status === 401) return 'Sesi berakhir. Silakan login ulang.';
+  if (status === 403) return 'Akses ditolak.';
+  if (status === 404) return 'Data tidak ditemukan.';
+  if (status === 413) return 'Ukuran data terlalu besar.';
+  if (status === 429) return 'Terlalu banyak permintaan. Coba lagi sebentar.';
+  if (status >= 500) return 'Server sedang bermasalah. Coba lagi nanti.';
+  return fallback;
+}

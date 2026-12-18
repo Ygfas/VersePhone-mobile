@@ -199,6 +199,7 @@ export default function Detail() {
     }
    const item = {
       id: product?.id || `product-${slug}`,
+      id_detail_produk: product?.id_detail_produk,
       slug: slug,
       brand: productBrand,
       name: productName,

@@ -20,6 +20,7 @@ import { getApiBaseUrl } from '../lib/api';
 import { paymentLabel, isCod } from '../lib/payment-labels';
 import { formatDateTimeId } from '../lib/format';
 import { T, useTranslatedText } from '../store/language-store';
+import LoginGate from '../components/LoginGate';
 
 const TYPE_META = {
   order_pending: { icon: 'schedule', wrap: 'bg-amber-100 dark:bg-amber-950/40', color: '#B45309' },
@@ -209,23 +210,7 @@ export default function Notifikasi() {
       />
 
       {!user ? (
-        <View className="flex-1 items-center justify-center px-8" style={{ paddingBottom: 100 }}>
-          <View className="w-24 h-24 rounded-full bg-surfaceContainerHigh dark:bg-[#1E293B] items-center justify-center">
-            <MaterialIcons name="lock" size={44} color="#2196F3" />
-          </View>
-          <Text className="text-lg font-bold text-onSurface dark:text-[#E3F2FD] mt-5"><T>Silakan Login</T></Text>
-          <Text className="text-sm text-onSurfaceVariant dark:text-[#90CAF9] text-center mt-2 leading-5">
-            <T>Login untuk melihat pembaruan status pesanan Anda.</T>
-          </Text>
-          <TouchableOpacity
-            onPress={() => router.push('/login')}
-            activeOpacity={0.8}
-            className="mt-6 bg-primary px-6 py-3.5 rounded-[16px] shadow-md flex-row items-center justify-center gap-2"
-          >
-            <MaterialIcons name="login" size={20} color="#FFFFFF" />
-            <Text className="text-white font-bold text-base"><T>Masuk</T></Text>
-          </TouchableOpacity>
-        </View>
+        <LoginGate message="Login untuk melihat pembaruan status pesanan Anda." />
       ) : loading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator color="#2196F3" />

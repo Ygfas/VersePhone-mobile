@@ -19,6 +19,7 @@ import { buildProofUploadUrl, fetchPaymentStatus, openInChrome, watchPayment } f
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useVerseAlert } from '../hooks/useVerseAlert';
 import { tr } from '../store/language-store';
+import LoginGate from '../components/LoginGate';
 
 export default function CheckoutScreen() {
   const router = useRouter();
@@ -352,6 +353,15 @@ export default function CheckoutScreen() {
     }
   };
 
+  if (!user) {
+    return (
+      <View className="flex-1 bg-surface dark:bg-[#0F172A]">
+        <TopAppBar title="Checkout Pesanan" leftIcon="arrow-back" />
+        <LoginGate message="Login terlebih dahulu untuk melanjutkan checkout." />
+      </View>
+    );
+  }
+
   return (
     <View className="flex-1 bg-surface dark:bg-[#0F172A]">
       <TopAppBar title="Checkout Pesanan" leftIcon="arrow-back" />
@@ -492,9 +502,15 @@ export default function CheckoutScreen() {
 
         {/* Voucher / Promo */}
         <View className="bg-white dark:bg-[#1E293B] p-4 rounded-[20px] border border-outlineVariant dark:border-[#334155] shadow-sm">
-          <View className="flex-row items-center gap-2 mb-2">
-            <MaterialIcons name="local-offer" size={20} color="#2196F3" />
-            <Text className="font-bold text-sm text-onSurface dark:text-[#E3F2FD]">Voucher & Promo</Text>
+          <View className="flex-row items-center justify-between mb-2">
+            <View className="flex-row items-center gap-2">
+              <MaterialIcons name="local-offer" size={20} color="#2196F3" />
+              <Text className="font-bold text-sm text-onSurface dark:text-[#E3F2FD]">Voucher & Promo</Text>
+            </View>
+            <TouchableOpacity onPress={() => router.push('/voucher')} activeOpacity={0.8} className="flex-row items-center gap-0.5">
+              <Text className="text-xs font-bold text-primary dark:text-[#90CAF9]">Lihat Voucher</Text>
+              <MaterialIcons name="chevron-right" size={16} color={isDark ? '#90CAF9' : '#2196F3'} />
+            </TouchableOpacity>
           </View>
           <View className="flex-row gap-2 mt-2">
             <TextInput

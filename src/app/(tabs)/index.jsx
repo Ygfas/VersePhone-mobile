@@ -5,8 +5,7 @@ import TextInput from '../../components/TextInput';
 import { useRouter, useFocusEffect } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useVideoPlayer, VideoView } from 'expo-video';
-import { getApiBaseUrl } from '../../lib/api';
+import { getApiBaseUrl, pesanErrorStatus } from '../../lib/api';
 import ImageWithFallback from '../../components/ImageWithFallback';
 import RatingStars from '../../components/RatingStars';
 import GlassCard from '../../components/GlassCard';
@@ -19,8 +18,10 @@ import { useSearchHistory, addSearchHistory, removeSearchHistory, clearSearchHis
 import { useCart } from '../../store/cart';
 import { useAuth, getAuthHeaders } from '../../store/auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useVerseAlert } from '../../hooks/useVerseAlert';
 
-// --- SUB-COMPONENT CARD VIDEO (Grid Thumbnail - Auto-play & Muted) ---
+// --- SUB-COMPONENT CARD VIDEO (dimatikan: 4 video ~114MB bikin APK berat) ---
+/*
 function VideoGridCard({ videoSrc, onPress }) {
   const [status, setStatus] = useState('loading');
   const player = useVideoPlayer(videoSrc, (player) => {
@@ -134,6 +135,7 @@ const VideoGrid = ({ onSelectVideo }) => {
     </View>
   );
 };
+*/
 
 // --- AUTO BANNER CAROUSEL ---
 function AutoBannerCarousel({ data }) {
@@ -255,6 +257,27 @@ function Skeleton({ className = '' }) {
   );
 }
 
+// Tampilan error seragam untuk semua bagian di home screen.
+// Gaya mengikuti kartu produk (neumorphism x glassmorphism via GlassCard).
+function PesanError({ pesan }) {
+  const isDarkMode = useThemeMode();
+  return (
+    <View className="w-full px-4 py-3">
+      <GlassCard isDark={isDarkMode} radius={18}>
+        <View className="flex-row items-center gap-3 px-4 py-3.5">
+          <View
+            className="w-10 h-10 rounded-full items-center justify-center"
+            style={{ backgroundColor: isDarkMode ? '#3B1E24' : '#FDE8E8' }}
+          >
+            <MaterialIcons name="cloud-off" size={20} color={isDarkMode ? '#FCA5A5' : '#DC2626'} />
+          </View>
+          <Text className="flex-1 text-sm text-onSurface dark:text-[#E3F2FD]">{pesan}</Text>
+        </View>
+      </GlassCard>
+    </View>
+  );
+}
+
 // --- ARTICLE SLIDER COMPONENT ---
 function ArticleSlider({ articles, onArticlePress, loading, error }) {
   const isDarkMode = useThemeMode();
@@ -285,11 +308,7 @@ function ArticleSlider({ articles, onArticlePress, loading, error }) {
   }
 
   if (error) {
-    return (
-      <View className="px-4 py-2">
-        <Text className="text-red-500 dark:text-red-300 text-sm">{error}</Text>
-      </View>
-    );
+    return <PesanError pesan={error} />;
   }
 
   return (
@@ -331,6 +350,7 @@ export default function Home() {
   const [scrollY] = useState(() => new Animated.Value(0));
   const pillStickyThreshold = screenHeight * 0.75 - (insets.top + 60);
   const { user } = useAuth();
+  const { alert } = useVerseAlert();
   const [unreadCount, setUnreadCount] = useState(0);
   const [showSearchHistory, setShowSearchHistory] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -372,7 +392,7 @@ export default function Home() {
     }, [user])
   );
   const [productTab, setProductTab] = useState('Semua');
-    const [selectedVideo, setSelectedVideo] = useState(null);
+    // const [selectedVideo, setSelectedVideo] = useState(null); // video home dimatikan
 
     // Snackbar & Success Popup states (mirip detail screen)
     const [snackbar, setSnackbar] = useState(null);
@@ -434,11 +454,7 @@ export default function Home() {
     // eslint-disable-next-line no-unused-vars
     const tDetailInfo = useTranslatedText('Detail informasi akan ditampilkan di sini.');
     const tSearchHistory = useTranslatedText('Pencarian sebelumnya');
-    const tLoadArticleFail = useTranslatedText('Gagal memuat artikel dari server');
-    const tConnectFail = useTranslatedText('Gagal terhubung ke server API artikel');
     const tClickDetail = useTranslatedText('Klik untuk membaca detail artikel ini.');
-    const tProductsLoadFail = useTranslatedText('Gagal memuat produk dari server');
-    const tProductsConnectFail = useTranslatedText('Gagal terhubung ke server API produk');
 
     // Manfaat berbelanja (info chips)
     const benefits = [
@@ -507,7 +523,7 @@ export default function Home() {
       const timeout = setTimeout(() => controller.abort(), 12000);
       const response = await fetch(`${API_URL}/api/product`, { signal: controller.signal });
       clearTimeout(timeout);
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
 
       if (response.ok && Array.isArray(data)) {
         const mappedProducts = data.map((item) => {
@@ -538,17 +554,17 @@ export default function Home() {
         AsyncStorage.setItem('verse_cache_products', JSON.stringify(mappedProducts)).catch(() => {});
         setProductsError(null);
       } else if (products.length === 0) {
-        setProductsError(tProductsLoadFail);
+        setProductsError(pesanErrorStatus(response.status));
       }
     } catch (err) {
       console.error('Error fetching products:', err);
       if (products.length === 0) {
-        setProductsError(tProductsConnectFail);
+        setProductsError(pesanErrorStatus(0));
       }
     } finally {
       setProductsLoading(false);
     }
-  }, [products.length, tProductsLoadFail, tProductsConnectFail]);
+  }, [products.length]);
 
   const fetchIklan = useCallback(async () => {
     try {
@@ -558,7 +574,7 @@ export default function Home() {
       const timeout = setTimeout(() => controller.abort(), 12000);
       const response = await fetch(`${API_URL}/api/iklan`, { signal: controller.signal });
       clearTimeout(timeout);
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
       if (response.ok && Array.isArray(data)) {
         const mapped = data.map((item, idx) => {
           const raw = item?.gambar;
@@ -587,7 +603,7 @@ export default function Home() {
       const timeout = setTimeout(() => controller.abort(), 12000);
       const response = await fetch(`${API_URL}/api/artikel`, { signal: controller.signal });
       clearTimeout(timeout);
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
 
       if (response.ok) {
         const mappedArticles = (Array.isArray(data) ? data : []).map((item) => {
@@ -622,17 +638,17 @@ export default function Home() {
         AsyncStorage.setItem('verse_cache_articles', JSON.stringify(mappedArticles)).catch(() => {});
         setArticlesError(null);
       } else if (articles.length === 0) {
-        setArticlesError(tLoadArticleFail);
+        setArticlesError(pesanErrorStatus(response.status));
       }
     } catch (err) {
       console.error('Error fetching articles:', err);
       if (articles.length === 0) {
-        setArticlesError(tConnectFail);
+        setArticlesError(pesanErrorStatus(0));
       }
     } finally {
       setArticlesLoading(false);
     }
-  }, [articles.length, tClickDetail, tConnectFail, tLoadArticleFail]);
+  }, [articles.length, tClickDetail]);
 
   // Trigger fetch setelah interaksi awal selesai (render cepat, baru load data)
   useEffect(() => {
@@ -984,8 +1000,9 @@ export default function Home() {
                       </View>
                     </Animated.View>
 
-                    {/* VIDEO GRID */}
+                    {/* VIDEO GRID (dimatikan)
                     <VideoGrid onSelectVideo={(src) => setSelectedVideo(src)} />
+                    */}
 
         {iklanLoading ? (
           <View className="px-4 mb-10 flex-row gap-4 z-0 h-[210px]">
@@ -1155,6 +1172,13 @@ export default function Home() {
                                   {/* WISHLIST — chip kaca di atas gambar */}
                                   <TouchableOpacity
                                     onPress={() => {
+                                      if (!user) {
+                                        alert('Login Diperlukan', 'Silakan login terlebih dahulu sebelum menambahkan produk ke wishlist.', [
+                                          { text: 'Batal', style: 'cancel' },
+                                          { text: 'Masuk', onPress: () => router.push('/login') },
+                                        ]);
+                                        return;
+                                      }
                                       const item = { id: wishId, slug: product.slug, brand: product.brand, name: product.name, price: `Rp ${product.price.toLocaleString('id-ID')}`, image: product.image };
                                       if (isWish) {
                                         removeFromWishlist(wishId);
@@ -1205,10 +1229,16 @@ export default function Home() {
                               );
                             })
                           ) : (
-                    <View className="w-full px-4 py-8 items-center">
-                      <Text className="text-onSurfaceVariant dark:text-[#90CAF9] text-center">
-                        {productsError || <T>Tidak ada produk tersedia</T>}
-                      </Text>
+                    <View className="w-full">
+                      {productsError ? (
+                        <PesanError pesan={productsError} />
+                      ) : (
+                        <View className="w-full px-4 py-8 items-center">
+                          <Text className="text-onSurfaceVariant dark:text-[#90CAF9] text-center">
+                            <T>Tidak ada produk tersedia</T>
+                          </Text>
+                        </View>
+                      )}
                     </View>
                   )}
                 </View>
@@ -1229,13 +1259,14 @@ export default function Home() {
 
       </Animated.ScrollView>
 
-      {/* MODAL POPUP VIDEO */}
+      {/* MODAL POPUP VIDEO (dimatikan)
       {selectedVideo && (
         <VideoModalPopup
           videoSrc={selectedVideo}
           onClose={() => setSelectedVideo(null)}
         />
       )}
+      */}
 
       {/* SNACKBAR (UNDO WISHLIST) */}
       {snackbar && (

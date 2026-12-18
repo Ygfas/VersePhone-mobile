@@ -8,6 +8,7 @@ import { TopAppBar } from '../../components/TopAppBar';
 import ImageWithFallback from '../../components/ImageWithFallback';
 import { useWishlist, removeFromWishlist } from '../../store/wishlist';
 import { T, useTranslatedText } from '../../store/language-store';
+import LoginGate from '../../components/LoginGate';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../../store/auth';
 import { useThemeMode } from '../../store/theme-store';
@@ -127,23 +128,7 @@ export default function Wishlist() {
       <TopAppBar title="Wishlist" />
 
       {!user ? (
-        <View className="flex-1 items-center justify-center px-8" style={{ paddingBottom: 100 }}>
-          <View className="w-24 h-24 rounded-full bg-surfaceContainerHigh dark:bg-[#1E293B] items-center justify-center shadow-inner">
-            <MaterialIcons name="lock" size={44} color="#2196F3" />
-          </View>
-          <Text className="text-lg font-bold text-onSurface dark:text-[#E3F2FD] mt-5">Silakan Login</Text>
-          <Text className="text-sm text-onSurfaceVariant dark:text-[#90CAF9] text-center mt-2 leading-5">
-            Login terlebih dahulu untuk menyimpan produk ke wishlist Anda.
-          </Text>
-          <TouchableOpacity
-            onPress={() => router.push('/login')}
-            activeOpacity={0.8}
-            className="mt-6 bg-primary px-6 py-3.5 rounded-[16px] shadow-md flex-row items-center justify-center gap-2 self-center flex-shrink-0"
-          >
-            <MaterialIcons name="login" size={20} color="#FFFFFF" />
-            <Text className="text-white font-bold text-base">Masuk</Text>
-          </TouchableOpacity>
-        </View>
+        <LoginGate message="Login terlebih dahulu untuk menyimpan produk ke wishlist Anda." />
       ) : items.length === 0 ? (
         <View className="flex-1 items-center justify-center px-8" style={{ paddingBottom: 100 }}>
           <View className="w-24 h-24 rounded-full bg-surfaceContainerHigh dark:bg-[#1E293B] items-center justify-center shadow-inner">

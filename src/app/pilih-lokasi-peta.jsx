@@ -9,6 +9,8 @@ import { useRouter } from 'expo-router';
 import { setPendingMapLocation } from '../store/address';
 import { useVerseAlert } from '../hooks/useVerseAlert';
 import { tr, useLanguage } from '../store/language-store';
+import { useAuth } from '../store/auth';
+import LoginGate from '../components/LoginGate';
 
 // Teks di dalam WebView tidak lewat komponen Text, jadi diterjemahkan di sini.
 const buildMapHtml = (t) => `
@@ -142,6 +144,7 @@ export default function PilihLokasiPetaScreen() {
   const router = useRouter();
   const isDark = useThemeMode();
   const lang = useLanguage();
+  const { user } = useAuth();
   // Bangun ulang HTML hanya saat bahasa berganti, supaya peta tidak reload tiap render.
   const mapHtml = useMemo(() => buildMapHtml(tr), [lang]);
   const { alert } = useVerseAlert();
@@ -182,6 +185,15 @@ export default function PilihLokasiPetaScreen() {
     setLoading(false);
     alert('Error', 'Gagal memuat peta. Coba lagi atau gunakan GPS otomatis.');
   };
+
+  if (!user) {
+    return (
+      <View style={styles.container}>
+        <TopAppBar title="Pilih di Peta" leftIcon="arrow-back" />
+        <LoginGate message="Login terlebih dahulu untuk memilih lokasi di peta." />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>

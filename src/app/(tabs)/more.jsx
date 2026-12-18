@@ -265,6 +265,11 @@ export default function More() {
             onPress={() => router.navigate('/wishlist')}
           />
           <SettingsRow
+            icon="local-offer"
+            title="Voucher & Promo"
+            onPress={() => router.push('/voucher')}
+          />
+          <SettingsRow
             icon="credit-card"
             title="Metode Pembayaran"
             onPress={() => router.push('/payment')}

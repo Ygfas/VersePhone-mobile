@@ -4,12 +4,21 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getApiBaseUrl } from "../lib/api";
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
-import * as Crypto from "expo-crypto";
 import { setWishlistUser, clearWishlistUser } from "./wishlist";
 import { setCartUser, clearCartUser } from "./cart";
 import { setAddressUser, clearAddressUser } from "./address";
 
 WebBrowser.maybeCompleteAuthSession();
+
+function buatState() {
+  try {
+    const Crypto = require("expo-crypto");
+    if (typeof Crypto.randomUUID === "function") return Crypto.randomUUID();
+  } catch {
+    // native module tidak tersedia di build ini
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
 
 const AUTH_STORAGE_KEY = "@versephone_auth_v1";
 
@@ -106,8 +115,8 @@ async function apiRequest(endpoint, options = {}) {
 export function setAuth(user, error = null, token = authState.token) {
   authState = { user, token: user ? token : null, isLoading: false, error };
   if (user) {
-    setWishlistUser(user);
-    setCartUser(user);
+    setWishlistUser(user, token);
+    setCartUser(user, token);
     setAddressUser(user);
     persistAuth(user, token);
   }
@@ -165,10 +174,9 @@ export async function loginWithGoogle() {
   setLoading(true);
   try {
     const baseUrl = getApiBaseUrl();
-    const state =
-      typeof Crypto.randomUUID === "function"
-        ? Crypto.randomUUID()
-        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    // expo-crypto bisa absen di build yang belum memuat native module-nya;
+    // muat opsional saja supaya boot app tidak crash.
+    const state = buatState();
     const redirect = Linking.createURL("google-auth");
 
     const authUrl = `${baseUrl}/api/auth/google-web?state=${encodeURIComponent(

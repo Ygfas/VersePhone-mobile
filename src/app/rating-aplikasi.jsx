@@ -83,6 +83,33 @@ export default function RatingAplikasi() {
     }
   };
 
+  const hapus = () => {
+    if (!data?.mine) return;
+    alert("Hapus Penilaian", "Penilaian dan komentar kamu untuk aplikasi ini akan dihapus.", [
+      { text: "Batal", style: "cancel" },
+      {
+        text: "Hapus",
+        variant: "primary",
+        onPress: async () => {
+          try {
+            const res = await fetch(`${base}/api/reviews/app`, {
+              method: "DELETE",
+              headers: getAuthHeaders(),
+            });
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(json.error || "Gagal menghapus penilaian.");
+            setRating(0);
+            setKomentar("");
+            await muat();
+            alert("Penilaian dihapus", json.message || "Penilaian kamu sudah dihapus.");
+          } catch (error) {
+            alert("Gagal menghapus", error.message);
+          }
+        },
+      },
+    ]);
+  };
+
   const ringkasan = data?.summary;
 
   return (
@@ -167,10 +194,22 @@ export default function RatingAplikasi() {
               <ActivityIndicator color="#FFFFFF" size="small" />
             ) : (
               <Text className="text-sm font-bold text-white">
-                {user ? "Kirim Penilaian" : "Masuk untuk Menilai"}
+                {data?.mine ? "Simpan Perubahan" : user ? "Kirim Penilaian" : "Masuk untuk Menilai"}
               </Text>
             )}
           </TouchableOpacity>
+
+          {data?.mine ? (
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={hapus}
+              className="mt-2 py-3 rounded-full flex-row items-center justify-center"
+              style={{ gap: 6 }}
+            >
+              <MaterialIcons name="delete-outline" size={18} color="#EF4444" />
+              <Text className="text-sm font-bold text-red-500">Hapus Penilaian</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
 
         {/* DAFTAR PENILAIAN */}

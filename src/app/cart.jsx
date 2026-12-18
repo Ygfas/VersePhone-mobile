@@ -10,6 +10,7 @@ import { useAuth } from '../store/auth';
 import { useThemeMode } from '../store/theme-store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { T, useTranslatedText } from '../store/language-store';
+import LoginGate from '../components/LoginGate';
 
 export default function CartScreen() {
   const router = useRouter();
@@ -42,23 +43,7 @@ export default function CartScreen() {
       <TopAppBar title={tTitle} leftIcon="arrow-back" />
 
       {!user ? (
-        <View className="flex-1 items-center justify-center px-8" style={{ paddingBottom: 100 }}>
-          <View className="w-24 h-24 rounded-full bg-surfaceContainerHigh dark:bg-[#1E293B] items-center justify-center shadow-inner">
-            <MaterialIcons name="lock" size={44} color="#2196F3" />
-          </View>
-          <Text className="text-lg font-bold text-onSurface dark:text-[#E3F2FD] mt-5"><T>Silakan Login</T></Text>
-          <Text className="text-sm text-onSurfaceVariant dark:text-[#90CAF9] text-center mt-2 leading-5">
-            <T>Login terlebih dahulu untuk menggunakan keranjang belanja.</T>
-          </Text>
-          <TouchableOpacity
-            onPress={() => router.push('/login')}
-            activeOpacity={0.8}
-            className="mt-6 bg-primary px-6 py-3.5 rounded-[16px] shadow-md flex-row items-center justify-center gap-2 self-center flex-shrink-0"
-          >
-            <MaterialIcons name="login" size={20} color="#FFFFFF" />
-            <Text className="text-white font-bold text-base"><T>Masuk</T></Text>
-          </TouchableOpacity>
-        </View>
+        <LoginGate message="Login terlebih dahulu untuk menggunakan keranjang belanja." />
       ) : cart.length > 0 ? (
         <View className="flex-1">
           <ScrollView contentContainerStyle={{ paddingBottom: 140, paddingHorizontal: 16, paddingTop: 12, gap: 12 }}>

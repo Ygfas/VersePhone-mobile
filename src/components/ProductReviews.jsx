@@ -130,6 +130,35 @@ export default function ProductReviews({ productId }) {
     }
   };
 
+  const hapus = () => {
+    if (!data?.mine) return;
+    alert("Hapus Ulasan", "Ulasan dan foto kamu untuk produk ini akan dihapus permanen.", [
+      { text: "Batal", style: "cancel" },
+      {
+        text: "Hapus",
+        variant: "primary",
+        onPress: async () => {
+          try {
+            const res = await fetch(`${base}/api/reviews/product?id=${productId}`, {
+              method: "DELETE",
+              headers: getAuthHeaders(),
+            });
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(json.error || "Gagal menghapus ulasan.");
+            setShowForm(false);
+            setFoto(null);
+            setRating(0);
+            setKomentar("");
+            await muat();
+            alert("Ulasan dihapus", json.message || "Ulasan kamu sudah dihapus.");
+          } catch (error) {
+            alert("Gagal menghapus", error.message);
+          }
+        },
+      },
+    ]);
+  };
+
   const ringkasan = data?.summary;
   const jumlah = ringkasan?.count || 0;
   const rata = ringkasan?.average || 0;
@@ -165,17 +194,28 @@ export default function ProductReviews({ productId }) {
             </Text>
           </View>
 
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={bukaForm}
-            className="px-4 py-2.5 rounded-full bg-primary items-center justify-center flex-row"
-            style={{ gap: 6 }}
-          >
-            <MaterialIcons name="edit" size={14} color="#FFFFFF" />
-            <Text className="text-white text-xs font-bold">
-              {data?.mine ? "Ubah Ulasan" : "Tulis Ulasan"}
-            </Text>
-          </TouchableOpacity>
+          <View className="flex-row items-center" style={{ gap: 6 }}>
+            {data?.mine ? (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={hapus}
+                className="w-9 h-9 rounded-full items-center justify-center bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900"
+              >
+                <MaterialIcons name="delete-outline" size={18} color="#EF4444" />
+              </TouchableOpacity>
+            ) : null}
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={bukaForm}
+              className="px-4 py-2.5 rounded-full bg-primary items-center justify-center flex-row"
+              style={{ gap: 6 }}
+            >
+              <MaterialIcons name="edit" size={14} color="#FFFFFF" />
+              <Text className="text-white text-xs font-bold">
+                {data?.mine ? "Ubah Ulasan" : "Tulis Ulasan"}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* SEBARAN BINTANG */}
