@@ -7,27 +7,9 @@ import { useRouter } from 'expo-router';
 import { TopAppBar } from '../components/TopAppBar';
 import GlassCard from '../components/GlassCard';
 import { useThemeMode } from '../store/theme-store';
-import { tr, useLanguage } from '../store/language-store';
+import { useLanguage } from '../store/language-store';
 import { getApiBaseUrl, pesanErrorStatus } from '../lib/api';
-import { formatIdr, formatDateShortId } from '../lib/format';
-
-function labelVoucher(v) {
-  if (v.tipe === 'persen') return `${v.nilai}%`;
-  if (v.tipe === 'ongkir') return tr('Gratis Ongkir');
-  return formatIdr(v.nilai);
-}
-
-// Syarat disusun dari potongan yang sudah diterjemahkan (bukan template utuh)
-// supaya bahasa Inggris tidak jatuh ke MyMemory.
-function syaratVoucher(v) {
-  const bagian = [];
-  if (Number(v.min_belanja) > 0) bagian.push(`${tr('Min. belanja')} ${formatIdr(v.min_belanja)}`);
-  if (v.maks_diskon) bagian.push(`${tr('Maks. potongan')} ${formatIdr(v.maks_diskon)}`);
-  if (v.reset_harian) bagian.push(tr('Sekali per hari'));
-  if (v.sisa_kuota != null) bagian.push(`${tr('Sisa')} ${v.sisa_kuota} ${tr('pemakaian')}`);
-  if (v.berakhir) bagian.push(`${tr('Berlaku s/d')} ${formatDateShortId(v.berakhir)}`);
-  return bagian;
-}
+import { voucherSyarat, voucherNominal, voucherJenis } from '../lib/voucher';
 
 export default function VoucherScreen() {
   const router = useRouter();
@@ -132,14 +114,14 @@ export default function VoucherScreen() {
           </GlassCard>
         ) : (
           items.map((v) => {
-            const syarat = syaratVoucher(v);
+            const syarat = voucherSyarat(v);
             const disalin = copied === v.kode;
             return (
               <GlassCard key={v.kode} isDark={isDark} radius={20} style={{ marginBottom: 12 }}>
                 <View className="p-4">
                   <View className="flex-row items-center justify-between mb-1">
                     <Text className="text-[11px] font-bold uppercase text-primary dark:text-[#90CAF9]">
-                      {v.tipe === 'ongkir' ? 'Gratis Ongkir' : 'Potongan'}
+                      {voucherJenis(v)}
                     </Text>
                     {v.reset_harian ? (
                       <Text className="text-[11px] text-onSurfaceVariant dark:text-[#90CAF9]">Harian</Text>
@@ -147,7 +129,7 @@ export default function VoucherScreen() {
                   </View>
 
                   <Text className="text-2xl font-black text-onSurface dark:text-[#E3F2FD]">
-                    {labelVoucher(v)}
+                    {voucherNominal(v)}
                   </Text>
 
                   <View className="flex-row items-center gap-2 mt-3">

@@ -5,7 +5,8 @@ import TextInput from '../components/TextInput';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { getApiBaseUrl } from '../lib/api';
+import { getApiBaseUrl, pesanErrorStatus } from '../lib/api';
+import { slugify, hargaKeRupiah, resolveProductImage } from '../lib/product-map';
 import ImageWithFallback from '../components/ImageWithFallback';
 import { useThemeMode } from '../store/theme-store';
 import { useWishlist, addToWishlist, removeFromWishlist } from '../store/wishlist';
@@ -44,22 +45,12 @@ export default function SearchScreen() {
   const { q, brand } = useLocalSearchParams();
 
   const [query, setQuery] = useState(typeof q === 'string' ? q : (typeof brand === 'string' ? brand : ''));
-  const [selectedBrand, setSelectedBrand] = useState(typeof brand === 'string' ? brand : null);
+  const [selectedBrand] = useState(typeof brand === 'string' ? brand : null);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const wishlistIds = new Set(useWishlist().map((w) => w.id));
-
-  useEffect(() => {
-    if (typeof q === 'string') {
-      setQuery(q);
-      setSelectedBrand(null);
-    } else if (typeof brand === 'string') {
-      setSelectedBrand(brand);
-      setQuery('');
-    }
-  }, [q, brand]);
 
   const fetchProducts = useCallback(async () => {
     try {
@@ -69,22 +60,19 @@ export default function SearchScreen() {
       const timeout = setTimeout(() => controller.abort(), 10000);
       const response = await fetch(`${API_URL}/api/product/search`, { signal: controller.signal });
       clearTimeout(timeout);
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
 
       if (response.ok && Array.isArray(data)) {
         const mappedProducts = data.map((item) => {
           try {
-            const rawImage = item?.gambar;
-            const image = typeof rawImage === 'string' && rawImage.trim()
-              ? `data:image/jpeg;base64,${rawImage.trim()}`
-              : (item?.id_produk ? `${API_URL}/api/product/image/${item.id_produk}?v=${Date.now()}` : null);
+            const image = resolveProductImage(item?.gambar, API_URL, { cacheBust: true, fallbackId: item?.id_produk });
             const jenis = item?.jenis || item?.nama || '';
-            const slug = jenis.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+            const slug = slugify(jenis);
             return {
               id: item?.id_produk,
               brand: item?.nama || 'Brand',
               name: jenis || 'Product',
-              price: parseFloat(item?.harga || 0) * 1000000,
+              price: hargaKeRupiah(item?.harga),
               stock: item?.stok ?? 0,
               image,
               slug,
@@ -95,11 +83,11 @@ export default function SearchScreen() {
         }).filter(Boolean);
         setProducts(mappedProducts);
       } else {
-        setError('Gagal memuat produk dari server');
+        setError(pesanErrorStatus(response.status));
       }
     } catch (err) {
       console.error('Error fetching products:', err);
-      setError('Gagal terhubung ke server API produk');
+      setError(pesanErrorStatus(0));
     } finally {
       setLoading(false);
     }

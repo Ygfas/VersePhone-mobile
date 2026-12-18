@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, ScrollView} from 'react-native';
 import Text from '../../components/Text.jsx';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { TopAppBar } from '../../components/TopAppBar';
 import ImageWithFallback from '../../components/ImageWithFallback';
@@ -11,7 +11,6 @@ import { T, useAiTranslatedText } from '../../store/language-store';
 // Halaman khusus Detail Artikel (dibuka dari: kartu artikel di Home)
 export default function ArticlePage() {
   const router = useRouter();
-  const { id } = useLocalSearchParams();
   const article = useCurrentArticle();
   // Judul & isi artikel berasal dari DB (prosa panjang) -> diterjemahkan
   // lewat Gemini lalu di-cache, bukan MyMemory.

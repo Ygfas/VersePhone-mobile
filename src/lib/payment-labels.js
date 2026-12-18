@@ -51,3 +51,10 @@ export function isCod(metode) {
 export function isLimitedMethod(metode) {
   return LIMITED_METHODS.includes(String(metode || '').toLowerCase());
 }
+
+// Total bayar di checkout: subtotal + ongkir + biaya admin - diskon, tidak
+// pernah negatif. Dipisah ke sini supaya bisa diuji tanpa device.
+export function hitungTotalBayar({ subtotal = 0, ongkir = 0, adminFee = 0, diskon = 0 }) {
+  const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+  return Math.max(0, n(subtotal) + n(ongkir) + n(adminFee) - n(diskon));
+}

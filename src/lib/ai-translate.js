@@ -1,12 +1,9 @@
-// Terjemahan teks panjang dari DB (isi artikel/promo) lewat Gemini + cache.
-// MyMemory di language-store terbatas kuota dan hasilnya kasar untuk paragraf.
+// Terjemahan teks panjang dari DB (isi artikel/promo/deskripsi produk) lewat
+// proxy `/api/ai` di verse-web + cache AsyncStorage. API key Gemini tetap di
+// server; aplikasi tidak menyimpan kunci apa pun.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getApiBaseUrl } from './api';
 
-const API_KEY = process.env.EXPO_PUBLIC_GEMINI_API;
-const MODELS = [
-  process.env.EXPO_PUBLIC_GEMINI_MODEL || 'gemini-3.5-flash-lite',
-  'gemini-3.8-flash',
-];
 const CACHE_KEY = 'verse_ai_tr_v1';
 const MAX_ENTRIES = 300;
 
@@ -44,54 +41,35 @@ function persist() {
   }, 800);
 }
 
-// null = gagal / tidak ada API key: pemanggil pakai teks asli.
+// null = gagal / server tidak terjangkau: pemanggil pakai teks asli.
 export async function aiTranslate(text, targetLang = 'en') {
-  if (!text || typeof text !== 'string' || !API_KEY) return null;
+  if (!text || typeof text !== 'string') return null;
   const key = `${targetLang}:${hash(text)}`;
   await loadCache();
   if (mem.has(key)) return mem.get(key);
   if (inFlight.has(key)) return inFlight.get(key);
 
   const job = (async () => {
-    for (const model of MODELS) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 25000);
-      try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': API_KEY },
-            body: JSON.stringify({
-              contents: [
-                {
-                  role: 'user',
-                  parts: [
-                    {
-                      text:
-                        `Terjemahkan teks berikut ke bahasa Inggris. Balas HANYA hasil ` +
-                        `terjemahan, tanpa tanda kutip dan tanpa penjelasan, pertahankan jeda paragraf.\n\n${text}`,
-                    },
-                  ],
-                },
-              ],
-              generationConfig: { temperature: 0.2, maxOutputTokens: 4096 },
-            }),
-            signal: controller.signal,
-          }
-        );
-        const json = await res.json();
-        const out = json?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('').trim();
-        if (res.ok && out) {
-          mem.set(key, out);
-          persist();
-          return out;
-        }
-      } catch {
-        // Coba model berikutnya.
-      } finally {
-        clearTimeout(timer);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25000);
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/ai`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'translate', text, targetLang }),
+        signal: controller.signal,
+      });
+      const json = await res.json().catch(() => ({}));
+      const out = typeof json?.text === 'string' ? json.text.trim() : '';
+      if (res.ok && out) {
+        mem.set(key, out);
+        persist();
+        return out;
       }
+    } catch {
+      // server tidak terjangkau; pakai teks asli
+    } finally {
+      clearTimeout(timer);
     }
     return null;
   })();

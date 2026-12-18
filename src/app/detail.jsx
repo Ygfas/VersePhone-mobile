@@ -12,13 +12,15 @@ import { useWishlist, addToWishlist, removeFromWishlist } from '../store/wishlis
 import { addToCart } from '../store/cart';
 import { useAuth } from '../store/auth';
 import { useThemeMode } from '../store/theme-store';
-import { tr, useTranslatedText } from '../store/language-store';
+import { tr, useTranslatedText, useAiTranslatedText } from '../store/language-store';
 import { IconButton } from '../components/Button';
 import ProductReviews from '../components/ProductReviews';
 import GlassCard from '../components/GlassCard';
 import ImageWithFallback from '../components/ImageWithFallback';
-import { getApiBaseUrl } from '../lib/api';
+import { getApiBaseUrl, pesanErrorStatus } from '../lib/api';
+import { slugify, hargaKeRupiah, resolveProductImage } from '../lib/product-map';
 import { useVerseAlert } from '../hooks/useVerseAlert';
+import { buatDeskripsiProduk } from '../lib/deskripsi-produk';
 
 export default function Detail() {
   const isDark = useThemeMode();
@@ -26,7 +28,7 @@ export default function Detail() {
   const { alert } = useVerseAlert();
   const { slug } = useLocalSearchParams();
   const insets = useSafeAreaInsets();
-  const [selectedColor, setSelectedColor] = useState('Blue');
+  const [selectedColor, setSelectedColor] = useState('');
   const [selectedRam, setSelectedRam] = useState(null);
   const [selectedRom, setSelectedRom] = useState(null);
   const [showCartSheet, setShowCartSheet] = useState(false);
@@ -38,6 +40,7 @@ export default function Detail() {
 
   // State for product detail from API
   const [product, setProduct] = useState(null);
+  const [rekomendasi, setRekomendasi] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -80,7 +83,8 @@ export default function Detail() {
         const timeout = setTimeout(() => controller.abort(), 8000);
         const response = await fetch(`${API_URL}/api/product/${encodeURIComponent(lookup)}`, { signal: controller.signal });
         clearTimeout(timeout);
-        const data = await response.json();
+        // Server bisa membalas halaman HTML (404 Next / proxy), bukan JSON.
+        const data = await response.json().catch(() => null);
 
         if (response.ok && data) {
           setProduct(data);
@@ -92,7 +96,7 @@ export default function Detail() {
           return;
         } else {
           if (!cached) {
-            setError(data?.error || 'Produk tidak ditemukan');
+            setError(data?.error || pesanErrorStatus(response.ok ? 404 : response.status));
             setLoading(false);
           }
           return;
@@ -115,7 +119,46 @@ export default function Detail() {
 
   useEffect(() => {
     fetchProduct();
+    // fetchProduct sengaja hanya diikat ke slug; fungsi itu didefinisikan di
+    // komponen dan berganti identitas tiap render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
+
+  // Produk lain untuk bagian "Produk Lainnya" (sumber: /api/product).
+  useEffect(() => {
+    if (!product?.id) return;
+    let aktif = true;
+    (async () => {
+      try {
+        const API_URL = getApiBaseUrl();
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 12000);
+        const res = await fetch(`${API_URL}/api/product`, { signal: controller.signal });
+        clearTimeout(timeout);
+        const data = await res.json().catch(() => null);
+        if (!aktif || !res.ok || !Array.isArray(data)) return;
+        const list = data
+          .map((item) => {
+            const jenis = item?.jenis || item?.nama || '';
+            return {
+              id: item?.id_produk,
+              brand: item?.nama || '',
+              name: jenis,
+              price: hargaKeRupiah(item?.harga),
+              image: resolveProductImage(item?.gambar, API_URL),
+              slug: slugify(jenis),
+            };
+          })
+          .filter((x) => x.id !== product.id && x.slug);
+        if (aktif) setRekomendasi(list.slice(0, 10));
+      } catch {
+        // rekomendasi opsional; abaikan kalau jaringan gagal
+      }
+    })();
+    return () => {
+      aktif = false;
+    };
+  }, [product?.id]);
 
   // Animasi bottom sheet (smooth, custom ease)
   const cartSheetAnim = useRef(new Animated.Value(0)).current;
@@ -126,7 +169,6 @@ export default function Detail() {
 
   useEffect(() => {
     if (showCartSheet) {
-      setCartQty(1);
       Animated.parallel([
         Animated.timing(cartSheetAnim, { toValue: 1, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
         Animated.timing(cartBackdropAnim, { toValue: 1, duration: 220, useNativeDriver: true }),
@@ -137,7 +179,6 @@ export default function Detail() {
 
   useEffect(() => {
     if (showBuySheet) {
-      setBuyQty(1);
       Animated.parallel([
         Animated.timing(buySheetAnim, { toValue: 1, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
         Animated.timing(buyBackdropAnim, { toValue: 1, duration: 220, useNativeDriver: true }),
@@ -228,6 +269,13 @@ export default function Detail() {
     const tRemovedWishlist = useTranslatedText('Dihapus dari wishlist');
     const tAddedWishlist = useTranslatedText('Ditambahkan ke wishlist');
     const tUndo = useTranslatedText('Batal');
+    const tDeskripsi = useTranslatedText('Deskripsi Produk');
+    const tLainnya = useTranslatedText('Produk Lainnya');
+
+    // Deskripsi panjang: teks dari admin, atau dibuat otomatis dari spesifikasi.
+    const deskripsiMentah =
+      (product?.deskripsi && String(product.deskripsi).trim()) || buatDeskripsiProduk(product);
+    const deskripsiTampil = useAiTranslatedText(deskripsiMentah);
 
   const hideSnackbar = () => {
       if (snackTimer.current) clearTimeout(snackTimer.current);
@@ -245,10 +293,10 @@ export default function Detail() {
     };
 
     // Derived product data from API or fallback
-    const productName = product?.title || 'Product Name Ultra';
-    const productBrand = product?.brand || 'Brand Name';
-    const productVariant = product?.storage?.[0] ? `${product.storage[0]}` : (product?.specs?.RAM ? `${product.specs.RAM} / ${product.specs['Internal Storage (ROM)'] || ''}` : '12GB/256GB');
-    const productPrice = product?.price ? `Rp ${product.price.toLocaleString('id-ID')}` : 'Rp 21.999.000';
+    const productName = product?.title || product?.brand || 'Produk';
+    const productBrand = product?.brand || '';
+    const productVariant = product?.storage?.[0] ? `${product.storage[0]}` : (product?.specs?.RAM ? `${product.specs.RAM} / ${product.specs['Internal Storage (ROM)'] || ''}` : '');
+    const productPrice = product?.price ? `Rp ${product.price.toLocaleString('id-ID')}` : '-';
     const productStock = product?.stock ?? product?.stok ?? 0;
     const productImage = (() => {
       const raw = product?.image;
@@ -257,36 +305,39 @@ export default function Detail() {
       if (raw.startsWith('http')) return raw;
       return `${getApiBaseUrl()}${raw}`;
     })();
-    const productColors = product?.colors?.length > 0 ? product.colors.map((c, i) => ({ name: c, hex: ['#3B82F6', '#1E293B', '#94A3B8', '#EF4444', '#10B981'][i] || '#3B82F6' })) : [
-      { name: 'Blue', hex: '#3B82F6' },
-      { name: 'Black', hex: '#1E293B' },
-      { name: 'Silver', hex: '#94A3B8' },
-    ];
+    const productColors = (() => {
+      const dariApi = Array.isArray(product?.colors) ? product.colors : [];
+      const dariSpec = String(product?.specs?.['Pilihan Warna'] || '').replace(/^warna\s*/i, '').split(',');
+      const namaList = [...new Set((dariApi.length ? dariApi : dariSpec).map((c) => String(c || '').trim()).filter(Boolean))];
+      const palet = ['#3B82F6', '#1E293B', '#94A3B8', '#EF4444', '#10B981', '#F59E0B'];
+      return namaList.map((name, i) => ({ name, hex: palet[i % palet.length] }));
+    })();
     // RAM / ROM options dari DB (split koma/slash), fallback single value
     const ramOptions = (() => {
       const raw = product?.specs?.RAM || product?.RAM || '';
-      const arr = String(raw).split(/[,/]/).map(s => s.trim()).filter(Boolean);
-      return arr.length ? arr : (productVariant.includes('GB') ? [productVariant.split('/')[0]?.trim() || '12GB'] : ['8GB', '12GB']);
+      return [...new Set(String(raw).split(/[,/]/).map(s => s.trim()).filter(Boolean))];
     })();
     const romOptions = (() => {
       const raw = product?.specs?.['Internal Storage (ROM)'] || product?.storage?.join(',') || product?.ROM || '';
-      const arr = String(raw).split(/[,/]/).map(s => s.trim()).filter(Boolean);
-      return arr.length ? arr : (product?.storage?.length ? product.storage : ['128GB', '256GB']);
+      return [...new Set(String(raw).split(/[,/]/).map(s => s.trim()).filter(Boolean))];
     })();
-    // Gabungkan spesifikasi dari API dengan default jika ada yang kurang
+    // Spesifikasi hanya dari API (tanpa nilai karangan) — baris kosong disembunyikan.
     const apiSpecs = product?.specs || {};
     const productSpecs = [
       { label: 'Brand', value: productBrand },
       { label: 'Model', value: productName },
-      { label: 'Processor', value: apiSpecs['Processor (SoC)'] || 'Snapdragon 8 Gen 3' },
-      { label: 'RAM', value: apiSpecs.RAM || '12 GB' },
-      { label: 'ROM / Storage', value: apiSpecs['Internal Storage (ROM)'] || '256 GB' },
-      { label: 'Layar', value: apiSpecs.Layar || '6.8 inch Dynamic AMOLED 2X' },
-      { label: 'Kamera Utama', value: apiSpecs['Kamera Belakang'] || apiSpecs['Kamera Utama'] || '200 MP + 50 MP + 12 MP + 10 MP' },
-      { label: 'Kamera Depan', value: apiSpecs['Kamera Depan'] || apiSpecs['Selfie Camera'] || '12 MP' },
-      { label: 'Baterai', value: apiSpecs['Kapasitas Baterai'] || '5000 mAh (Fast Charging 45W)' },
-      { label: 'Sistem Operasi', value: apiSpecs['Sistem Operasi'] || 'Android 14, One UI 6.1' },
-    ];
+      { label: 'Processor', value: apiSpecs['Processor (SoC)'] },
+      { label: 'RAM', value: apiSpecs.RAM },
+      { label: 'ROM / Storage', value: apiSpecs['Internal Storage (ROM)'] },
+      { label: 'Layar', value: apiSpecs.Layar },
+      { label: 'Jaringan', value: apiSpecs.Jaringan },
+      { label: 'Kamera Utama', value: apiSpecs['Kamera Belakang'] || apiSpecs['Kamera Utama'] },
+      { label: 'Kamera Depan', value: apiSpecs['Kamera Depan'] || apiSpecs['Selfie Camera'] },
+      { label: 'Baterai', value: apiSpecs['Kapasitas Baterai'] },
+      { label: 'Pengisian Daya', value: apiSpecs['Daya Charging'] },
+      { label: 'Sistem Operasi', value: apiSpecs['Sistem Operasi'] },
+      { label: 'Pilihan Warna', value: productColors.map((c) => c.name).join(', ') },
+    ].filter((row) => row.value && String(row.value).trim() && String(row.value).trim() !== '-');
 
     // Wishlist (tersimpan = bookmark bold, bisa dihapus) — ID sama dengan home screen agar sinkron
         const WISHLIST_ID = product?.id ? `product-${product.id}` : 'product-ultra';
@@ -403,6 +454,7 @@ export default function Detail() {
                         </Text>
 
                         {/* Select Color (3 Warna) */}
+                                      {productColors.length > 0 && (
                                       <View className="mt-3">
                                         <Text className="text-xs text-outline dark:text-[#E3F2FD] mb-1.5 font-medium">{tSelectColor}</Text>
                           <View className="flex-row items-center gap-2 flex-wrap">
@@ -431,8 +483,10 @@ export default function Detail() {
                             })}
                           </View>
                         </View>
+                                      )}
 
                         {/* Pilihan Kapasitas RAM */}
+                        {ramOptions.length > 0 && (
                         <View className="mt-3">
                           <Text className="text-xs text-outline dark:text-[#E3F2FD] mb-1.5 font-medium">Kapasitas RAM</Text>
                           <View className="flex-row flex-wrap gap-2">
@@ -450,8 +504,10 @@ export default function Detail() {
                             })}
                           </View>
                         </View>
+                        )}
 
                         {/* Pilihan Kapasitas ROM */}
+                        {romOptions.length > 0 && (
                         <View className="mt-3">
                           <Text className="text-xs text-outline dark:text-[#E3F2FD] mb-1.5 font-medium">Kapasitas ROM</Text>
                           <View className="flex-row flex-wrap gap-2">
@@ -469,6 +525,7 @@ export default function Detail() {
                             })}
                           </View>
                         </View>
+                        )}
                     </View>
         </GlassCard>
 
@@ -495,8 +552,73 @@ export default function Detail() {
                   </GlassCard>
                 </View>
 
+        {/* DESKRIPSI PRODUK (teks panjang) */}
+        {deskripsiMentah ? (
+          <View>
+            <Text className="text-lg text-onSurface dark:text-[#E3F2FD] font-bold mb-3">{tDeskripsi}</Text>
+            <GlassCard isDark={isDark} radius={16}>
+              <View className="p-4">
+                {String(deskripsiTampil)
+                  .replace(/\r\n/g, '\n')
+                  .split(/\n{2,}/)
+                  .map((par, i) => (
+                    <Text
+                      key={i}
+                      translate={false}
+                      className={`text-sm leading-6 text-onSurface dark:text-[#E3F2FD] ${i > 0 ? 'mt-3' : ''}`}
+                    >
+                      {par}
+                    </Text>
+                  ))}
+              </View>
+            </GlassCard>
+          </View>
+        ) : null}
+
         {/* ULASAN & RATING PRODUK */}
         {product?.id ? <ProductReviews productId={product.id} /> : null}
+
+        {/* PRODUK LAINNYA */}
+        {rekomendasi.length > 0 ? (
+          <View>
+            <Text className="text-lg text-onSurface dark:text-[#E3F2FD] font-bold mb-3">{tLainnya}</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 12, paddingBottom: 4 }}
+            >
+              {rekomendasi.map((item) => (
+                <TouchableOpacity
+                  key={item.id}
+                  activeOpacity={0.85}
+                  onPress={() => router.push(`/detail?slug=${item.slug}`)}
+                >
+                  <GlassCard isDark={isDark} radius={16} style={{ width: 150 }}>
+                    <View className="p-2">
+                      <View className="w-full h-[120px] bg-white dark:bg-[#0F172A] rounded-[12px] overflow-hidden items-center justify-center">
+                        <ImageWithFallback
+                          uri={item.image}
+                          style={{ width: '100%', height: '100%' }}
+                          contentFit="contain"
+                          className="bg-white"
+                        />
+                      </View>
+                      <Text className="text-[11px] text-outline dark:text-[#90CAF9] mt-2" numberOfLines={1}>
+                        {item.brand}
+                      </Text>
+                      <Text className="text-sm font-bold text-onSurface dark:text-[#E3F2FD] mt-0.5" numberOfLines={2}>
+                        {item.name}
+                      </Text>
+                      <Text translate={false} className="text-sm font-bold text-primary dark:text-[#90CAF9] mt-1">
+                        {`Rp ${item.price.toLocaleString('id-ID')}`}
+                      </Text>
+                    </View>
+                  </GlassCard>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
       </ScrollView>
 
       {/* BOTTOM BAR — Wishlist + Keranjang + Beli */}
@@ -514,7 +636,7 @@ export default function Detail() {
               </TouchableOpacity>
               <TouchableOpacity
                 activeOpacity={0.7}
-                onPress={() => setShowCartSheet(true)}
+                onPress={() => { setCartQty(1); setShowCartSheet(true); }}
                 className="flex-1 py-3.5 rounded-full bg-white dark:bg-[#1E293B] border border-primary items-center justify-center flex-row gap-2"
               >
                 <MaterialIcons name="shopping-cart" size={18} color="#2196F3" />
@@ -522,7 +644,7 @@ export default function Detail() {
               </TouchableOpacity>
               <TouchableOpacity
                 activeOpacity={0.85}
-                onPress={() => setShowBuySheet(true)}
+                onPress={() => { setBuyQty(1); setShowBuySheet(true); }}
                 className="flex-1 py-3.5 rounded-full bg-primary items-center justify-center"
               >
                 <Text className="text-white font-bold text-sm">{tBuy}</Text>

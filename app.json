@@ -12,6 +12,7 @@
     },
     "android": {
       "package": "com.versephone.app",
+      "versionCode": 1,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
@@ -35,7 +36,6 @@
           "imageWidth": 120
         }
       ],
-      "expo-video",
       "@react-native-google-signin/google-signin",
       "expo-sharing",
       [
@@ -45,7 +45,9 @@
           "color": "#2196F3",
           "defaultChannel": "pengumuman"
         }
-      ]
+      ],
+      "expo-image",
+      "expo-status-bar"
     ],
     "extra": {
       "Google_client_auth": "56321620017-urs0kl8hr0lghilh2h6sie3o51s3pijv.apps.googleusercontent.com",

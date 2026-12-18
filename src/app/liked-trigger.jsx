@@ -4,7 +4,6 @@ import Text from '../components/Text.jsx';
 import { useRouter } from 'expo-router';
 import { IconButton, Button } from '../components/Button';
 import { Card } from '../components/Card';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { T } from '../store/language-store';
 
 export default function LikedTrigger() {

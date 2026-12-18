@@ -1,8 +1,8 @@
 import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { View, Image, Animated, Dimensions, Platform } from 'react-native';
+import { View, Image, Animated, Platform } from 'react-native';
 import Text from '../components/Text.jsx';
-import { useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useColorScheme } from 'nativewind';
 import { useThemeMode } from '../store/theme-store';
 import { registerPushToken, listenPushTap } from '../lib/push';
@@ -14,12 +14,12 @@ import { useVerseAlert } from '../hooks/useVerseAlert';
 
 SplashScreen.preventAutoHideAsync();
 
-function CustomSplash({ onFinish }) {
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const progress = useRef(new Animated.Value(0)).current;
+function CustomSplash({ onFinish, ready }) {
+  const [fadeAnim] = useState(() => new Animated.Value(0));
+  const [progress] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
-    Animated.timing(fadeAnim, { toValue: 1, duration: 600, useNativeDriver: true }).start();
+    Animated.timing(fadeAnim, { toValue: 1, duration: 400, useNativeDriver: true }).start();
 
     Animated.loop(
       Animated.sequence([
@@ -27,11 +27,17 @@ function CustomSplash({ onFinish }) {
         Animated.timing(progress, { toValue: 0, duration: 1500, useNativeDriver: false }),
       ])
     ).start();
+  }, [fadeAnim, progress]);
 
-    setTimeout(() => {
-      Animated.timing(fadeAnim, { toValue: 0, duration: 400, useNativeDriver: true }).start(onFinish);
-    }, 3000);
-  }, []);
+  // Splash tampil minimal ~1 dtk (logo sempat terlihat), lalu langsung tutup
+  // begitu app siap — tidak lagi menunggu 3 dtk tetap.
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => {
+      Animated.timing(fadeAnim, { toValue: 0, duration: 300, useNativeDriver: true }).start(onFinish);
+    }, 500);
+    return () => clearTimeout(t);
+  }, [ready, fadeAnim, onFinish]);
 
   return (
     <Animated.View className="flex-1 items-center justify-center bg-[#f9f9f9]" style={{ opacity: fadeAnim }}>
@@ -66,15 +72,14 @@ export default function RootLayout() {
   const [appReady, setAppReady] = useState(false);
   const [splashFinished, setSplashFinished] = useState(false);
   const { alertConfig, hide } = useVerseAlert();
+  const finishSplash = useCallback(() => setSplashFinished(true), []);
 
   useEffect(() => {
     setColorScheme(isDark ? 'dark' : 'light');
-    const prepare = async () => {
-      await new Promise(resolve => setTimeout(resolve, 500));
-      setAppReady(true);
+    (async () => {
       await SplashScreen.hideAsync();
-    };
-    prepare();
+      setAppReady(true);
+    })();
   }, [isDark, setColorScheme]);
 
   // Daftarkan HP untuk notifikasi (push) & tangani tap notifikasi.
@@ -87,7 +92,7 @@ export default function RootLayout() {
   }, []);
 
   if (!splashFinished) {
-    return <CustomSplash onFinish={() => setSplashFinished(true)} />;
+    return <CustomSplash ready={appReady} onFinish={finishSplash} />;
   }
 
   return (

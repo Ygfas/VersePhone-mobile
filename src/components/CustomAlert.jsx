@@ -1,10 +1,10 @@
-import { View, Animated, Modal, TouchableOpacity, StyleSheet, Pressable } from 'react-native';
+import { View, Animated, Modal, TouchableOpacity, Pressable } from 'react-native';
 import Text from './Text.jsx';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 export default function CustomAlert({ visible, title, message, buttons, onClose, variant = 'default', icon }) {
-  const anim = useRef(new Animated.Value(0)).current;
+  const [anim] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (visible) {
@@ -12,7 +12,7 @@ export default function CustomAlert({ visible, title, message, buttons, onClose,
     } else {
       Animated.timing(anim, { toValue: 0, duration: 180, useNativeDriver: false }).start();
     }
-  }, [visible]);
+  }, [visible, anim]);
 
   const scale = anim.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] });
   const opacity = anim.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });

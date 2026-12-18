@@ -3,8 +3,7 @@ import {
   View,
   TouchableOpacity,
   KeyboardAvoidingView,
-  ScrollView,
-  ActivityIndicator} from 'react-native';
+  ScrollView} from 'react-native';
 import Text from '../components/Text.jsx';
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";

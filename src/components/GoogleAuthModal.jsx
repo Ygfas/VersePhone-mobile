@@ -29,7 +29,7 @@ export function GoogleAuthModal({ visible, onClose, onSuccess }) {
         if (token) {
           onSuccess(token);
         }
-      } catch (e) {
+      } catch {
         // Fallback regex jika URL parsing gagal
         const match = url.match(/[?&]token=([^&]+)/);
         if (match && match[1]) {

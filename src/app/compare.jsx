@@ -13,6 +13,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { TopAppBar } from '../components/TopAppBar';
 import { useThemeMode } from '../store/theme-store';
 import { getApiBaseUrl } from '../lib/api';
+import { hargaKeRupiah, resolveProductImage, slugify } from '../lib/product-map';
 import { tr } from '../store/language-store';
 
 const SPEC_ROWS = [
@@ -28,19 +29,62 @@ const SPEC_ROWS = [
   { key: 'warna', label: 'Warna', format: (v) => v || '-' },
 ];
 
-const priceOf = (item) => Math.round(parseFloat(item?.harga || 0) * 1000000) || 0;
+const priceOf = (item) => hargaKeRupiah(item?.harga);
 const rupiah = (n) => `Rp ${Number(n || 0).toLocaleString('id-ID')}`;
-const slugify = (value) =>
-  String(value || '')
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
 
 function specValue(item, key) {
   if (!item) return '-';
   if (key === 'RAM') return item.RAM ? `${item.RAM} GB` : '-';
   return item[key] ? String(item[key]) : '-';
+}
+
+function PhoneHeader({ item, placeholder, onPick, onClear, base, isDark }) {
+  const cardBorder = isDark ? '#334155' : '#DCE7F5';
+  const textMain = isDark ? '#E3F2FD' : '#0F172A';
+  const textSub = isDark ? '#90CAF9' : '#4F453D';
+  return (
+    <View className="items-center" style={{ width: '48%' }}>
+      {item ? (
+        <>
+          <View className="w-full h-28 rounded-[16px] bg-white items-center justify-center overflow-hidden border" style={{ borderColor: cardBorder }}>
+            <Image
+              source={{ uri: resolveProductImage(item.gambar, base, { fallbackId: item.id_produk }) }}
+              resizeMode="contain"
+              style={{ width: '90%', height: '90%' }}
+            />
+          </View>
+          <Text numberOfLines={2} className="text-[12px] font-bold text-center mt-2" style={{ color: textMain }}>
+            {item.jenis || item.nama}
+          </Text>
+          <Text numberOfLines={1} className="text-[10px] text-center mt-0.5" style={{ color: textSub }}>
+            {item.nama}
+          </Text>
+          <Text className="text-[12px] font-extrabold text-primary dark:text-[#90CAF9] mt-1">
+            {rupiah(priceOf(item))}
+          </Text>
+          {onClear ? (
+            <TouchableOpacity onPress={onClear} className="mt-1.5 px-3 py-1 rounded-full bg-primaryContainer dark:bg-[#1E3A5F]">
+              <Text className="text-[10px] font-bold" style={{ color: isDark ? '#E3F2FD' : '#0D47A1' }}>
+                Ganti
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+        </>
+      ) : (
+        <TouchableOpacity
+          onPress={onPick}
+          activeOpacity={0.85}
+          className="w-full h-36 rounded-[16px] items-center justify-center border border-dashed"
+          style={{ borderColor: isDark ? '#475569' : '#B9D4EE', backgroundColor: isDark ? 'rgba(30,41,59,0.5)' : '#F4F9FF' }}
+        >
+          <MaterialIcons name="add-circle-outline" size={28} color={isDark ? '#90CAF9' : '#1976D2'} />
+          <Text className="text-[11px] font-bold mt-1.5" style={{ color: isDark ? '#90CAF9' : '#1976D2' }}>
+            {placeholder}
+          </Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  );
 }
 
 export default function CompareScreen() {
@@ -62,7 +106,7 @@ export default function CompareScreen() {
     (async () => {
       try {
         const res = await fetch(`${base}/api/product`);
-        const data = await res.json();
+        const data = await res.json().catch(() => null);
         if (!alive) return;
         if (!res.ok) throw new Error(data?.error || 'Gagal memuat produk.');
         setProducts(Array.isArray(data) ? data : []);
@@ -107,50 +151,6 @@ export default function CompareScreen() {
   const textMain = isDark ? '#E3F2FD' : '#0F172A';
   const textSub = isDark ? '#90CAF9' : '#4F453D';
 
-  const PhoneHeader = ({ item, placeholder, onPick, onClear }) => (
-    <View className="items-center" style={{ width: '48%' }}>
-      {item ? (
-        <>
-          <View className="w-full h-28 rounded-[16px] bg-white items-center justify-center overflow-hidden border" style={{ borderColor: cardBorder }}>
-            <Image
-              source={{ uri: `${base}${item.gambar || `/api/product/image/${item.id_produk}`}` }}
-              resizeMode="contain"
-              style={{ width: '90%', height: '90%' }}
-            />
-          </View>
-          <Text numberOfLines={2} className="text-[12px] font-bold text-center mt-2" style={{ color: textMain }}>
-            {item.jenis || item.nama}
-          </Text>
-          <Text numberOfLines={1} className="text-[10px] text-center mt-0.5" style={{ color: textSub }}>
-            {item.nama}
-          </Text>
-          <Text className="text-[12px] font-extrabold text-primary dark:text-[#90CAF9] mt-1">
-            {rupiah(priceOf(item))}
-          </Text>
-          {onClear ? (
-            <TouchableOpacity onPress={onClear} className="mt-1.5 px-3 py-1 rounded-full bg-primaryContainer dark:bg-[#1E3A5F]">
-              <Text className="text-[10px] font-bold" style={{ color: isDark ? '#E3F2FD' : '#0D47A1' }}>
-                Ganti
-              </Text>
-            </TouchableOpacity>
-          ) : null}
-        </>
-      ) : (
-        <TouchableOpacity
-          onPress={onPick}
-          activeOpacity={0.85}
-          className="w-full h-36 rounded-[16px] items-center justify-center border border-dashed"
-          style={{ borderColor: isDark ? '#475569' : '#B9D4EE', backgroundColor: isDark ? 'rgba(30,41,59,0.5)' : '#F4F9FF' }}
-        >
-          <MaterialIcons name="add-circle-outline" size={28} color={isDark ? '#90CAF9' : '#1976D2'} />
-          <Text className="text-[11px] font-bold mt-1.5" style={{ color: isDark ? '#90CAF9' : '#1976D2' }}>
-            {placeholder}
-          </Text>
-        </TouchableOpacity>
-      )}
-    </View>
-  );
-
   return (
     <View className="flex-1 bg-surface dark:bg-[#0F172A]">
       <TopAppBar title="Bandingkan HP" showBack />
@@ -183,12 +183,16 @@ export default function CompareScreen() {
             {/* Dua kolom produk */}
             <View className="flex-row justify-between">
               <PhoneHeader
+                base={base}
+                isDark={isDark}
                 item={first}
                 placeholder={tr('Pilih HP pertama')}
                 onPick={() => setPickerFor('first')}
                 onClear={second ? () => setPickerFor('first') : null}
               />
               <PhoneHeader
+                base={base}
+                isDark={isDark}
                 item={second}
                 placeholder={tr('Pilih HP kedua')}
                 onPick={() => setPickerFor('second')}

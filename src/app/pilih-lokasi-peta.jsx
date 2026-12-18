@@ -1,8 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { View, StyleSheet, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
+import { View, StyleSheet, ActivityIndicator } from 'react-native';
 import Text from '../components/Text.jsx';
 import { WebView } from 'react-native-webview';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { TopAppBar } from '../components/TopAppBar';
 import { useThemeMode } from '../store/theme-store';
 import { useRouter } from 'expo-router';
@@ -146,11 +145,12 @@ export default function PilihLokasiPetaScreen() {
   const lang = useLanguage();
   const { user } = useAuth();
   // Bangun ulang HTML hanya saat bahasa berganti, supaya peta tidak reload tiap render.
+  // `lang` sengaja jadi pemicu meski tidak dipakai langsung di callback.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const mapHtml = useMemo(() => buildMapHtml(tr), [lang]);
   const { alert } = useVerseAlert();
   const webViewRef = useRef(null);
   const [loading, setLoading] = useState(true);
-  const [selectedLocation, setSelectedLocation] = useState(null);
 
   useEffect(() => {
     // Set dark mode CSS if needed

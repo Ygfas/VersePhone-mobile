@@ -1,14 +1,13 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { View, ScrollView, Image, TouchableOpacity, Modal, Pressable, FlatList, useWindowDimensions, Animated } from 'react-native';
+import { View, ScrollView, Image, TouchableOpacity, Pressable, useWindowDimensions, Animated, FlatList } from 'react-native';
+
 import Text from '../../components/Text.jsx';
 import TextInput from '../../components/TextInput';
 import { useRouter, useFocusEffect } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getApiBaseUrl, pesanErrorStatus } from '../../lib/api';
-import ImageWithFallback from '../../components/ImageWithFallback';
-import RatingStars from '../../components/RatingStars';
-import GlassCard from '../../components/GlassCard';
+import { slugify, hargaKeRupiah, resolveProductImage } from '../../lib/product-map';
 import { setCurrentArticle } from '../../store/article-view';
 import { setCurrentPromo } from '../../store/promo-view';
 import { useThemeMode } from '../../store/theme-store';
@@ -19,328 +18,16 @@ import { useCart } from '../../store/cart';
 import { useAuth, getAuthHeaders } from '../../store/auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useVerseAlert } from '../../hooks/useVerseAlert';
+import Skeleton from '../../components/home/Skeleton';
+import PesanError from '../../components/home/PesanError';
+import AutoBannerCarousel from '../../components/home/AutoBannerCarousel';
+import ArticleSlider from '../../components/home/ArticleSlider';
+import ProductCard from '../../components/home/ProductCard';
+import VoucherCard from '../../components/home/VoucherCard';
 
-// --- SUB-COMPONENT CARD VIDEO (dimatikan: 4 video ~114MB bikin APK berat) ---
-/*
-function VideoGridCard({ videoSrc, onPress }) {
-  const [status, setStatus] = useState('loading');
-  const player = useVideoPlayer(videoSrc, (player) => {
-    player.loop = true;
-    player.muted = true;
-    player.play();
-  });
+const AnimatedFlatList = Animated.createAnimatedComponent(FlatList);
 
-  // Jaga video agar tetap berputar terus tanpa berhenti (auto replay jika selesai/pause)
-  useEffect(() => {
-    player.play();
-    const subStatus = player.addListener('statusChange', (s) => {
-      setStatus(s.status);
-      if (s.status === 'readyToPlay' || s.status === 'paused') {
-        player.play();
-      }
-    });
-
-    const subEnd = player.addListener('playToEnd', () => {
-      player.replay();
-    });
-
-    return () => {
-      subStatus.remove();
-      subEnd.remove();
-    };
-  }, [player]);
-
-  const isBuffering = status === 'loading' || status === 'idle';
-
-  return (
-    <TouchableOpacity
-      style={{ width: '48.5%' }}
-      className="aspect-video bg-surfaceContainerHighest dark:bg-[#334155] rounded-md items-center justify-center relative overflow-hidden"
-      onPress={onPress}
-      activeOpacity={0.8}
-    >
-      {isBuffering && <Skeleton className="absolute inset-0 rounded-none z-10" />}
-
-      <VideoView
-        style={{ width: '100%', height: '100%' }}
-        player={player}
-        nativeControls={false}
-        contentFit="cover"
-      />
-      {!isBuffering && (
-        <View className="absolute inset-0 items-center justify-center bg-black/20 pointer-events-none" />
-      )}
-    </TouchableOpacity>
-  );
-}
-
-// --- POPUP MODAL VIDEO (Suara Aktif / Unmuted) ---
-function VideoModalPopup({ videoSrc, onClose }) {
-  const player = useVideoPlayer(videoSrc, (player) => {
-    player.loop = true;
-    player.muted = false;
-    player.play();
-  });
-
-  return (
-    <Modal animationType="fade" transparent={true} visible={true} onRequestClose={onClose}>
-      <Pressable
-        className="flex-1 bg-black/80 items-center justify-center p-4"
-        onPress={onClose}
-      >
-        <Pressable
-          className="w-full max-w-lg aspect-video bg-black rounded-xl overflow-hidden justify-center items-center relative"
-          onPress={(e) => e.stopPropagation()}
-        >
-          <VideoView
-            style={{ width: '100%', height: '100%' }}
-            player={player}
-            allowsFullscreen
-            allowsPictureInPicture
-            nativeControls={true}
-            contentFit="contain"
-          />
-          <TouchableOpacity
-            className="absolute top-3 right-3 p-1.5 rounded-full z-10"
-            onPress={onClose}
-          >
-            <MaterialIcons name="close" size={24} color="#FFFFFF" />
-          </TouchableOpacity>
-        </Pressable>
-      </Pressable>
-    </Modal>
-  );
-}
-
-// --- CONTAINER VIDEO GRID ---
-const VideoGrid = ({ onSelectVideo }) => {
-  const videoList = [
-    { id: 1, src: require('../../../assets/video/vivo.mp4') },
-    { id: 2, src: require('../../../assets/video/samsung.mp4') },
-    { id: 3, src: require('../../../assets/video/apple.mp4') },
-    { id: 4, src: require('../../../assets/video/xiaomi.mp4') },
-  ];
-
-  return (
-    <View className="flex">
-      <View className="px-3 flex-row flex-wrap justify-center gap-2 z-0 shadow-md bg-slate-300 dark:bg-[#1E293B] py-4">
-        {videoList.map((item) => (
-          <VideoGridCard
-            key={item.id}
-            videoSrc={item.src}
-            onPress={() => onSelectVideo(item.src)}
-          />
-        ))}
-      </View>
-    </View>
-  );
-};
-*/
-
-// --- AUTO BANNER CAROUSEL ---
-function AutoBannerCarousel({ data }) {
-  const { width, height: screenHeight } = useWindowDimensions();
-  const CAROUSEL_HEIGHT = screenHeight * 0.65;
-  const flatListRef = useRef(null);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const timerRef = useRef(null);
-
-  const count = data.length;
-  const loopData = count ? [...data, ...data, ...data] : [];
-  const MID_OFFSET = count;
-
-  const clearTimer = useCallback(() => {
-    if (timerRef.current) clearInterval(timerRef.current);
-  }, []);
-
-  const startTimer = useCallback(() => {
-    clearTimer();
-    if (!count) return;
-    timerRef.current = setInterval(() => {
-      setActiveIndex((prev) => {
-        const next = prev + 1;
-        const absIndex = MID_OFFSET + (next % count);
-        flatListRef.current?.scrollToIndex({ index: absIndex, animated: true });
-        return next % count;
-      });
-    }, 10000);
-  }, [clearTimer, MID_OFFSET, count]);
-
-  useEffect(() => {
-    if (!count) return;
-    const t = setTimeout(() => {
-      flatListRef.current?.scrollToIndex({ index: MID_OFFSET, animated: false });
-    }, 50);
-    startTimer();
-    return () => {
-      clearTimeout(t);
-      clearTimer();
-    };
-  }, [MID_OFFSET, count, clearTimer, startTimer]);
-
-  const onScrollEnd = (e) => {
-    if (!count) return;
-    const offsetX = e.nativeEvent.contentOffset.x;
-    const rawIndex = Math.round(offsetX / width);
-    const realIndex = rawIndex % count;
-    setActiveIndex(realIndex);
-
-    if (rawIndex < count || rawIndex >= count * 2) {
-      const targetIndex = count + realIndex;
-      flatListRef.current?.scrollToIndex({ index: targetIndex, animated: false });
-    }
-    startTimer();
-  };
-
-  return (
-    <View style={{ width, height: CAROUSEL_HEIGHT, marginBottom: 16 }}>
-      <FlatList
-        ref={flatListRef}
-        data={loopData}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        keyExtractor={(item, i) => `${item.id}-${i}`}
-        getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
-        onMomentumScrollEnd={onScrollEnd}
-        onScrollBeginDrag={clearTimer}
-        renderItem={({ item }) => (
-          <View style={{ width, height: CAROUSEL_HEIGHT, justifyContent: 'center', alignItems: 'center' }}>
-            <Image
-              source={typeof item.image === 'string' ? { uri: item.image } : item.image}
-              style={{ width, height: CAROUSEL_HEIGHT }}
-              resizeMode="cover"
-            />
-          </View>
-        )}
-      />
-      <View style={{
-        position: 'absolute', bottom: 10,
-        flexDirection: 'row', alignSelf: 'center', gap: 6,
-      }}>
-        {data.map((_, i) => (
-          <View
-            key={i}
-            style={{
-              width: activeIndex === i ? 20 : 6,
-              height: 6,
-              borderRadius: 3,
-              backgroundColor: activeIndex === i ? '#fff' : 'rgba(255,255,255,0.5)',
-            }}
-          />
-        ))}
-      </View>
-    </View>
-  );
-}
-
-// --- SKELETON SHIMMER (placeholder saat konten masih load) ---
-function Skeleton({ className = '' }) {
-  const [pulse] = useState(() => new Animated.Value(0.5));
-
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 350, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0.5, duration: 350, useNativeDriver: true }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [pulse]);
-
-  return (
-    <Animated.View
-      style={{ opacity: pulse }}
-      className={`bg-slate-200 dark:bg-slate-700 rounded-[8px] ${className}`}
-    />
-  );
-}
-
-// Tampilan error seragam untuk semua bagian di home screen.
-// Gaya mengikuti kartu produk (neumorphism x glassmorphism via GlassCard).
-function PesanError({ pesan }) {
-  const isDarkMode = useThemeMode();
-  return (
-    <View className="w-full px-4 py-3">
-      <GlassCard isDark={isDarkMode} radius={18}>
-        <View className="flex-row items-center gap-3 px-4 py-3.5">
-          <View
-            className="w-10 h-10 rounded-full items-center justify-center"
-            style={{ backgroundColor: isDarkMode ? '#3B1E24' : '#FDE8E8' }}
-          >
-            <MaterialIcons name="cloud-off" size={20} color={isDarkMode ? '#FCA5A5' : '#DC2626'} />
-          </View>
-          <Text className="flex-1 text-sm text-onSurface dark:text-[#E3F2FD]">{pesan}</Text>
-        </View>
-      </GlassCard>
-    </View>
-  );
-}
-
-// --- ARTICLE SLIDER COMPONENT ---
-function ArticleSlider({ articles, onArticlePress, loading, error }) {
-  const isDarkMode = useThemeMode();
-  const { width } = useWindowDimensions();
-  const CARD_WIDTH = width - 32;
-  const tReadMore = useTranslatedText('Baca selengkapnya');
-
-  if (loading) {
-    return (
-      <View className="px-4 flex-row gap-3">
-        {[1, 2].map((i) => (
-          <View
-            key={i}
-            style={{ width: (CARD_WIDTH - 12) / 2 }}
-            className="bg-surfaceContainerLow dark:bg-[#1E293B] rounded-[12px] overflow-hidden pb-4"
-          >
-            <Skeleton className="w-full h-[200px]" />
-            <View className="p-4 gap-2.5">
-              <Skeleton className="w-3/4 h-5" />
-              <Skeleton className="w-full h-3.5" />
-              <Skeleton className="w-2/3 h-3.5" />
-              <Skeleton className="w-24 h-4 mt-1" />
-            </View>
-          </View>
-        ))}
-      </View>
-    );
-  }
-
-  if (error) {
-    return <PesanError pesan={error} />;
-  }
-
-  return (
-    <FlatList
-      horizontal
-      data={articles}
-      keyExtractor={(item, index) => item.id ? String(item.id) : String(index)}
-      showsHorizontalScrollIndicator={false}
-      snapToInterval={CARD_WIDTH + 12}
-      decelerationRate="fast"
-      contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}
-      renderItem={({ item }) => (
-        <TouchableOpacity
-          activeOpacity={0.9}
-          onPress={() => onArticlePress(item)}
-          style={{ width: CARD_WIDTH }}
-          className="bg-surfaceContainerLow dark:bg-[#1E293B] rounded-[12px] overflow-hidden elevation-2 shadow-sm"
-        >
-          <ImageWithFallback uri={item.image} style={{ width: '100%', height: 200 }} />
-          <View className="p-4">
-            <Text className="text-onSurface dark:text-[#E3F2FD] font-bold text-base mb-1" numberOfLines={2}><T>{item.title}</T></Text>
-            <Text className="text-onSurfaceVariant dark:text-[#90CAF9] text-sm" numberOfLines={2}><T>{item.summary}</T></Text>
-            <View className="flex-row items-center mt-3">
-                          <MaterialIcons name="menu-book" size={14} color={isDarkMode ? "#90CAF9" : "#4F453D"} />
-                          <Text className="text-onSurfaceVariant dark:text-[#90CAF9] text-xs ml-1">{tReadMore}</Text>
-                        </View>
-          </View>
-        </TouchableOpacity>
-      )}
-    />
-  );
-}
+const SKELETON_ROWS = [{ id: 'sk-1', __skeleton: true }, { id: 'sk-2', __skeleton: true }, { id: 'sk-3', __skeleton: true }, { id: 'sk-4', __skeleton: true }];
 
 export default function Home() {
   const router = useRouter();
@@ -397,8 +84,8 @@ export default function Home() {
     // Snackbar & Success Popup states (mirip detail screen)
     const [snackbar, setSnackbar] = useState(null);
     const [successPopup, setSuccessPopup] = useState(null);
-    const snackAnim = useRef(new Animated.Value(0)).current;
-    const popupAnim = useRef(new Animated.Value(0)).current;
+    const [snackAnim] = useState(() => new Animated.Value(0));
+    const [popupAnim] = useState(() => new Animated.Value(0));
     const snackTimer = useRef(null);
     const popupTimer = useRef(null);
 
@@ -453,7 +140,6 @@ export default function Home() {
 
     // eslint-disable-next-line no-unused-vars
     const tDetailInfo = useTranslatedText('Detail informasi akan ditampilkan di sini.');
-    const tSearchHistory = useTranslatedText('Pencarian sebelumnya');
     const tClickDetail = useTranslatedText('Klik untuk membaca detail artikel ini.');
 
     // Manfaat berbelanja (info chips)
@@ -479,6 +165,12 @@ export default function Home() {
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsError, setProductsError] = useState(null);
+  // Penanda jumlah item terakhir: dipakai fetch agar tidak memicu fetch ulang
+  // hanya karena state berubah (sebelumnya dependency [products.length] dsb).
+  const productsLenRef = useRef(0);
+  const iklanLenRef = useRef(0);
+  const articlesLenRef = useRef(0);
+  const [voucherHome, setVoucherHome] = useState([]);
 
   // Load cache sementara dari AsyncStorage agar saat refresh/tidak keluar app data langsung tampil tanpa relog/re-fetch terus
   useEffect(() => {
@@ -488,6 +180,7 @@ export default function Home() {
         if (cachedProducts) {
           const parsed = JSON.parse(cachedProducts);
           if (Array.isArray(parsed) && parsed.length > 0) {
+            productsLenRef.current = parsed.length;
             setProducts(parsed);
             setProductsLoading(false);
           }
@@ -496,6 +189,7 @@ export default function Home() {
         if (cachedIklan) {
           const parsed = JSON.parse(cachedIklan);
           if (Array.isArray(parsed) && parsed.length > 0) {
+            iklanLenRef.current = parsed.length;
             setIklan(parsed);
             setIklanLoading(false);
           }
@@ -504,6 +198,7 @@ export default function Home() {
         if (cachedArticles) {
           const parsed = JSON.parse(cachedArticles);
           if (Array.isArray(parsed) && parsed.length > 0) {
+            articlesLenRef.current = parsed.length;
             setArticles(parsed);
             setArticlesLoading(false);
           }
@@ -517,7 +212,7 @@ export default function Home() {
   // MEMANGGIL ENDPOINT API PRODUK NEXT.JS (deklarasi sebelum useEffect agar tidak violate react-hooks/immutability)
   const fetchProducts = useCallback(async () => {
     try {
-      if (products.length === 0) setProductsLoading(true);
+      if (productsLenRef.current === 0) setProductsLoading(true);
       const API_URL = getApiBaseUrl();
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 12000);
@@ -528,18 +223,15 @@ export default function Home() {
       if (response.ok && Array.isArray(data)) {
         const mappedProducts = data.map((item) => {
           try {
-            const rawImage = item?.gambar;
             const API_URL = getApiBaseUrl();
-            const image = typeof rawImage === 'string' && rawImage.trim()
-              ? (rawImage.startsWith('http') ? rawImage : rawImage.startsWith('/') ? `${API_URL}${rawImage}?v=${Date.now()}` : `data:image/jpeg;base64,${rawImage.trim()}`)
-              : null;
+            const image = resolveProductImage(item?.gambar, API_URL, { cacheBust: true });
             const jenis = item?.jenis || item?.nama || '';
-            const slug = jenis.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+            const slug = slugify(jenis);
             return {
               id: item?.id_produk,
               brand: item?.nama || 'Brand',
               name: jenis || 'Product',
-              price: parseFloat(item?.harga || 0) * 1000000,
+              price: hargaKeRupiah(item?.harga),
               stock: item?.stok ?? 0,
               image,
               slug,
@@ -550,25 +242,26 @@ export default function Home() {
             return null;
           }
         }).filter(Boolean);
+        productsLenRef.current = mappedProducts.length;
         setProducts(mappedProducts);
         AsyncStorage.setItem('verse_cache_products', JSON.stringify(mappedProducts)).catch(() => {});
         setProductsError(null);
-      } else if (products.length === 0) {
+      } else if (productsLenRef.current === 0) {
         setProductsError(pesanErrorStatus(response.status));
       }
     } catch (err) {
       console.error('Error fetching products:', err);
-      if (products.length === 0) {
+      if (productsLenRef.current === 0) {
         setProductsError(pesanErrorStatus(0));
       }
     } finally {
       setProductsLoading(false);
     }
-  }, [products.length]);
+  }, []);
 
   const fetchIklan = useCallback(async () => {
     try {
-      if (iklan.length === 0) setIklanLoading(true);
+      if (iklanLenRef.current === 0) setIklanLoading(true);
       const API_URL = getApiBaseUrl();
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 12000);
@@ -585,6 +278,7 @@ export default function Home() {
             image: typeof raw === 'string' && raw.startsWith('/') ? `${API_URL}${raw}` : raw ?? null,
           };
         });
+        iklanLenRef.current = mapped.length;
         setIklan(mapped);
         AsyncStorage.setItem('verse_cache_iklan', JSON.stringify(mapped)).catch(() => {});
       }
@@ -593,11 +287,11 @@ export default function Home() {
     } finally {
       setIklanLoading(false);
     }
-  }, [iklan.length]);
+  }, []);
 
   const fetchArticles = useCallback(async () => {
     try {
-      if (articles.length === 0) setArticlesLoading(true);
+      if (articlesLenRef.current === 0) setArticlesLoading(true);
       const API_URL = getApiBaseUrl();
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 12000);
@@ -634,21 +328,22 @@ export default function Home() {
             };
           }
         });
+        articlesLenRef.current = mappedArticles.length;
         setArticles(mappedArticles);
         AsyncStorage.setItem('verse_cache_articles', JSON.stringify(mappedArticles)).catch(() => {});
         setArticlesError(null);
-      } else if (articles.length === 0) {
+      } else if (articlesLenRef.current === 0) {
         setArticlesError(pesanErrorStatus(response.status));
       }
     } catch (err) {
       console.error('Error fetching articles:', err);
-      if (articles.length === 0) {
+      if (articlesLenRef.current === 0) {
         setArticlesError(pesanErrorStatus(0));
       }
     } finally {
       setArticlesLoading(false);
     }
-  }, [articles.length, tClickDetail]);
+  }, [tClickDetail]);
 
   // Trigger fetch setelah interaksi awal selesai (render cepat, baru load data)
   useEffect(() => {
@@ -663,6 +358,26 @@ export default function Home() {
     const timer = setTimeout(() => { fetchArticles(); }, 50);
     return () => clearTimeout(timer);
   }, [fetchArticles]);
+
+  // Voucher aktif untuk strip promo di beranda.
+  useEffect(() => {
+    let aktif = true;
+    (async () => {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 10000);
+        const res = await fetch(`${getApiBaseUrl()}/api/voucher?all=1`, { signal: controller.signal });
+        clearTimeout(timeout);
+        const data = await res.json().catch(() => null);
+        if (aktif && res.ok && Array.isArray(data?.items)) setVoucherHome(data.items.slice(0, 6));
+      } catch {
+        // strip voucher opsional
+      }
+    })();
+    return () => {
+      aktif = false;
+    };
+  }, []);
 
 
 
@@ -739,6 +454,54 @@ export default function Home() {
     return products;
   }, [products, productTab]);
 
+  // Data grid produk: skeleton saat loading, produk terfilter saat siap.
+  const gridData = productsLoading ? SKELETON_ROWS : filteredProducts;
+
+  const renderProduct = ({ item }) => {
+    if (item.__skeleton) {
+      return (
+        <View className="bg-surface dark:bg-[#0F172A] border border-outlineVariant dark:border-[#334155] rounded-[12px] overflow-hidden" style={{ width: '48%' }}>
+          <View className="w-full h-[180px] bg-white dark:bg-[#1E293B] items-center justify-center">
+            <Skeleton className="w-full h-full rounded-none" />
+          </View>
+          <View className="p-3 gap-2">
+            <Skeleton className="w-3/4 h-4" />
+            <Skeleton className="w-1/2 h-4" />
+            <Skeleton className="w-1/3 h-3" />
+            <Skeleton className="w-1/2 h-3" />
+          </View>
+        </View>
+      );
+    }
+    const wishId = `product-${item.id}`;
+    const isWish = wishlistIds.has(wishId);
+    return (
+      <ProductCard
+        product={item}
+        isDarkMode={isDarkMode}
+        isWish={isWish}
+        onOpen={() => router.push(`/detail?slug=${item.slug}`)}
+        onToggleWish={() => {
+          if (!user) {
+            alert('Login Diperlukan', 'Silakan login terlebih dahulu sebelum menambahkan produk ke wishlist.', [
+              { text: 'Batal', style: 'cancel' },
+              { text: 'Masuk', onPress: () => router.push('/login') },
+            ]);
+            return;
+          }
+          const wItem = { id: wishId, slug: item.slug, brand: item.brand, name: item.name, price: `Rp ${item.price.toLocaleString('id-ID')}`, image: item.image };
+          if (isWish) {
+            removeFromWishlist(wishId);
+            showSnackbar(tRemovedWishlist, () => addToWishlist(wItem));
+          } else {
+            addToWishlist(wItem);
+            showSnackbar(tAddedWishlist, () => removeFromWishlist(wishId));
+            showSuccessPopup(tAddedWishlist);
+          }
+        }}
+      />
+    );
+  };
   return (
     <View className="flex-1 bg-surface dark:bg-[#0F172A] relative">
 
@@ -956,14 +719,25 @@ export default function Home() {
 
 
       {/* MAIN SCROLL CONTENT */}
-                  <Animated.ScrollView
+                  <AnimatedFlatList
+                    data={gridData}
+                    keyExtractor={(item) => String(item.id)}
+                    numColumns={2}
+                    columnWrapperStyle={{ justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: 16 }}
+                    renderItem={renderProduct}
                     contentContainerStyle={{ paddingBottom: 40 }}
                     onScroll={Animated.event(
                       [{ nativeEvent: { contentOffset: { y: scrollY } } }],
                       { useNativeDriver: false }
                     )}
                     scrollEventThrottle={16}
-                  >
+                    showsVerticalScrollIndicator={false}
+                    initialNumToRender={6}
+                    maxToRenderPerBatch={8}
+                    windowSize={7}
+                    removeClippedSubviews
+                    ListHeaderComponent={
+                      <>
                     {/* AUTO BANNER CAROUSEL */}
                     <AutoBannerCarousel data={carouselData} />
 
@@ -999,6 +773,36 @@ export default function Home() {
                                   </View>
                       </View>
                     </Animated.View>
+
+                    {/* VOUCHER & PROMO — strip dari /api/voucher?all=1 */}
+                    {voucherHome.length > 0 && (
+                      <View className="mt-4 mb-6">
+                        <View className="flex-row items-center justify-between px-4 mb-3">
+                          <View className="flex-row items-center gap-2">
+                            <MaterialIcons name="local-offer" size={18} color={isDarkMode ? '#90CAF9' : '#0D47A1'} />
+                            <Text className="text-base font-bold text-onSurface dark:text-[#E3F2FD]">Voucher & Promo</Text>
+                          </View>
+                          <TouchableOpacity onPress={() => router.push('/voucher')} activeOpacity={0.8} className="flex-row items-center">
+                            <Text className="text-xs font-bold text-primary dark:text-[#90CAF9]">Lihat Semua</Text>
+                            <MaterialIcons name="chevron-right" size={16} color={isDarkMode ? '#90CAF9' : '#2196F3'} />
+                          </TouchableOpacity>
+                        </View>
+                        <ScrollView
+                          horizontal
+                          showsHorizontalScrollIndicator={false}
+                          contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}
+                        >
+                          {voucherHome.map((v) => (
+                            <VoucherCard
+                              key={v.kode}
+                              voucher={v}
+                              isDark={isDarkMode}
+                              onPress={() => router.push('/voucher')}
+                            />
+                          ))}
+                        </ScrollView>
+                      </View>
+                    )}
 
                     {/* VIDEO GRID (dimatikan)
                     <VideoGrid onSelectVideo={(src) => setSelectedVideo(src)} />
@@ -1133,104 +937,11 @@ export default function Home() {
           </ScrollView>
         </View>
 
-        <View className="px-4 flex-row flex-wrap justify-between gap-y-4 mt-4 mb-4 z-0">
-                          {productsLoading ? (
-                            [1, 2, 3, 4].map((i) => (
-                              <View key={`skeleton-${i}`} className="bg-surface dark:bg-[#0F172A] border border-outlineVariant dark:border-[#334155] rounded-[12px] overflow-hidden w-[48%]">
-                                <View className="w-full h-[180px] bg-white dark:bg-[#1E293B] items-center justify-center">
-                                  <Skeleton className="w-full h-full rounded-none" />
-                                </View>
-                                <View className="p-3 gap-2">
-                                  <Skeleton className="w-3/4 h-4" />
-                                  <Skeleton className="w-1/2 h-4" />
-                                  <Skeleton className="w-1/3 h-3" />
-                                  <Skeleton className="w-1/2 h-3" />
-                                </View>
-                              </View>
-                            ))
-                          ) : filteredProducts.length > 0 ? (
-                            filteredProducts.map((product) => {
-                              const wishId = `product-${product.id}`;
-                              const isWish = wishlistIds.has(wishId);
-                              return (
-                              <GlassCard
-                                key={product.id}
-                                isDark={isDarkMode}
-                                radius={16}
-                                style={{ width: '48%' }}
-                              >
-                                {/* GAMBAR DI ATAS — contain agar tidak terpotong */}
-                                <View className="w-full h-[176px] bg-white dark:bg-[#0F172A] relative overflow-hidden">
-                                  <TouchableOpacity activeOpacity={0.85} onPress={() => router.push(`/detail?slug=${product.slug}`)} style={{ width: '100%', height: '100%' }}>
-                                    <ImageWithFallback
-                                      uri={product.image}
-                                      style={{ width: '100%', height: '100%' }}
-                                      contentFit="contain"
-                                      className="bg-white"
-                                    />
-                                  </TouchableOpacity>
-                                  {/* WISHLIST — chip kaca di atas gambar */}
-                                  <TouchableOpacity
-                                    onPress={() => {
-                                      if (!user) {
-                                        alert('Login Diperlukan', 'Silakan login terlebih dahulu sebelum menambahkan produk ke wishlist.', [
-                                          { text: 'Batal', style: 'cancel' },
-                                          { text: 'Masuk', onPress: () => router.push('/login') },
-                                        ]);
-                                        return;
-                                      }
-                                      const item = { id: wishId, slug: product.slug, brand: product.brand, name: product.name, price: `Rp ${product.price.toLocaleString('id-ID')}`, image: product.image };
-                                      if (isWish) {
-                                        removeFromWishlist(wishId);
-                                        showSnackbar(tRemovedWishlist, () => addToWishlist(item));
-                                      } else {
-                                        addToWishlist(item);
-                                        showSnackbar(tAddedWishlist, () => removeFromWishlist(wishId));
-                                        showSuccessPopup(tAddedWishlist);
-                                      }
-                                    }}
-                                    activeOpacity={0.8}
-                                    className={`absolute top-2 right-2 w-8 h-8 rounded-full items-center justify-center ${isWish ? 'bg-primary' : 'bg-white/70 border border-white'}`}
-                                    style={isWish ? undefined : {
-                                      shadowColor: '#0D47A1',
-                                      shadowOpacity: 0.14,
-                                      shadowRadius: 6,
-                                      shadowOffset: { width: 0, height: 2 },
-                                      elevation: 2,
-                                    }}
-                                  >
-                                    <MaterialIcons name={isWish ? 'favorite' : 'favorite-border'} size={16} color={isWish ? '#FFFFFF' : '#0D47A1'} />
-                                  </TouchableOpacity>
-                                </View>
-
-                                <TouchableOpacity activeOpacity={0.85} onPress={() => router.push(`/detail?slug=${product.slug}`)} className="px-3 pt-2.5 pb-3" style={{ gap: 3 }}>
-                                  <Text className="text-[10px] uppercase tracking-wide text-onSurfaceVariant dark:text-[#90CAF9] font-semibold" numberOfLines={1}>
-                                    {product.brand}
-                                  </Text>
-                                  <Text className="text-onSurface dark:text-[#E3F2FD] font-bold text-[13px] leading-[17px]" numberOfLines={2}>
-                                    {product.name}
-                                  </Text>
-                                  <View className="flex-row items-center" style={{ gap: 4 }}>
-                                    <RatingStars value={product.rating} size={11} />
-                                    <Text className="text-[10px] text-outline dark:text-[#9CA3AF]" numberOfLines={1}>
-                                      {product.reviewCount > 0
-                                        ? `${product.rating.toFixed(1)} (${product.reviewCount})`
-                                        : <T>Belum ada ulasan</T>}
-                                    </Text>
-                                  </View>
-                                  <Text className="text-primary dark:text-[#90CAF9] font-extrabold text-[15px]">
-                                    Rp {product.price.toLocaleString('id-ID')}
-                                  </Text>
-                                  <Text className="text-[10px] text-outline dark:text-[#9CA3AF]">
-                                    <T>Stok</T> {product.stock} <T>unit</T>
-                                  </Text>
-                                </TouchableOpacity>
-                              </GlassCard>
-                              );
-                            })
-                          ) : (
-                    <View className="w-full">
-                      {productsError ? (
+                        <View style={{ height: 16 }} />
+                      </>
+                    }
+                    ListEmptyComponent={
+                      productsError ? (
                         <PesanError pesan={productsError} />
                       ) : (
                         <View className="w-full px-4 py-8 items-center">
@@ -1238,12 +949,9 @@ export default function Home() {
                             <T>Tidak ada produk tersedia</T>
                           </Text>
                         </View>
-                      )}
-                    </View>
-                  )}
-                </View>
-
-        {/* ARTIKEL ACCORDION SLIDER (AMBIL DATA DARI ENDPOINT DB) */}
+                      )
+                    }
+                    ListFooterComponent={
                 <View className="mb-10 z-0">
                   <Text className="px-4 mb-3 text-onSurface dark:text-[#E3F2FD] font-bold text-base">{tArticle}</Text>
                   <ArticleSlider
@@ -1257,17 +965,10 @@ export default function Home() {
                   />
                 </View>
 
-      </Animated.ScrollView>
+                    }
+                  />
 
-      {/* MODAL POPUP VIDEO (dimatikan)
-      {selectedVideo && (
-        <VideoModalPopup
-          videoSrc={selectedVideo}
-          onClose={() => setSelectedVideo(null)}
-        />
-      )}
-      */}
-
+      
       {/* SNACKBAR (UNDO WISHLIST) */}
       {snackbar && (
         <Animated.View

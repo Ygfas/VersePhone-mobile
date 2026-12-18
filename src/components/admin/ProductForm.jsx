@@ -40,6 +40,7 @@ export function ProductForm({
     battery: initialValues.battery || '',
     charging: initialValues.charging || '',
     os: initialValues.os || 'Android',
+    deskripsi: initialValues.deskripsi || '',
   });
 
   const [pickedImage, setPickedImage] = useState(null);
@@ -344,6 +345,46 @@ export function ProductForm({
         {renderInput('battery', 'Baterai', 'Contoh: 5000 mAh')}
         {renderInput('charging', 'Pengisian Daya', 'Contoh: 45W Fast Charging')}
         {renderInput('os', 'Sistem Operasi', 'Contoh: Android 16 / iOS 19')}
+      </View>
+
+      {/* Deskripsi Panjang */}
+      <View
+        style={{
+          backgroundColor: colors.surface,
+          borderWidth: 1,
+          borderColor: colors.border,
+          borderRadius: radius.md,
+          padding: spacing.lg,
+          marginBottom: spacing.lg,
+        }}
+      >
+        <Text style={[typography.h2, { color: colors.text, marginBottom: spacing.xs }]}>
+          Deskripsi Produk
+        </Text>
+        <Text style={[typography.caption, { color: colors.textSecondary, marginBottom: spacing.md }]}>
+          Teks panjang yang tampil di bagian Deskripsi Produk halaman detail. Kosongkan untuk memakai deskripsi otomatis dari spesifikasi.
+        </Text>
+        <TextInput
+          value={form.deskripsi}
+          onChangeText={(t) => setField('deskripsi', t)}
+          placeholder="Tulis penjelasan lengkap produk di sini..."
+          placeholderTextColor={colors.textMuted}
+          multiline
+          textAlignVertical="top"
+          style={[
+            typography.body,
+            {
+              minHeight: 150,
+              backgroundColor: colors.surface,
+              borderWidth: 1,
+              borderColor: colors.border,
+              borderRadius: radius.sm,
+              paddingHorizontal: spacing.md,
+              paddingVertical: spacing.sm,
+              color: colors.text,
+            },
+          ]}
+        />
       </View>
 
       <TouchableOpacity

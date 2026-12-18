@@ -185,10 +185,10 @@ export default function SupportChat() {
     router.push('/pusat-bantuan');
   };
 
-  const openFaq = (q) => {
+  const openFaq = useCallback((q) => {
     closeSupportChat();
     router.push({ pathname: '/pusat-bantuan', params: { q } });
-  };
+  }, [router]);
 
   const botBg = isDark ? 'rgba(30,41,59,0.9)' : 'rgba(255,255,255,0.92)';
   const botBorder = isDark ? 'rgba(71,85,105,0.65)' : 'rgba(255,255,255,0.95)';
@@ -267,7 +267,7 @@ export default function SupportChat() {
         </View>
       );
     },
-    [isDark]
+    [isDark, botBg, botBorder, botText, openFaq]
   );
 
   const shell = isDark ? ['#22304A', '#16233A'] : ['#FFFFFF', '#EAF2FC'];

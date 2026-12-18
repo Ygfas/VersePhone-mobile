@@ -1,27 +1,28 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 let alertConfig = null;
 const listeners = new Set();
 
 const broadcast = (cfg) => {
   alertConfig = cfg;
-  listeners.forEach((fn) => fn(cfg));
+  listeners.forEach((fn) => fn());
 };
 
+const subscribe = (fn) => {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+};
+
+const getSnapshot = () => alertConfig;
+
 export function useVerseAlert() {
-  const [config, setConfig] = useState(alertConfig);
+  const config = useSyncExternalStore(subscribe, getSnapshot);
 
   const alert = useCallback((title, message, buttons = [{ text: 'OK' }]) => {
     broadcast({ title, message, buttons });
   }, []);
 
   const hide = useCallback(() => broadcast(null), []);
-
-  useEffect(() => {
-    listeners.add(setConfig);
-    setConfig(alertConfig);
-    return () => listeners.delete(setConfig);
-  }, []);
 
   return { alertConfig: config, alert, hide };
 }

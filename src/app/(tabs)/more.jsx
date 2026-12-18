@@ -6,15 +6,10 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { TopAppBar } from '../../components/TopAppBar';
 import { useThemeMode, setDarkMode } from '../../store/theme-store';
-import { T, useLanguage, setLanguage, useTranslatedText } from '../../store/language-store';
+import { useLanguage, setLanguage, useTranslatedText } from '../../store/language-store';
 import { useAuth, logout, checkSession, getAuthHeaders } from '../../store/auth';
 import { getApiBaseUrl } from '../../lib/api';
 import { useVerseAlert } from '../../hooks/useVerseAlert';
-
-
-import { Platform } from 'react-native';
-import { BlurView } from 'expo-blur';
-import { LinearGradient } from 'expo-linear-gradient';
 
 // --- ROW MENU SETTINGS ---
 function SettingsRow({ icon, title, value, onPress, right, isLast = false }) {

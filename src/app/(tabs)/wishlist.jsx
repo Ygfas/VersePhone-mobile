@@ -107,7 +107,6 @@ export default function Wishlist() {
   const items = useWishlist();
   const auth = useAuth();
   const user = auth?.user;
-  const router = useRouter();
   const isDark = useThemeMode();
   const [query, setQuery] = useState('');
   const tTitle = useTranslatedText('Wishlist Kosong');

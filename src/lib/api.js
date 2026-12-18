@@ -51,8 +51,20 @@ export function getApiBaseUrl() {
   const fallback =
     process.env.EXPO_PUBLIC_API_URL3 ??
     process.env.EXPO_PUBLIC_API_URL2 ??
-    process.env.EXPO_PUBLIC_API_URL ??
-    'http://localhost:3000';
+    process.env.EXPO_PUBLIC_API_URL;
+
+  if (!fallback) {
+    // Build produksi tanpa URL = aplikasi tidak bisa menghubungi server.
+    if (!__DEV__) {
+      console.error('[api] EXPO_PUBLIC_API_URL belum di-set saat build rilis; API tidak akan terjangkau.');
+    }
+    return 'http://localhost:3000';
+  }
+
+  // Rilis Android memblokir HTTP polos (cleartext), jadi produksi wajib HTTPS.
+  if (!__DEV__ && !fallback.startsWith('https://')) {
+    console.error('[api] URL produksi harus https://, sekarang:', fallback);
+  }
   if (__DEV__) console.warn('[api] hostUri tidak mengandung IPv4:', hostUri, '-> fallback', fallback);
   return fallback;
 }

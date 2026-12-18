@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getApiBaseUrl } from '../lib/api';
+import { slugify } from '../lib/product-map';
 
 // Store wishlist per pengguna dengan persistensi AsyncStorage & localStorage
 let currentUserKey = 'guest';
@@ -111,7 +112,7 @@ function fromServer(r) {
   return {
     id: `product-${idProduk}`,
     id_produk: idProduk,
-    slug: String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
+    slug: slugify(name),
     brand: r.brand || '',
     name,
     price: `Rp ${Number(r.harga || 0).toLocaleString('id-ID')}`,

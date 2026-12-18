@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { View, ScrollView, TouchableOpacity, Modal, Pressable } from 'react-native';
 import Text from '../components/Text.jsx';
 import TextInput from '../components/TextInput';
@@ -18,51 +18,34 @@ export default function AlamatPengirimanScreen() {
   const { alert } = useVerseAlert();
   const { user } = useAuth();
   const addresses = useAddresses();
-  const [showAddModal, setShowAddModal] = useState(false);
+  // Lokasi dari peta (kalau ada) dibaca sekali saat mount, langsung buka form.
+  const [pending] = useState(() => getPendingMapLocation());
+  const [showAddModal, setShowAddModal] = useState(!!pending);
   const [editingAddress, setEditingAddress] = useState(null);
   const [detectingLocation, setDetectingLocation] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
-    label: 'Rumah',
-    detail: '',
+    label: pending?.label || 'Rumah',
+    detail: pending?.detail || '',
     isDefault: false,
   });
 
-  useEffect(() => {
-    const pending = getPendingMapLocation();
-    if (pending) {
-      setFormData(prev => ({
-        ...prev,
-        detail: pending.detail,
-        label: pending.label || prev.label,
-      }));
-      setShowAddModal(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (editingAddress) {
-      setFormData(prev => ({
-        ...prev,
-        name: editingAddress.name,
-        phone: editingAddress.phone,
-        label: editingAddress.label,
-        detail: editingAddress.detail,
-        isDefault: editingAddress.isDefault,
-      }));
-    } else {
-      setFormData({ name: '', phone: '', label: 'Rumah', detail: '', isDefault: false });
-    }
-  }, [editingAddress]);
-
   const handleAddAddress = () => {
     setEditingAddress(null);
+    setFormData({ name: '', phone: '', label: 'Rumah', detail: '', isDefault: false });
     setShowAddModal(true);
   };
 
   const handleEditAddress = (addr) => {
     setEditingAddress(addr);
+    setFormData({
+      name: addr.name,
+      phone: addr.phone,
+      label: addr.label,
+      detail: addr.detail,
+      isDefault: addr.isDefault,
+    });
     setShowAddModal(true);
   };
 
@@ -95,7 +78,7 @@ export default function AlamatPengirimanScreen() {
       }
       setShowAddModal(false);
       setEditingAddress(null);
-    } catch (e) {
+    } catch {
       alert('Error', 'Gagal menyimpan alamat');
     }
   };

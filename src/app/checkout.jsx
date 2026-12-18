@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { View, ScrollView, TouchableOpacity, Image, Modal, Pressable, ActivityIndicator } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Image, Modal, ActivityIndicator } from 'react-native';
 import Text from '../components/Text.jsx';
 import TextInput from '../components/TextInput';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import * as Linking from 'expo-linking';
 import { useCart, removeFromCart } from '../store/cart';
 import { useThemeMode } from '../store/theme-store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,7 +11,8 @@ import { useAddresses } from '../store/address';
 import { useAuth } from '../store/auth';
 import { TopAppBar } from '../components/TopAppBar';
 import GlassCard from '../components/GlassCard';
-import { PAYMENT_LIMIT_IDR, isLimitedMethod } from '../lib/payment-labels';
+import { CourierPickerModal, PaymentPickerModal, AddressPickerModal } from '../components/checkout/PickerModals';
+import { PAYMENT_LIMIT_IDR, isLimitedMethod, hitungTotalBayar } from '../lib/payment-labels';
 import { PAYMENT_METHODS } from '../lib/payment-methods';
 import { getApiBaseUrl } from '../lib/api';
 import { buildProofUploadUrl, fetchPaymentStatus, openInChrome, watchPayment } from '../lib/payment';
@@ -61,15 +61,9 @@ export default function CheckoutScreen() {
   const changeQty = (key, next) => setQtyOverrides(prev => ({ ...prev, [key]: clampQty(next) }));
 
   // Address state - use address store
-  const [selectedAddress, setSelectedAddress] = useState(null);
-
-  // Select default address or first address on mount
-  useEffect(() => {
-    if (addresses.length > 0) {
-      const defaultAddr = addresses.find(a => a.isDefault) || addresses[0];
-      setSelectedAddress(prev => prev?.id === defaultAddr.id ? prev : defaultAddr);
-    }
-  }, [addresses]);
+  // Alamat terpilih; kalau belum dipilih pakai alamat utama (atau yang pertama).
+  const [chosenAddress, setChosenAddress] = useState(null);
+  const selectedAddress = chosenAddress ?? (addresses.find(a => a.isDefault) || addresses[0] || null);
 
   const [showAddressModal, setShowAddressModal] = useState(false);
 
@@ -148,7 +142,7 @@ export default function CheckoutScreen() {
   const productsSubtotal = lineItems.reduce((acc, item) => acc + priceOf(item) * item.qty, 0);
   const shippingCost = selectedCourier.price;
   const adminFee = 1000;
-  const totalPayment = Math.max(0, productsSubtotal + shippingCost + adminFee - discount);
+  const totalPayment = hitungTotalBayar({ subtotal: productsSubtotal, ongkir: shippingCost, adminFee, diskon: discount });
   const overPaymentLimit = isLimitedMethod(selectedPayment.id) && totalPayment > PAYMENT_LIMIT_IDR;
 
   const handlePayOrder = () => {
@@ -792,119 +786,41 @@ export default function CheckoutScreen() {
         </View>
       </Modal>
 
-      {/* MODAL COURIER PICKER */}
-      <Modal visible={showCourierModal} transparent animationType="slide">
-        <Pressable className="flex-1 justify-end bg-black/50" onPress={() => setShowCourierModal(false)}>
-          <Pressable className="bg-surface dark:bg-[#0F172A] rounded-t-[24px] p-6 gap-3">
-            <Text className="text-lg font-bold text-onSurface dark:text-[#E3F2FD] mb-2">Pilih Opsi Pengiriman</Text>
-            {couriers.map(c => (
-              <TouchableOpacity
-                key={c.id}
-                onPress={() => {
-                  setSelectedCourier(c);
-                  setShowCourierModal(false);
-                }}
-                className={`p-4 rounded-[16px] border flex-row items-center justify-between ${selectedCourier.id === c.id ? 'border-primary bg-primary/5' : 'border-outlineVariant dark:border-[#334155]'}`}
-              >
-                <View>
-                  <Text className="font-bold text-sm text-onSurface dark:text-[#E3F2FD]">{c.name}</Text>
-                  <Text className="text-xs text-outline dark:text-[#90CAF9] mt-0.5">{c.estimate}</Text>
-                </View>
-                <Text className="font-bold text-sm text-primary">Rp {c.price.toLocaleString('id-ID')}</Text>
-              </TouchableOpacity>
-            ))}
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <CourierPickerModal
+        visible={showCourierModal}
+        onClose={() => setShowCourierModal(false)}
+        couriers={couriers}
+        selectedCourier={selectedCourier}
+        onSelect={(c) => { setSelectedCourier(c); setShowCourierModal(false); }}
+      />
 
-      {/* MODAL PAYMENT PICKER */}
-      <Modal visible={showPaymentModal} transparent animationType="slide">
-        <Pressable className="flex-1 justify-end bg-black/50" onPress={() => setShowPaymentModal(false)}>
-          <Pressable className="bg-surface dark:bg-[#0F172A] rounded-t-[24px] p-6 max-h-[80%]">
-            <Text className="text-lg font-bold text-onSurface dark:text-[#E3F2FD] mb-4">Pilih Metode Pembayaran</Text>
-            <ScrollView contentContainerStyle={{ gap: 10 }}>
-              {paymentMethods.map(p => (
-                <TouchableOpacity
-                  key={p.id}
-                  onPress={() => {
-                    if (isLimitedMethod(p.id) && totalPayment > PAYMENT_LIMIT_IDR) {
-                      alert(
-                        'Metode Tidak Tersedia',
-                        `${p.name} ${tr('dibatasi maksimal Rp')} ${PAYMENT_LIMIT_IDR.toLocaleString('id-ID')} ${tr('untuk pesanan ini. Pilih transfer bank atau kartu.')}`
-                      );
-                      return;
-                    }
-                    setSelectedPayment(p);
-                    setShowPaymentModal(false);
-                  }}
-                  className={`p-4 rounded-[16px] border flex-row items-center gap-3 ${selectedPayment.id === p.id ? 'border-primary bg-primary/5' : 'border-outlineVariant dark:border-[#334155]'}`}
-                >
-                  <MaterialIcons name={p.icon} size={24} color="#2196F3" />
-                  <View className="flex-1">
-                    <Text className="text-xs text-outline">{p.group}</Text>
-                    <Text className="font-bold text-sm text-onSurface dark:text-[#E3F2FD]">{p.name}</Text>
-                  </View>
-                  {selectedPayment.id === p.id && <MaterialIcons name="check-circle" size={20} color="#2196F3" />}
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <PaymentPickerModal
+        visible={showPaymentModal}
+        onClose={() => setShowPaymentModal(false)}
+        paymentMethods={paymentMethods}
+        selectedPayment={selectedPayment}
+        onSelect={(p) => {
+          if (isLimitedMethod(p.id) && totalPayment > PAYMENT_LIMIT_IDR) {
+            alert(
+              'Metode Tidak Tersedia',
+              `${p.name} ${tr('dibatasi maksimal Rp')} ${PAYMENT_LIMIT_IDR.toLocaleString('id-ID')} ${tr('untuk pesanan ini. Pilih transfer bank atau kartu.')}`
+            );
+            return;
+          }
+          setSelectedPayment(p);
+          setShowPaymentModal(false);
+        }}
+      />
 
-      {/* MODAL ADDRESS PICKER */}
-            <Modal visible={showAddressModal} transparent animationType="slide">
-              <Pressable className="flex-1 justify-end bg-black/50" onPress={() => setShowAddressModal(false)}>
-                <Pressable className="bg-surface dark:bg-[#0F172A] rounded-t-[24px] p-6 gap-3">
-                  <Text className="text-lg font-bold text-onSurface dark:text-[#E3F2FD] mb-2">Pilih Alamat Pengiriman</Text>
-                  {addresses.length > 0 ? (
-                    addresses.map(addr => {
-                      const isSelected = selectedAddress && selectedAddress.id === addr.id;
-                      return (
-                        <TouchableOpacity
-                          key={addr.id}
-                          onPress={() => {
-                            setSelectedAddress(addr);
-                            setShowAddressModal(false);
-                          }}
-                          className={`p-4 rounded-[16px] border ${isSelected ? 'border-primary bg-primary/10' : 'border-outlineVariant dark:border-[#334155] bg-surfaceContainerLow dark:bg-[#0F172A]'}`}
-                        >
-                          <View className="flex-row items-center justify-between mb-1">
-                            <View className="flex-row items-center gap-2">
-                              <Text className="font-bold text-sm text-onSurface dark:text-[#E3F2FD]">{addr.name}</Text>
-                              <View className={`px-2 py-0.5 rounded ${isSelected ? 'bg-primary' : 'bg-surfaceContainerHigh'}`}>
-                                <Text className={`text-[10px] font-bold ${isSelected ? 'text-white' : 'text-outline'}`}>{addr.label}</Text>
-                              </View>
-                            </View>
-                            {isSelected && <MaterialIcons name="check-circle" size={20} color="#2196F3" />}
-                          </View>
-                          <Text className="text-xs text-onSurfaceVariant dark:text-[#90CAF9] mt-1" numberOfLines={2}>
-                            {addr.detail}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })
-                  ) : (
-                    <View className="items-center py-6">
-                      <MaterialIcons name="location-off" size={48} color="#80756C" />
-                      <Text className="text-sm text-onSurfaceVariant dark:text-[#90CAF9] mt-3 text-center">
-                        Belum ada alamat tersimpan
-                      </Text>
-                      <TouchableOpacity
-                        onPress={() => {
-                          setShowAddressModal(false);
-                          router.push('/alamat-pengiriman');
-                        }}
-                        activeOpacity={0.8}
-                        className="bg-primary px-6 py-2.5 rounded-[12px] mt-4"
-                      >
-                        <Text className="text-white font-bold text-xl px-10">Tambah Alamat</Text>
-                      </TouchableOpacity>
-                    </View>
-                  )}
-                </Pressable>
-              </Pressable>
-            </Modal>
+      <AddressPickerModal
+        visible={showAddressModal}
+        onClose={() => setShowAddressModal(false)}
+        addresses={addresses}
+        selectedAddress={selectedAddress}
+        onSelect={(addr) => { setChosenAddress(addr); setShowAddressModal(false); }}
+        onAddAddress={() => { setShowAddressModal(false); router.push('/alamat-pengiriman'); }}
+      />
+
     </View>
   );
 }

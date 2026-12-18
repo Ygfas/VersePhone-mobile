@@ -33,6 +33,7 @@ assert.ok(dict.size > 600, `kamus terlalu kecil: ${dict.size}`);
 const ID_WORDS = /\b(yang|untuk|tidak|belum|sudah|dengan|dari|atau|anda|kamu|pesanan|produk|alamat|pembayaran|harga|sedang|dalam|juga|hanya|masih|cara|hapus|simpan|cari|lihat|tambah|ubah|pilih|masuk|keluar|ulasan|keranjang|voucher|diskon|ongkir|garansi|toko|ponsel|akun|profil|waktu|tanggal|status|bantuan|kirim|terima|bayar|barang|jumlah|nama|nomor|telepon|kode|riwayat|aplikasi|bahasa|lokasi|peta|kembali|lanjut|selesai|gagal|berhasil|belanja|pengiriman|kecamatan|kelurahan|kota|provinsi|jalan|catatan|menit|minggu|bulan|tahun|bagaimana|mengapa|silakan|maaf|selamat|datang|batas|maksimal|wajib|gratis|segel)\b/i;
 const SKIP = [
   /^[[/]/,
+  /^\.{1,2}\//, // path import relatif
   /^</,
   /DOCTYPE/,
   /^(https?:|mailto:|Bearer|data:image)/,
@@ -48,9 +49,9 @@ function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) {
-      if (['node_modules', 'admin'].includes(e.name)) continue;
+      if (['node_modules', 'admin', '__tests__'].includes(e.name)) continue;
       walk(p, out);
-    } else if (/\.(jsx?|tsx?)$/.test(e.name)) out.push(p);
+    } else if (/\.(jsx?|tsx?)$/.test(e.name) && !/\.test\./.test(e.name)) out.push(p);
   }
   return out;
 }
@@ -59,7 +60,7 @@ const gaps = [];
 for (const file of walk(path.join(root, 'src')).filter((f) => !f.includes(`${path.sep}(admin)`))) {
   const rel = path.relative(root, file).replace(/\\/g, '/');
   // Kamus itu sendiri + util admin/stopword bukan teks layar.
-  if (['src/store/language-store.js', 'src/lib/faq-match.js', 'src/lib/admin-api.js', 'src/lib/ai-translate.js'].includes(rel)) continue;
+  if (['src/store/language-store.js', 'src/lib/faq-match.js', 'src/lib/admin-api.js', 'src/lib/ai-translate.js', 'src/lib/deskripsi-produk.js'].includes(rel)) continue;
   const ast = parse(fs.readFileSync(file, 'utf8'), { sourceType: 'module', plugins: ['jsx', 'typescript'] });
   const consider = (raw) => {
     const key = String(raw).replace(/\s+/g, ' ').trim();

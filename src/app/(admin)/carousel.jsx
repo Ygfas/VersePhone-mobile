@@ -22,6 +22,21 @@ import { useAdminTokens } from '../../theme/tokens';
 import { adminFetch, resolveMediaUrl } from '../../lib/admin-api';
 import { showAdminToast } from '../../store/admin-toast';
 
+function buildFormData(asset) {
+  const fd = new FormData();
+  if (Platform.OS === 'web' && asset.file) {
+    fd.append('gambar', asset.file);
+  } else {
+    const ext = asset.uri.split('.').pop()?.toLowerCase() || 'jpg';
+    fd.append('gambar', {
+      uri: asset.uri,
+      name: `carousel-${Date.now()}.${ext}`,
+      type: asset.mimeType || 'image/jpeg',
+    });
+  }
+  return fd;
+}
+
 // CRUD slide carousel beranda. Tabel `carousel` hanya berisi gambar, jadi
 // "tambah" = pilih gambar lalu unggah, "edit" = ganti gambar.
 export default function AdminCarousel() {
@@ -73,21 +88,6 @@ export default function AdminCarousel() {
     });
     if (res.canceled || !res.assets?.[0]) return null;
     return res.assets[0];
-  };
-
-  const buildFormData = (asset) => {
-    const fd = new FormData();
-    if (Platform.OS === 'web' && asset.file) {
-      fd.append('gambar', asset.file);
-    } else {
-      const ext = asset.uri.split('.').pop()?.toLowerCase() || 'jpg';
-      fd.append('gambar', {
-        uri: asset.uri,
-        name: `carousel-${Date.now()}.${ext}`,
-        type: asset.mimeType || 'image/jpeg',
-      });
-    }
-    return fd;
   };
 
   const handleCreate = async () => {

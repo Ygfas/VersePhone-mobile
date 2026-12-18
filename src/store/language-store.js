@@ -88,6 +88,8 @@ const EN = {
   'Ditambahkan ke wishlist': 'Added to wishlist',
   'Dihapus dari wishlist': 'Removed from wishlist',
   'Menambahkan ke wishlist': 'Adding to wishlist',
+  'Tambah ke wishlist': 'Add to wishlist',
+  'Hapus dari wishlist': 'Remove from wishlist',
   'Tersimpan': 'Saved',
   'Cari produk...': 'Search products...',
   'Cari brand atau jenis produk...': 'Search brand or product type...',
@@ -139,6 +141,7 @@ const EN = {
   'Detail informasi akan ditampilkan di sini.': 'Detailed information will appear here.',
   'Garansi Resmi': 'Official Warranty',
   'Gratis Ongkir': 'Free Shipping',
+  'Gratis': 'Free',
   'Cashback 5%': '5% Cashback',
   'Bisa COD': 'COD Available',
   'Brand': 'Brand',
@@ -789,6 +792,10 @@ const EN = {
   'Salin kode, lalu tempel di halaman checkout sebelum membayar.': 'Copy the code, then paste it on the checkout page before paying.',
   'Belum ada voucher aktif sekarang.': 'There are no active vouchers right now.',
   'Cek lagi nanti atau lihat promo di beranda.': 'Check again later or see promos on the home page.',
+  'Deskripsi Produk': 'Product Description',
+  'Produk Lainnya': 'More Products',
+  'Lihat Semua': 'See All',
+  'Tanpa minimum belanja': 'No minimum spend',
 };
 
 async function readSavedLanguage() {

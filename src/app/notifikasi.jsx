@@ -19,7 +19,7 @@ import { useAuth, getAuthHeaders } from '../store/auth';
 import { getApiBaseUrl } from '../lib/api';
 import { paymentLabel, isCod } from '../lib/payment-labels';
 import { formatDateTimeId } from '../lib/format';
-import { T, useTranslatedText } from '../store/language-store';
+import { useTranslatedText } from '../store/language-store';
 import LoginGate from '../components/LoginGate';
 
 const TYPE_META = {

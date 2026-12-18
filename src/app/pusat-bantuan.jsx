@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, ScrollView, TouchableOpacity } from 'react-native';
 import Text from '../components/Text.jsx';
 import TextInput from '../components/TextInput';
@@ -18,16 +18,9 @@ export default function PusatBantuanScreen() {
   const lang = useLanguage();
   const faqList = lang === 'en' ? FAQS_EN : FAQS;
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(typeof q === 'string' ? q : '');
   const [kategori, setKategori] = useState('Semua');
   const [expanded, setExpanded] = useState(null);
-
-  useEffect(() => {
-    if (typeof q === 'string' && q) {
-      setSearch(q);
-      setKategori('Semua');
-    }
-  }, [q]);
 
   const results = useMemo(() => {
     let list = search.trim() ? searchFaqs(search, faqList) : faqList;

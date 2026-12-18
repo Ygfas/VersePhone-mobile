@@ -2,26 +2,34 @@
 const { defineConfig } = require('eslint/config');
 const expoConfig = require("eslint-config-expo/flat");
 
-// Sisa komponen template create-expo-app yang tidak dipakai layar mana pun.
-// Sudah dikecualikan juga dari tsconfig; hapus filenya lalu hapus daftar ini.
-const DEAD_TEMPLATE_FILES = [
-  "src/components/app-tabs.tsx",
-  "src/components/app-tabs.web.tsx",
-  "src/components/animated-icon.tsx",
-  "src/components/animated-icon.web.tsx",
-  "src/components/themed-text.tsx",
-  "src/components/themed-view.tsx",
-  "src/components/hint-row.tsx",
-  "src/components/web-badge.tsx",
-  "src/components/ui/collapsible.tsx",
-  "src/hooks/use-theme.ts",
-  "src/hooks/use-color-scheme.ts",
-  "src/hooks/use-color-scheme.web.ts",
-];
-
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ["dist/*", ...DEAD_TEMPLATE_FILES],
-  }
+    ignores: ["dist/*", ".expo/*"],
+  },
+  {
+    files: ["**/__tests__/**/*.jsx", "**/*.test.jsx", "jest.setup.js"],
+    languageOptions: {
+      globals: {
+        jest: "readonly",
+        test: "readonly",
+        it: "readonly",
+        expect: "readonly",
+        describe: "readonly",
+        beforeEach: "readonly",
+        afterEach: "readonly",
+        beforeAll: "readonly",
+        afterAll: "readonly",
+        require: "readonly",
+      },
+    },
+  },
+  {
+    rules: {
+      // Rule ini menandai pemanggilan `muat()`/`load()` async di useEffect
+      // seolah setState sinkron; pola fetch-di-effect tetap dipakai.
+      // ponytail: tetap warning supaya setState sinkron yang nyata kelihatan.
+      "react-hooks/set-state-in-effect": "warn",
+    },
+  },
 ]);

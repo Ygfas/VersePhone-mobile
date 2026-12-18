@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { View, TouchableOpacity, ScrollView, Image, Modal, Pressable } from 'react-native';
 import Text from '../components/Text.jsx';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { TopAppBar } from '../components/TopAppBar';
 import { useRouter } from 'expo-router';
 import { useCart, updateCartQty, removeFromCart, toggleCartItemCheck, toggleAllCartCheck, clearCart } from '../store/cart';
