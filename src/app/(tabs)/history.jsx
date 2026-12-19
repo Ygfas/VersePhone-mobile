@@ -16,7 +16,7 @@ import * as Clipboard from 'expo-clipboard';
 import { TopAppBar } from '../../components/TopAppBar';
 import ImageWithFallback from '../../components/ImageWithFallback';
 import { useThemeMode } from '../../store/theme-store';
-import { useAuth } from '../../store/auth';
+import { useAuth, getAuthHeaders } from '../../store/auth';
 import { getApiBaseUrl } from '../../lib/api';
 import {
   buildProofUploadUrl,
@@ -458,7 +458,7 @@ export default function History() {
         const url = `${baseUrl}/api/transaksi?${params.toString()}`;
         const readOrders = async () => {
           const response = await fetch(`${url}&_t=${Date.now()}`, {
-            headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
+            headers: getAuthHeaders({ 'Cache-Control': 'no-cache', Pragma: 'no-cache' }),
           });
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
           const data = await response.json();
@@ -531,7 +531,7 @@ export default function History() {
             try {
               const res = await fetch(`${getApiBaseUrl()}/api/transaksi`, {
                 method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
+                headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                 body: JSON.stringify({
                   order_id: orderId,
                   status: 'Delivered',
