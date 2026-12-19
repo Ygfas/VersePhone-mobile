@@ -10,10 +10,10 @@
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL3": "https://emotion-tameness-cringe.ngrok-free.dev"
+        "EXPO_PUBLIC_API_URL3": "https://verse-phone.vercel.app"
       }
     },
-    "production": {}
+    "production": { "env": { "EXPO_PUBLIC_API_URL3": "https://verse-phone.vercel.app" } }
   },
   "submit": {
     "production": {}

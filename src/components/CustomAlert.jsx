@@ -1,4 +1,4 @@
-import { View, Animated, Modal, TouchableOpacity, Pressable } from 'react-native';
+import { View, Animated, Modal, TouchableOpacity, Pressable, ScrollView } from 'react-native';
 import Text from './Text.jsx';
 import React, { useEffect, useState } from 'react';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
@@ -32,9 +32,9 @@ export default function CustomAlert({ visible, title, message, buttons, onClose,
   return (
     <Modal visible={visible} transparent animationType="fade">
       <Pressable className="flex-1 items-center justify-center bg-black/50 px-6" onPress={onClose}>
-        <Animated.View style={{ transform: [{ scale }], opacity }} className="w-full max-w-[340px]">
+        <Animated.View style={{ transform: [{ scale }], opacity, maxHeight: '85%' }} className="w-full max-w-[340px]">
           <View
-            className="bg-white dark:bg-[#1E293B] rounded-[32px] p-8 overflow-hidden border border-slate-100 dark:border-slate-800"
+            className="bg-white dark:bg-[#1E293B] rounded-[32px] overflow-hidden border border-slate-100 dark:border-slate-800"
             style={{ 
               shadowColor: '#000',
               shadowOffset: { width: 0, height: 16 },
@@ -43,6 +43,7 @@ export default function CustomAlert({ visible, title, message, buttons, onClose,
               elevation: 24 
             }}
           >
+            <ScrollView contentContainerStyle={{ padding: 24 }} showsVerticalScrollIndicator={false} bounces={false}>
             <View className="items-center mb-5">
               <View className={`w-16 h-16 rounded-2xl items-center justify-center mb-4 ${config.iconBg}`}>
                 <MaterialIcons name={finalIcon} size={32} />
@@ -76,6 +77,7 @@ export default function CustomAlert({ visible, title, message, buttons, onClose,
                 </TouchableOpacity>
               ))}
             </View>
+            </ScrollView>
           </View>
         </Animated.View>
       </Pressable>
