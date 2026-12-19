@@ -13,6 +13,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useAdminTokens } from '../../theme/tokens';
 import { formatIdr, toIdr } from '../../lib/format';
 import { resolveMediaUrl } from '../../lib/admin-api';
+import { validateProductForm } from '../../lib/product-form';
 
 const RAM_OPTIONS = ['3', '4', '6', '8', '12', '16', '32'];
 
@@ -89,17 +90,8 @@ export function ProductForm({
   };
 
   const handleSave = () => {
-    const nextErrors = {};
-    if (form.nama.trim().length < 2) nextErrors.nama = 'Nama brand minimal 2 karakter.';
-    if (form.jenis.trim().length < 2) nextErrors.jenis = 'Model / tipe produk minimal 2 karakter.';
-    const hargaNum = Number(form.harga.replace(',', '.'));
-    if (!Number.isFinite(hargaNum) || hargaNum <= 0) {
-      nextErrors.harga = 'Masukkan harga valid dalam juta (mis. 12.5 untuk Rp 12.500.000).';
-    }
-    const stokNum = parseInt(form.stok, 10);
-    if (!Number.isInteger(stokNum) || stokNum < 0) {
-      nextErrors.stok = 'Stok harus bilangan bulat 0 atau lebih.';
-    }
+    if (submitting) return;
+    const { errors: nextErrors, hargaNum, stokNum } = validateProductForm(form);
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);

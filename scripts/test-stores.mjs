@@ -35,9 +35,16 @@ const stubs = {
     export const getLastKnownPositionAsync = async () => null;
   `,
   'expo-crypto': `export const randomUUID = () => '00000000-0000-4000-8000-000000000000';`,
+  'expo-secure-store': `
+    const store = globalThis.__mockSecure;
+    export const setItemAsync = async (k, v) => { store.set(k, v); };
+    export const getItemAsync = async (k) => (store.has(k) ? store.get(k) : null);
+    export const deleteItemAsync = async (k) => { store.delete(k); };
+  `,
 };
 
 globalThis.__mockStorage = storage;
+globalThis.__mockSecure = new Map();
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -61,6 +68,8 @@ registerHooks({
 
 const cart = await import('../src/store/cart.js');
 const auth = await import('../src/store/auth.js');
+const wishlist = await import('../src/store/wishlist.js');
+const searchHistory = await import('../src/store/search-history.js');
 
 const barang = {
   id: 7,
@@ -128,7 +137,49 @@ test('auth: header Bearer ikut token, kosong saat logout', async () => {
     Authorization: 'Bearer tok-abc',
   });
 
+  await new Promise((r) => setTimeout(r, 10));
+  const savedUser = JSON.parse(storage.get('@versephone_auth_v1'));
+  assert.equal(savedUser.user.username, 'budi');
+  assert.equal(savedUser.token, undefined, 'token tidak boleh tersimpan di AsyncStorage');
+  assert.equal(globalThis.__mockSecure.get('@versephone_token_v1'), 'tok-abc', 'token di SecureStore');
+
   auth.clearAuth();
+  await new Promise((r) => setTimeout(r, 10));
   assert.equal(auth.getAuthToken(), null);
+  assert.equal(globalThis.__mockSecure.has('@versephone_token_v1'), false);
   assert.deepEqual(auth.getAuthHeaders({ A: '1' }), { A: '1' });
+});
+
+test('wishlist: tambah tanpa duplikat, hapus, tersimpan', async () => {
+  await wishlist.clearWishlistUser();
+  wishlist.getWishlist().forEach((i) => wishlist.removeFromWishlist(i.id));
+  wishlist.addToWishlist({ id: 'product-1', id_produk: 1, name: 'A' });
+  wishlist.addToWishlist({ id: 'product-1', id_produk: 1, name: 'A' });
+  wishlist.addToWishlist({ id: 'product-2', id_produk: 2, name: 'B' });
+  assert.equal(wishlist.getWishlist().length, 2);
+
+  wishlist.removeFromWishlist('product-1');
+  assert.deepEqual(wishlist.getWishlist().map((i) => i.id), ['product-2']);
+
+  await new Promise((r) => setTimeout(r, 10));
+  const raw = storage.get('verse_wishlist_guest');
+  assert.ok(raw, 'wishlist guest tersimpan di AsyncStorage');
+  assert.equal(JSON.parse(raw)[0].id, 'product-2');
+});
+
+test('search-history: dedupe case-insensitive, max 10, hapus & clear', () => {
+  searchHistory.clearSearchHistory();
+  searchHistory.addSearchHistory('Samsung');
+  searchHistory.addSearchHistory('  samsung ');
+  searchHistory.addSearchHistory('Apple');
+  assert.deepEqual(searchHistory.getSearchHistory(), ['Apple', 'samsung']);
+  assert.equal(searchHistory.getSearchHistory().length, 2);
+
+  for (let i = 0; i < 12; i += 1) searchHistory.addSearchHistory(`hp-${i}`);
+  assert.equal(searchHistory.getSearchHistory().length, 10);
+
+  searchHistory.removeSearchHistory('hp-11');
+  assert.equal(searchHistory.getSearchHistory().includes('hp-11'), false);
+  searchHistory.clearSearchHistory();
+  assert.deepEqual(searchHistory.getSearchHistory(), []);
 });

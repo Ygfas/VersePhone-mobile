@@ -37,6 +37,8 @@ export default function RatingStars({
             key={index}
             activeOpacity={0.7}
             hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+            accessibilityRole="button"
+            accessibilityLabel={`Beri ${index + 1} bintang`}
             onPress={() => onChange && onChange(index + 1)}
           >
             <MaterialIcons

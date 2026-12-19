@@ -9,7 +9,8 @@ import {
   hitungTotalBayar,
   PAYMENT_LIMIT_IDR,
 } from '../src/lib/payment-labels.js';
-import { slugify, hargaKeRupiah, resolveProductImage } from '../src/lib/product-map.js';
+import { slugify, hargaKeRupiah, resolveProductImage, petakanProdukApi, petakanBrandApi } from '../src/lib/product-map.js';
+import { validateProductForm } from '../src/lib/product-form.js';
 
 // --- payment-labels ---
 assert.equal(paymentLabel('cod'), 'COD (Bayar di Tempat)');
@@ -45,6 +46,46 @@ assert.match(resolveProductImage('/api/product/image/3', BASE, { cacheBust: true
 assert.equal(resolveProductImage('QUJD', BASE), 'data:image/jpeg;base64,QUJD');
 assert.equal(resolveProductImage(null, BASE, { fallbackId: 9 }), `${BASE}/api/product/image/9`);
 assert.equal(resolveProductImage('', BASE), null);
+
+// --- petakanProdukApi / petakanBrandApi ---
+{
+  const api = [
+    { id_produk: 1, nama: 'Samsung', jenis: 'Galaxy S26', harga: '31.08', stok: 5, gambar: '/api/product/image/1', rating_average: '4.5', review_count: 2 },
+    { id_produk: 2, nama: 'Apple', jenis: null, harga: '0', stok: null },
+  ];
+  const mapped = petakanProdukApi(api, BASE);
+  assert.equal(mapped.length, 2);
+  assert.deepEqual(
+    { id: mapped[0].id, brand: mapped[0].brand, name: mapped[0].name, price: mapped[0].price, slug: mapped[0].slug, rating: mapped[0].rating, reviewCount: mapped[0].reviewCount },
+    { id: 1, brand: 'Samsung', name: 'Galaxy S26', price: 31_080_000, slug: 'galaxy-s26', rating: 4.5, reviewCount: 2 }
+  );
+  assert.match(mapped[0].image, /\/api\/product\/image\/1/);
+  assert.equal(mapped[1].name, 'Apple');
+  assert.equal(mapped[1].stock, 0);
+  assert.deepEqual(petakanProdukApi(null, BASE), []);
+
+  const brands = petakanBrandApi(
+    [{ id: 'apple', nama: 'Apple', logo: '/api/brand/image/1' }, { nama: '' }, null],
+    BASE
+  );
+  assert.equal(brands.length, 1);
+  assert.equal(brands[0].logo, `${BASE}/api/brand/image/1`);
+  assert.deepEqual(petakanBrandApi(undefined, BASE), []);
+}
+
+// --- validateProductForm (admin) ---
+{
+  const ok = validateProductForm({ nama: 'Samsung', jenis: 'Galaxy S26', harga: '12.5', stok: '10' });
+  assert.deepEqual(ok.errors, {});
+  assert.equal(ok.hargaNum, 12.5);
+  assert.equal(ok.stokNum, 10);
+
+  const bad = validateProductForm({ nama: 'A', jenis: '', harga: '0', stok: '-1' });
+  assert.ok(bad.errors.nama && bad.errors.jenis && bad.errors.harga && bad.errors.stok);
+  const koma = validateProductForm({ nama: 'Xiaomi', jenis: '15', harga: '12,5', stok: '0' });
+  assert.deepEqual(koma.errors, {});
+  assert.equal(koma.hargaNum, 12.5);
+}
 
 // --- deskripsi-produk ---
 assert.equal(buatDeskripsiProduk(null), '');

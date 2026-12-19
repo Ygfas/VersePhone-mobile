@@ -8,7 +8,11 @@ module.exports = defineConfig([
     ignores: ["dist/*", ".expo/*"],
   },
   {
-    files: ["**/__tests__/**/*.jsx", "**/*.test.jsx", "jest.setup.js"],
+    files: [
+      "**/__tests__/**/*.{js,jsx}",
+      "**/*.test.{js,jsx}",
+      "jest.setup.js",
+    ],
     languageOptions: {
       globals: {
         jest: "readonly",

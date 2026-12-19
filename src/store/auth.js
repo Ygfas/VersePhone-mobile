@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { getApiBaseUrl } from "../lib/api";
+import * as SecureStore from "expo-secure-store";
+import { getApiBaseUrl, fetchJson } from "../lib/api";
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
 import { setWishlistUser, clearWishlistUser } from "./wishlist";
@@ -21,6 +22,37 @@ function buatState() {
 }
 
 const AUTH_STORAGE_KEY = "@versephone_auth_v1";
+const TOKEN_STORAGE_KEY = "@versephone_token_v1";
+
+// Token sesi disimpan di SecureStore (Keychain/Keystore) di native;
+// web tidak punya SecureStore jadi fallback ke AsyncStorage.
+const secureStore = Platform.OS === "web" ? null : SecureStore;
+
+async function simpanToken(token) {
+  try {
+    if (!token) {
+      if (secureStore) await secureStore.deleteItemAsync(TOKEN_STORAGE_KEY);
+      await AsyncStorage.removeItem(TOKEN_STORAGE_KEY);
+      return;
+    }
+    if (secureStore) await secureStore.setItemAsync(TOKEN_STORAGE_KEY, token);
+    else await AsyncStorage.setItem(TOKEN_STORAGE_KEY, token);
+  } catch {
+    // Abaikan error penyimpanan token agar tidak memblokir login
+  }
+}
+
+async function ambilToken() {
+  try {
+    if (secureStore) {
+      const token = await secureStore.getItemAsync(TOKEN_STORAGE_KEY);
+      if (token) return token;
+    }
+    return await AsyncStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
 
 let authState = {
   user: null,
@@ -59,9 +91,12 @@ export function getAuthHeaders(extra = {}) {
 async function persistAuth(user, token) {
   try {
     if (user) {
-      await AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ user, token: token || null }));
+      // Token tidak lagi ikut di JSON AsyncStorage.
+      await AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ user }));
+      await simpanToken(token);
     } else {
       await AsyncStorage.removeItem(AUTH_STORAGE_KEY);
+      await simpanToken(null);
     }
   } catch {
     // Abaikan error penyimpanan lokal agar tidak memblokir login
@@ -81,35 +116,18 @@ async function apiRequest(endpoint, options = {}) {
 
   // Tanpa timeout, login bisa menggantung selamanya saat server/DB tidak
   // merespons ("login lama kyk ga terhubung"). Batasi 15 detik.
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
-
-  let response;
-  try {
-    response = await fetch(url, {
+  return fetchJson(
+    url,
+    {
       ...defaultOptions,
       ...options,
-      signal: controller.signal,
       headers: {
         ...defaultOptions.headers,
         ...(options.headers || {}),
       },
-    });
-  } catch (error) {
-    if (error?.name === "AbortError") {
-      throw new Error("Server tidak merespons. Periksa koneksi lalu coba lagi.");
-    }
-    throw error;
-  } finally {
-    clearTimeout(timeout);
-  }
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.error || errorData.message || `HTTP ${response.status}`);
-  }
-
-  return response.json();
+    },
+    15000
+  );
 }
 
 export function setAuth(user, error = null, token = authState.token) {
@@ -298,8 +316,15 @@ export async function checkSession() {
     const savedRaw = await AsyncStorage.getItem(AUTH_STORAGE_KEY);
     if (savedRaw && !authState.token) {
       const parsed = JSON.parse(savedRaw);
-      if (parsed?.user && parsed?.token) {
-        authState = { ...authState, user: parsed.user, token: parsed.token };
+      let token = await ambilToken();
+      // Migrasi sesi lama: dulu token tersimpan di JSON AsyncStorage.
+      if (!token && parsed?.token) {
+        token = parsed.token;
+        await AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ user: parsed.user }));
+        await simpanToken(token);
+      }
+      if (parsed?.user && token) {
+        authState = { ...authState, user: parsed.user, token };
       }
     }
   } catch {

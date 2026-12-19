@@ -29,7 +29,12 @@ export const SearchBar = ({
 
   return (
     <View className={`${containerStyle} ${className}`}>
-      <TouchableOpacity onPress={onSearchPress} className="mr-3">
+      <TouchableOpacity
+        onPress={onSearchPress}
+        className="mr-3"
+        accessibilityRole="button"
+        accessibilityLabel="Cari"
+      >
         <MaterialIcons name="search" size={24} color={searchCol} />
       </TouchableOpacity>
       
@@ -42,7 +47,12 @@ export const SearchBar = ({
       />
       
       {trailingIcon && (
-        <TouchableOpacity onPress={onTrailingPress} className="ml-3">
+        <TouchableOpacity
+          onPress={onTrailingPress}
+          className="ml-3"
+          accessibilityRole="button"
+          accessibilityLabel={trailingIcon === 'close' ? 'Hapus' : trailingIcon}
+        >
           <MaterialIcons name={trailingIcon} size={24} color={trailCol} />
         </TouchableOpacity>
       )}

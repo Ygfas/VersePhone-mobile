@@ -34,7 +34,12 @@ export const TopAppBar = ({
       <View className={containerClass}>
         <View className="flex-row items-center">
           {leftIcon && (
-            <TouchableOpacity onPress={handleLeftPress} className="w-12 h-12 items-center justify-center rounded-full mr-2">
+            <TouchableOpacity
+              onPress={handleLeftPress}
+              className="w-12 h-12 items-center justify-center rounded-full mr-2"
+              accessibilityRole="button"
+              accessibilityLabel={leftIcon === 'arrow-back' ? 'Kembali' : leftIcon}
+            >
               <MaterialIcons name={leftIcon} size={28} color={iconCol} />
             </TouchableOpacity>
           )}
@@ -45,12 +50,22 @@ export const TopAppBar = ({
         
         <View className="flex-row items-center">
           {rightIcon2 && (
-            <TouchableOpacity onPress={onRightPress2} className="w-12 h-12 items-center justify-center rounded-full mr-2">
+            <TouchableOpacity
+              onPress={onRightPress2}
+              className="w-12 h-12 items-center justify-center rounded-full mr-2"
+              accessibilityRole="button"
+              accessibilityLabel={rightIcon2}
+            >
               <MaterialIcons name={rightIcon2} size={28} color={iconCol} />
             </TouchableOpacity>
           )}
           {rightIcon && (
-            <TouchableOpacity onPress={onRightPress} className="w-12 h-12 items-center justify-center rounded-full">
+            <TouchableOpacity
+              onPress={onRightPress}
+              className="w-12 h-12 items-center justify-center rounded-full"
+              accessibilityRole="button"
+              accessibilityLabel={rightIcon}
+            >
               <MaterialIcons name={rightIcon} size={28} color={iconCol} />
             </TouchableOpacity>
           )}

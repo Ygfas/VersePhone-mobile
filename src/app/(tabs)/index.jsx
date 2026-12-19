@@ -6,8 +6,8 @@ import TextInput from '../../components/TextInput';
 import { useRouter, useFocusEffect } from 'expo-router';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { getApiBaseUrl, pesanErrorStatus } from '../../lib/api';
-import { slugify, hargaKeRupiah, resolveProductImage } from '../../lib/product-map';
+import { getApiBaseUrl, fetchJson, pesanErrorStatus } from '../../lib/api';
+import { petakanProdukApi, petakanBrandApi } from '../../lib/product-map';
 import { setCurrentArticle } from '../../store/article-view';
 import { setCurrentPromo } from '../../store/promo-view';
 import { useThemeMode } from '../../store/theme-store';
@@ -171,6 +171,7 @@ export default function Home() {
   const iklanLenRef = useRef(0);
   const articlesLenRef = useRef(0);
   const [voucherHome, setVoucherHome] = useState([]);
+  const [brandList, setBrandList] = useState([]);
 
   // Load cache sementara dari AsyncStorage agar saat refresh/tidak keluar app data langsung tampil tanpa relog/re-fetch terus
   useEffect(() => {
@@ -215,44 +216,25 @@ export default function Home() {
       if (productsLenRef.current === 0) setProductsLoading(true);
       const API_URL = getApiBaseUrl();
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 12000);
-      const response = await fetch(`${API_URL}/api/product`, { signal: controller.signal });
-      clearTimeout(timeout);
-      const data = await response.json().catch(() => null);
+      const data = await fetchJson(
+        `${API_URL}/api/product`,
+        { signal: controller.signal },
+        12000
+      );
 
-      if (response.ok && Array.isArray(data)) {
-        const mappedProducts = data.map((item) => {
-          try {
-            const API_URL = getApiBaseUrl();
-            const image = resolveProductImage(item?.gambar, API_URL, { cacheBust: true });
-            const jenis = item?.jenis || item?.nama || '';
-            const slug = slugify(jenis);
-            return {
-              id: item?.id_produk,
-              brand: item?.nama || 'Brand',
-              name: jenis || 'Product',
-              price: hargaKeRupiah(item?.harga),
-              stock: item?.stok ?? 0,
-              image,
-              slug,
-              rating: Number(item?.rating_average || 0),
-              reviewCount: Number(item?.review_count || 0),
-            };
-          } catch {
-            return null;
-          }
-        }).filter(Boolean);
+      if (Array.isArray(data)) {
+        const mappedProducts = petakanProdukApi(data, API_URL);
         productsLenRef.current = mappedProducts.length;
         setProducts(mappedProducts);
         AsyncStorage.setItem('verse_cache_products', JSON.stringify(mappedProducts)).catch(() => {});
         setProductsError(null);
       } else if (productsLenRef.current === 0) {
-        setProductsError(pesanErrorStatus(response.status));
+        setProductsError(pesanErrorStatus(0));
       }
     } catch (err) {
       console.error('Error fetching products:', err);
       if (productsLenRef.current === 0) {
-        setProductsError(pesanErrorStatus(0));
+        setProductsError(pesanErrorStatus(err?.status || 0));
       }
     } finally {
       setProductsLoading(false);
@@ -359,6 +341,23 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [fetchArticles]);
 
+  // Brand + logo diambil dari DB (sinkron dengan produk di web).
+  useEffect(() => {
+    let aktif = true;
+    const API_URL = getApiBaseUrl();
+    const controller = new AbortController();
+    fetchJson(`${API_URL}/api/brand`, { signal: controller.signal }, 10000)
+      .then((data) => {
+        if (!aktif || !Array.isArray(data)) return;
+        setBrandList(petakanBrandApi(data, API_URL));
+      })
+      .catch(() => {});
+    return () => {
+      aktif = false;
+      controller.abort();
+    };
+  }, []);
+
   // Voucher aktif untuk strip promo di beranda.
   useEffect(() => {
     let aktif = true;
@@ -428,20 +427,6 @@ export default function Home() {
       aktif = false;
     };
   }, []);
-
-  const brandList = [
-    { id: 1, name: 'Apple', logo: require('../../../assets/brand/iphone.jpg') },
-    { id: 2, name: 'Samsung', logo: require('../../../assets/brand/samsung.jpg') },
-    { id: 3, name: 'Xiaomi', logo: require('../../../assets/brand/xiaomi.jpg') },
-    { id: 4, name: 'Vivo', logo: require('../../../assets/brand/vivo.jpg') },
-    { id: 5, name: 'Oppo', logo: require('../../../assets/brand/oppo.jpg') },
-    { id: 6, name: 'Realme', logo: require('../../../assets/brand/realme.jpg') },
-    { id: 7, name: 'Poco', logo: require('../../../assets/brand/poco.png') },
-    { id: 8, name: 'Tecno', logo: require('../../../assets/brand/tecno.jpg') },
-    { id: 9, name: 'Infinix', logo: require('../../../assets/brand/infinix.jpg') },
-    { id: 10, name: 'Iqoo', logo: require('../../../assets/brand/iqoo.jpg') },
-
-  ];
 
   // --- TAB PRODUK (geser horizontal, gaya riwayat) ---
   const PRODUCT_TABS = ['Semua', 'Terbaru', 'Terlaris', 'Promo'];
@@ -539,7 +524,12 @@ export default function Home() {
           }}
           className="flex-1 flex-row items-center px-3"
         >
-          <TouchableOpacity onPress={() => handleSearch(searchQuery)} activeOpacity={0.7}>
+          <TouchableOpacity
+            onPress={() => handleSearch(searchQuery)}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Cari"
+          >
             <MaterialIcons
               name="search"
               size={20}
@@ -561,7 +551,12 @@ export default function Home() {
           />
 
           {searchQuery.length > 0 ? (
-            <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <TouchableOpacity
+              onPress={() => setSearchQuery('')}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel="Hapus pencarian"
+            >
               <MaterialIcons
                 name="close"
                 size={18}
@@ -569,7 +564,12 @@ export default function Home() {
               />
             </TouchableOpacity>
           ) : showSearchHistory ? (
-            <TouchableOpacity onPress={() => setShowSearchHistory(false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <TouchableOpacity
+              onPress={() => setShowSearchHistory(false)}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel="Tutup riwayat pencarian"
+            >
               <MaterialIcons
                 name="close"
                 size={18}
@@ -586,6 +586,8 @@ export default function Home() {
             router.push('/notifikasi');
           }}
           activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Notifikasi"
           className="w-11 h-11 rounded-full bg-white/60 dark:bg-[#1E293B] border border-white dark:border-[#334155] items-center justify-center relative"
         >
           <MaterialIcons name="notifications" size={22} color={isDarkMode ? "#E3F2FD" : "#ffffff"} />
@@ -605,6 +607,8 @@ export default function Home() {
             router.push('/cart');
           }}
           activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Keranjang"
           className="w-11 h-11 rounded-full bg-white/60 dark:bg-[#1E293B] border border-white dark:border-[#334155] items-center justify-center relative"
         >
           <MaterialIcons name="shopping-cart" size={22} color={isDarkMode ? "#E3F2FD" : "#ffffff"} />
@@ -897,11 +901,17 @@ export default function Home() {
                 className="items-center"
               >
                 <View className="w-16 h-16 rounded-full bg-[#FFFF] items-center justify-center p-3 shadow-md elevation-2 mb-1.5">
-                  <Image
-                    source={brand.logo}
-                    className="w-full h-full"
-                    resizeMode="contain"
-                  />
+                  {brand.logo ? (
+                    <Image
+                      source={{ uri: brand.logo }}
+                      className="w-full h-full"
+                      resizeMode="contain"
+                    />
+                  ) : (
+                    <Text className="text-base font-black text-onSurface uppercase">
+                      {String(brand.name || '').slice(0, 2)}
+                    </Text>
+                  )}
                 </View>
                 <Text className="text-xs font-semibold text-onSurface dark:text-[#E3F2FD] text-center">
                   {brand.name}

@@ -13,7 +13,13 @@ export default function ProductCard({ product, isDarkMode, isWish, onOpen, onTog
     <GlassCard isDark={isDarkMode} radius={16} style={{ width: '48%' }}>
       {/* GAMBAR DI ATAS — contain agar tidak terpotong */}
       <View className="w-full h-[176px] bg-white dark:bg-[#0F172A] relative overflow-hidden">
-        <TouchableOpacity activeOpacity={0.85} onPress={onOpen} style={{ width: '100%', height: '100%' }}>
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={onOpen}
+          accessibilityRole="button"
+          accessibilityLabel={`Lihat ${product.name}`}
+          style={{ width: '100%', height: '100%' }}
+        >
           <ImageWithFallback
             uri={product.image}
             style={{ width: '100%', height: '100%' }}
@@ -40,7 +46,14 @@ export default function ProductCard({ product, isDarkMode, isWish, onOpen, onTog
         </TouchableOpacity>
       </View>
 
-      <TouchableOpacity activeOpacity={0.85} onPress={onOpen} className="px-3 pt-2.5 pb-3" style={{ gap: 3 }}>
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={onOpen}
+        accessibilityRole="button"
+        accessibilityLabel={`${product.brand} ${product.name}`}
+        className="px-3 pt-2.5 pb-3"
+        style={{ gap: 3 }}
+      >
         <Text className="text-[10px] uppercase tracking-wide text-onSurfaceVariant dark:text-[#90CAF9] font-semibold" numberOfLines={1}>
           {product.brand}
         </Text>

@@ -20,3 +20,6 @@ jobs:
       - run: npm test
         env:
           CI: true
+      - run: npx expo export --platform android
+        env:
+          CI: true

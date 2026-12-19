@@ -10,6 +10,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import '../global.css';
 import CustomAlert from '../components/CustomAlert';
 import SupportChat from '../components/SupportChat';
+import ErrorBoundary from '../components/ErrorBoundary';
 import { useVerseAlert } from '../hooks/useVerseAlert';
 
 SplashScreen.preventAutoHideAsync();
@@ -96,7 +97,8 @@ export default function RootLayout() {
   }
 
   return (
-    <View className={isDark ? 'dark flex-1' : 'flex-1'} style={{ flex: 1 }}>
+    <ErrorBoundary>
+      <View className={isDark ? 'dark flex-1' : 'flex-1'} style={{ flex: 1 }}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       {alertConfig && <CustomAlert visible title={alertConfig.title} message={alertConfig.message} buttons={alertConfig.buttons} onClose={hide} />}
       <Stack screenOptions={{
@@ -183,6 +185,7 @@ export default function RootLayout() {
                                           }} />
                           </Stack>
       <SupportChat />
-    </View>
+      </View>
+    </ErrorBoundary>
   );
 }

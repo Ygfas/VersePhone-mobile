@@ -69,6 +69,37 @@ export function getApiBaseUrl() {
   return fallback;
 }
 
+// Wrapper fetch JSON seragam: timeout, error HTTP jadi Error dengan .status.
+export async function fetchJson(url, options = {}, timeoutMs = 15000) {
+  const { headers, signal: externalSignal, ...rest } = options;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  const onExternalAbort = () => controller.abort();
+  externalSignal?.addEventListener?.('abort', onExternalAbort);
+
+  let response;
+  try {
+    response = await fetch(url, { ...rest, headers, signal: controller.signal });
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      throw new Error('Server tidak merespons. Periksa koneksi lalu coba lagi.');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+    externalSignal?.removeEventListener?.('abort', onExternalAbort);
+  }
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    const err = new Error(errorData.error || errorData.message || `HTTP ${response.status}`);
+    err.status = response.status;
+    throw err;
+  }
+  if (response.status === 204) return null;
+  return response.json();
+}
+
 // Pesan error API yang seragam di semua layar.
 // status: kode HTTP (400, 401, 404, 500, ...); 0/undefined = gagal jaringan/timeout.
 export function pesanErrorStatus(status, fallback = 'Permintaan gagal. Coba lagi.') {
