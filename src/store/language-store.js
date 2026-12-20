@@ -99,6 +99,7 @@ const EN = {
   'Model / tipe produk minimal 2 karakter.': 'Product model/type must be at least 2 characters.',
   'Masukkan harga valid dalam juta (mis. 12.5 untuk Rp 12.500.000).': 'Enter a valid price in millions (e.g. 12.5 for Rp 12,500,000).',
   'Stok harus bilangan bulat 0 atau lebih.': 'Stock must be a whole number of 0 or more.',
+  'Pilih kategori produk.': 'Choose a product category.',
   'Cari brand atau jenis produk...': 'Search brand or product type...',
   'Pencarian sebelumnya': 'Recent searches',
   'Tidak ditemukan': 'Not found',
