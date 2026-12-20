@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { View, ScrollView, Image, TouchableOpacity, Pressable, useWindowDimensions, Animated, FlatList } from 'react-native';
+import { View, ScrollView, Image, TouchableOpacity, Pressable, useWindowDimensions, Animated, FlatList, Platform, StyleSheet } from 'react-native';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 
 import Text from '../../components/Text.jsx';
 import TextInput from '../../components/TextInput';
@@ -141,7 +143,6 @@ export default function Home() {
 
     // eslint-disable-next-line no-unused-vars
     const tDetailInfo = useTranslatedText('Detail informasi akan ditampilkan di sini.');
-    const tClickDetail = useTranslatedText('Klik untuk membaca detail artikel ini.');
 
     // Manfaat berbelanja (info chips)
     const benefits = [
@@ -295,8 +296,8 @@ export default function Home() {
 
             return {
               id: item?.id_artikel || item?.id,
-              title: item?.judul_artikel || item?.judul || item?.title,
-              summary: item?.ringkasan_artikel || item?.ringkasan || item?.summary || tClickDetail,
+              title: String(item?.judul_artikel || item?.judul || item?.title || 'Artikel').replace(/\s+/g, ' ').trim(),
+              summary: String(item?.ringkasan_artikel || item?.ringkasan || item?.summary || '').replace(/\s+/g, ' ').trim(),
               body: item?.isi_artikel || item?.konten || item?.isi || item?.body,
               sumber: item?.sumber_artikel || item?.sumber || item?.source || null,
               image,
@@ -326,7 +327,7 @@ export default function Home() {
     } finally {
       setArticlesLoading(false);
     }
-  }, [tClickDetail]);
+  }, []);
 
   // Trigger fetch setelah interaksi awal selesai (render cepat, baru load data)
   useEffect(() => {
@@ -386,19 +387,9 @@ export default function Home() {
   const [carouselData, setCarouselData] = useState([]);
 
   // Slide carousel diambil dari tabel `carousel` (gambar BLOB di-stream lewat
-  // /api/carousel/image/[id]). Gambar lokal hanya dipakai kalau API kosong.
-  // Mulai dari array kosong supaya slide lama tidak sempat berkedip saat load.
+  // /api/carousel/image/[id]). Tidak ada gambar lokal — DB satu-satunya sumber.
   useEffect(() => {
     let aktif = true;
-    const fallback = [
-      { id: 1, image: require('../../../assets/thumbnail/xiaomi1.jpg') },
-      { id: 2, image: require('../../../assets/thumbnail/samsung1.jpg') },
-      { id: 3, image: require('../../../assets/thumbnail/ip1.jpg') },
-      { id: 4, image: require('../../../assets/thumbnail/vivo1.jpg') },
-      { id: 5, image: require('../../../assets/thumbnail/oppo1.jpg') },
-      { id: 6, image: require('../../../assets/thumbnail/iqoo1.jpg') },
-      { id: 7, image: require('../../../assets/thumbnail/infinix1.jpg') },
-    ];
     (async () => {
       try {
         const API_URL = getApiBaseUrl();
@@ -418,10 +409,10 @@ export default function Home() {
             }))
           );
         } else {
-          setCarouselData(fallback);
+          setCarouselData([]);
         }
       } catch {
-        if (aktif) setCarouselData(fallback);
+        if (aktif) setCarouselData([]);
       }
     })();
     return () => {
@@ -519,22 +510,60 @@ export default function Home() {
             flexDirection: 'row',
             alignItems: 'center',
             gap: 12,
-            backgroundColor: scrollY.interpolate({
-              inputRange: [screenHeight * 0.3, screenHeight * 0.5],
-              outputRange: isDarkMode ? ['rgba(15,23,42,0)', 'rgba(15,23,42,0.5)'] : ['rgba(10, 37, 64, 0)', 'rgba(10, 37, 64, 0.5)'],
-              extrapolate: 'clamp',
-            }),
           },
         ]}
       >
+        {/* Latar kaca putih saat di-scroll (header tetap floating) */}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              opacity: scrollY.interpolate({
+                inputRange: [screenHeight * 0.3, screenHeight * 0.5],
+                outputRange: [0, 1],
+                extrapolate: 'clamp',
+              }),
+            },
+          ]}
+        >
+          <BlurView
+            intensity={Platform.OS === 'ios' ? 40 : 26}
+            tint={isDarkMode ? 'dark' : 'light'}
+            experimentalBlurMethod="dimezisBlurView"
+            style={StyleSheet.absoluteFill}
+          />
+          <LinearGradient
+            colors={
+              isDarkMode
+                ? ['rgba(15,23,42,0.55)', 'rgba(15,23,42,0.72)']
+                : ['rgba(255,255,255,0.74)', 'rgba(255,255,255,0.88)']
+            }
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
+          <View
+            className="absolute bottom-0 left-0 right-0"
+            style={{
+              height: StyleSheet.hairlineWidth,
+              backgroundColor: isDarkMode ? 'rgba(148,163,184,0.25)' : 'rgba(13,71,161,0.08)',
+            }}
+          />
+        </Animated.View>
         {/* 1. Search Bar */}
         <View
           style={{
-            backgroundColor: isDarkMode ? "rgba(144, 202, 249, 0.5)" : "rgba(234,248,244,0.5)",
+            backgroundColor: isDarkMode ? 'rgba(30,41,59,0.55)' : 'rgba(255,255,255,0.78)',
             borderRadius: 999,
             borderWidth: 1,
-            borderColor: isDarkMode ? "rgba(144, 202, 249, 0.4)" : "rgba(255, 255, 255, 1)",
+            borderColor: isDarkMode ? 'rgba(144,202,249,0.35)' : 'rgba(13,71,161,0.10)',
             height: 44,
+            shadowColor: isDarkMode ? '#000000' : '#1E4E8C',
+            shadowOpacity: isDarkMode ? 0.3 : 0.12,
+            shadowRadius: 10,
+            shadowOffset: { width: 0, height: 4 },
+            elevation: isDarkMode ? 0 : 4,
           }}
           className="flex-1 flex-row items-center px-3"
         >
@@ -547,14 +576,14 @@ export default function Home() {
             <MaterialIcons
               name="search"
               size={20}
-              color="#FFFFFF"
+              color={isDarkMode ? '#E3F2FD' : '#0D47A1'}
             />
           </TouchableOpacity>
 
           <TextInput
-            className="flex-1 ml-2 text-sm text-dark dark:text-white py-0"
+            className="flex-1 ml-2 text-sm text-onSurface dark:text-[#E3F2FD] py-0"
             placeholder={tSearch}
-            placeholderTextColor="rgba(255, 255, 255, 0.7)"
+            placeholderTextColor={isDarkMode ? 'rgba(227,242,253,0.6)' : 'rgba(13,71,161,0.55)'}
             value={searchQuery}
             onChangeText={setSearchQuery}
             onFocus={() => {
@@ -602,9 +631,16 @@ export default function Home() {
           activeOpacity={0.7}
           accessibilityRole="button"
           accessibilityLabel="Notifikasi"
-          className="w-11 h-11 rounded-full bg-white/60 dark:bg-[#1E293B] border border-white dark:border-[#334155] items-center justify-center relative"
+          className="w-11 h-11 rounded-full bg-white/80 dark:bg-[#1E293B] border border-outlineVariant dark:border-[#334155] items-center justify-center relative"
+          style={{
+            shadowColor: isDarkMode ? '#000000' : '#1E4E8C',
+            shadowOpacity: isDarkMode ? 0.3 : 0.12,
+            shadowRadius: 10,
+            shadowOffset: { width: 0, height: 4 },
+            elevation: isDarkMode ? 0 : 4,
+          }}
         >
-          <MaterialIcons name="notifications" size={22} color={isDarkMode ? "#E3F2FD" : "#ffffff"} />
+          <MaterialIcons name="notifications" size={22} color={isDarkMode ? "#E3F2FD" : "#0D47A1"} />
           {unreadCount > 0 && (
             <View className="absolute -top-1 -right-2 bg-blue-500 rounded-full min-w-[20px] h-[20px] px-1 items-center justify-center">
               <Text className="text-[10px] font-bold text-white text-center">
@@ -623,9 +659,16 @@ export default function Home() {
           activeOpacity={0.7}
           accessibilityRole="button"
           accessibilityLabel="Keranjang"
-          className="w-11 h-11 rounded-full bg-white/60 dark:bg-[#1E293B] border border-white dark:border-[#334155] items-center justify-center relative"
+          className="w-11 h-11 rounded-full bg-white/80 dark:bg-[#1E293B] border border-outlineVariant dark:border-[#334155] items-center justify-center relative"
+          style={{
+            shadowColor: isDarkMode ? '#000000' : '#1E4E8C',
+            shadowOpacity: isDarkMode ? 0.3 : 0.12,
+            shadowRadius: 10,
+            shadowOffset: { width: 0, height: 4 },
+            elevation: isDarkMode ? 0 : 4,
+          }}
         >
-          <MaterialIcons name="shopping-cart" size={22} color={isDarkMode ? "#E3F2FD" : "#ffffff"} />
+          <MaterialIcons name="shopping-cart" size={22} color={isDarkMode ? "#E3F2FD" : "#0D47A1"} />
           {totalCartQty > 0 && (
             <View className="absolute -top-1 -right-2 bg-blue-500 rounded-full min-w-[20px] h-[20px] px-1 items-center justify-center">
               <Text className="text-[10px] font-bold text-white text-center">

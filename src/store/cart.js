@@ -261,5 +261,5 @@ export function clearCart() {
 }
 
 export function useCart() {
-  return useSyncExternalStore(subscribe, getCart);
+  return useSyncExternalStore(subscribe, getCart, getCart);
 }

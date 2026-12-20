@@ -16,7 +16,7 @@ const subscribe = (fn) => {
 const getSnapshot = () => alertConfig;
 
 export function useVerseAlert() {
-  const config = useSyncExternalStore(subscribe, getSnapshot);
+  const config = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
   const alert = useCallback((title, message, buttons = [{ text: 'OK' }]) => {
     broadcast({ title, message, buttons });

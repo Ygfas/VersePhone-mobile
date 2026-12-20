@@ -32,8 +32,8 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#FFFFFF",
-          "image": "./assets/images/logo-verse.png",
-          "imageWidth": 120
+          "image": "./assets/images/logo-verse-mark.png",
+          "imageWidth": 132
         }
       ],
       "@react-native-google-signin/google-signin",

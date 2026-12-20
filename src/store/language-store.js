@@ -858,7 +858,7 @@ export function setLanguage(lang) {
 }
 
 export function useLanguage() {
-  return useSyncExternalStore(subscribe, getLanguage);
+  return useSyncExternalStore(subscribe, getLanguage, getLanguage);
 }
 
 // --- Terjemahan otomatis -------------------------------------------------
@@ -984,6 +984,9 @@ export function tr(text) {
   // Teks JSX multi-baris punya newline + indentasi; kamus memakai spasi tunggal.
   const key = core.replace(/\s+/g, ' ').trim();
   if (!key) return text;
+  // Sudah bahasa Inggris (nilai kamus) — jangan sampai diterjemah ulang atau
+  // tertimpa cache lama (mis. "Sign Out" -> "Sign").
+  if (EN_VALUES.has(key)) return text;
   const out = EN[key] || translationCache.get(`${currentLang}:${key}`);
   return out ? `${lead}${out}${trail}` : text;
 }

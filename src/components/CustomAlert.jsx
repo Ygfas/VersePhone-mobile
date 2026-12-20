@@ -57,11 +57,13 @@ export default function CustomAlert({ visible, title, message, buttons, onClose,
             </View>
 
             <View className="flex-col gap-3 mt-2">
-              {buttons.map((btn, i) => (
+              {buttons.map((btn, i) => {
+                const isPrimary = btn.variant === 'primary' || (!btn.variant && btn.style !== 'cancel');
+                return (
                 <TouchableOpacity
                   key={i}
                   className={`w-full py-4 rounded-2xl items-center justify-center shadow-lg shadow-blue-500/25 ${
-                    btn.variant === 'primary' || !btn.variant ? config.btn : 'bg-slate-100 dark:bg-slate-800'
+                    isPrimary ? config.btn : 'bg-slate-100 dark:bg-slate-800'
                   }`}
                   activeOpacity={0.8}
                   onPress={() => {
@@ -70,12 +72,13 @@ export default function CustomAlert({ visible, title, message, buttons, onClose,
                   }}
                 >
                   <Text className={`text-base font-bold ${
-                    btn.variant === 'primary' || !btn.variant ? 'text-white' : 'text-slate-700 dark:text-slate-200'
+                    isPrimary ? 'text-white' : 'text-slate-700 dark:text-slate-200'
                   }`}>
                     {btn.text}
                   </Text>
                 </TouchableOpacity>
-              ))}
+                );
+              })}
             </View>
             </ScrollView>
           </View>

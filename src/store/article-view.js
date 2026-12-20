@@ -26,5 +26,5 @@ export function setCurrentArticle(article) {
 }
 
 export function useCurrentArticle() {
-  return useSyncExternalStore(subscribe, getCurrentArticle);
+  return useSyncExternalStore(subscribe, getCurrentArticle, getCurrentArticle);
 }

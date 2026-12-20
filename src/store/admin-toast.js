@@ -45,5 +45,5 @@ export function showAdminToast({ type = 'info', title, message, onPress = null }
 }
 
 export function useAdminToast() {
-  return useSyncExternalStore(subscribe, getSnapshot);
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }

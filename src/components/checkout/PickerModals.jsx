@@ -18,11 +18,11 @@ export function CourierPickerModal({ visible, onClose, couriers, selectedCourier
               onPress={() => onSelect(c)}
               className={`p-4 rounded-[16px] border flex-row items-center justify-between ${selectedCourier.id === c.id ? 'border-primary bg-primary/5' : 'border-outlineVariant dark:border-[#334155]'}`}
             >
-              <View>
+              <View className="flex-1 mr-2">
                 <Text className="font-bold text-sm text-onSurface dark:text-[#E3F2FD]">{c.name}</Text>
                 <Text className="text-xs text-outline dark:text-[#90CAF9] mt-0.5">{c.estimate}</Text>
               </View>
-              <Text className="font-bold text-sm text-primary">Rp {c.price.toLocaleString('id-ID')}</Text>
+              <Text className="font-bold text-sm text-primary shrink-0" numberOfLines={1}>Rp {c.price.toLocaleString('id-ID')}</Text>
             </TouchableOpacity>
           ))}
         </Pressable>

@@ -35,5 +35,5 @@ export function clearSearchHistory() {
 }
 
 export function useSearchHistory() {
-  return useSyncExternalStore(subscribe, getSearchHistory);
+  return useSyncExternalStore(subscribe, getSearchHistory, getSearchHistory);
 }

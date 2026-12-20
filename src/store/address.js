@@ -214,5 +214,5 @@ export async function detectCurrentLocationAddress() {
 }
 
 export function useAddresses() {
-  return useSyncExternalStore(subscribe, getAddresses);
+  return useSyncExternalStore(subscribe, getAddresses, getAddresses);
 }

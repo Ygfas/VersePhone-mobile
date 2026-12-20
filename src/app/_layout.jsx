@@ -1,9 +1,10 @@
 import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { View, Image, Animated, Platform } from 'react-native';
+import { View, Image, Animated, Platform, useWindowDimensions } from 'react-native';
 import Text from '../components/Text.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { useColorScheme } from 'nativewind';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeMode } from '../store/theme-store';
 import { checkSession } from '../store/auth';
 import { registerPushToken, listenPushTap } from '../lib/push';
@@ -17,52 +18,101 @@ import { useVerseAlert } from '../hooks/useVerseAlert';
 SplashScreen.preventAutoHideAsync();
 
 function CustomSplash({ onFinish, ready }) {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const [fadeAnim] = useState(() => new Animated.Value(0));
-  const [progress] = useState(() => new Animated.Value(0));
+  const [introAnim] = useState(() => new Animated.Value(0));
+  const [dots] = useState(() => [new Animated.Value(0), new Animated.Value(0), new Animated.Value(0)]);
 
   useEffect(() => {
-    Animated.timing(fadeAnim, { toValue: 1, duration: 400, useNativeDriver: true }).start();
+    Animated.parallel([
+      Animated.timing(fadeAnim, { toValue: 1, duration: 260, useNativeDriver: true }),
+      Animated.spring(introAnim, { toValue: 1, friction: 8, tension: 70, useNativeDriver: true }),
+    ]).start();
 
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(progress, { toValue: 1, duration: 1500, useNativeDriver: false }),
-        Animated.timing(progress, { toValue: 0, duration: 1500, useNativeDriver: false }),
-      ])
-    ).start();
-  }, [fadeAnim, progress]);
+    const loops = dots.map((dot, i) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.delay(i * 130),
+          Animated.timing(dot, { toValue: 1, duration: 280, useNativeDriver: true }),
+          Animated.timing(dot, { toValue: 0, duration: 280, useNativeDriver: true }),
+          Animated.delay((dots.length - 1 - i) * 130),
+        ])
+      )
+    );
+    loops.forEach((loop) => loop.start());
+    return () => loops.forEach((loop) => loop.stop());
+  }, [fadeAnim, introAnim, dots]);
 
-  // Splash tampil minimal ~1 dtk (logo sempat terlihat), lalu langsung tutup
-  // begitu app siap — tidak lagi menunggu 3 dtk tetap.
+  // Splash tampil 2 detik supaya logo sempat terlihat, lalu fade out cepat.
   useEffect(() => {
     if (!ready) return;
     const t = setTimeout(() => {
-      Animated.timing(fadeAnim, { toValue: 0, duration: 300, useNativeDriver: true }).start(onFinish);
-    }, 500);
+      Animated.timing(fadeAnim, { toValue: 0, duration: 220, useNativeDriver: true }).start(onFinish);
+    }, 2000);
     return () => clearTimeout(t);
   }, [ready, fadeAnim, onFinish]);
 
+  // Logo selalu di tengah & proporsional di HP, tablet, maupun jendela web.
+  const minSide = Math.min(width || 360, height || 640);
+  const markSize = Math.round(Math.min(220, Math.max(120, minSide * 0.44)));
+
   return (
-    <Animated.View className="flex-1 items-center justify-center bg-[#f9f9f9]" style={{ opacity: fadeAnim }}>
-      <Image 
-        source={require('../../assets/images/logo-verse.png')} 
-        style={{ width: 256, height: 256 }}
-        resizeMode="contain"
-      />
-      <Text className="text-dark text-2xl font-bold mt-4">VERSEPHONE</Text>
-      
-      <View className="w-48 h-1 mt-8 bg-gray-100 rounded-full overflow-hidden">
-        <Animated.View 
-          className="h-full bg-blue-900"
+    <Animated.View
+      style={{
+        flex: 1,
+        width: '100%',
+        minHeight: height || 640,
+        backgroundColor: '#FFFFFF',
+        opacity: fadeAnim,
+      }}
+    >
+      {/* Logo di tengah layar, polos tanpa plat/shadow */}
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
+        <Animated.View
           style={{
-            width: '40%',
-            transform: [{
-              translateX: progress.interpolate({
-                inputRange: [0, 1],
-                outputRange: [-50, 150]
-              })
-            }]
+            alignItems: 'center',
+            transform: [{ scale: introAnim.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }],
           }}
-        />
+        >
+          <Image
+            source={require('../../assets/images/logo-verse-mark.png')}
+            resizeMode="contain"
+            style={{ width: markSize, height: markSize }}
+          />
+        </Animated.View>
+      </View>
+
+      {/* Nama aplikasi hitam di paling bawah + animasi loading singkat */}
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: Math.max(insets.bottom, 16) + 34,
+          alignItems: 'center',
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', height: 14, marginBottom: 12 }}>
+          {dots.map((dot, i) => (
+            <Animated.View
+              key={i}
+              style={{
+                width: 6,
+                height: 6,
+                borderRadius: 3,
+                marginHorizontal: 3,
+                backgroundColor: '#161616',
+                opacity: dot.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }),
+                transform: [{ translateY: dot.interpolate({ inputRange: [0, 1], outputRange: [0, -4] }) }],
+              }}
+            />
+          ))}
+        </View>
+        <Text translate={false} className="text-[22px] font-extrabold tracking-[4px]" style={{ color: '#161616' }}>
+          VERSEPHONE
+        </Text>
       </View>
     </Animated.View>
   );

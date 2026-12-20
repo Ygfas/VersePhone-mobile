@@ -25,5 +25,5 @@ export function setCurrentPromo(promo) {
 }
 
 export function useCurrentPromo() {
-  return useSyncExternalStore(subscribe, getCurrentPromo);
+  return useSyncExternalStore(subscribe, getCurrentPromo, getCurrentPromo);
 }

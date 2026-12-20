@@ -202,5 +202,5 @@ export function removeFromWishlist(id) {
 }
 
 export function useWishlist() {
-  return useSyncExternalStore(subscribe, getWishlist);
+  return useSyncExternalStore(subscribe, getWishlist, getWishlist);
 }

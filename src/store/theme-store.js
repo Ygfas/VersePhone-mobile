@@ -23,5 +23,5 @@ export function setDarkMode(val) {
 }
 
 export function useThemeMode() {
-  return useSyncExternalStore(subscribe, getIsDarkMode);
+  return useSyncExternalStore(subscribe, getIsDarkMode, getIsDarkMode);
 }
