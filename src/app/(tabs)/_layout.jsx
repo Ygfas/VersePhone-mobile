@@ -12,6 +12,7 @@ export default function TabLayout() {
         screenOptions={{ headerShown: false }}
       >
         <Tabs.Screen name="index" />
+        <Tabs.Screen name="kategori" />
         <Tabs.Screen name="wishlist" />
         <Tabs.Screen name="history" />
         <Tabs.Screen name="more" />

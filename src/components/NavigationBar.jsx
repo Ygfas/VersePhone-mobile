@@ -11,6 +11,7 @@ import { useTranslatedText } from '../store/language-store';
 
 const destinations = [
   { name: 'Beranda', icon: 'home', iconActive: 'home', route: '/' },
+  { name: 'Kategori', icon: 'category', iconActive: 'category', route: '/kategori' },
   { name: 'Wishlist', icon: 'favorite-border', iconActive: 'favorite', route: '/wishlist' },
   { name: 'Riwayat', icon: 'history', iconActive: 'history', route: '/history' },
   { name: 'Lainnya', icon: 'more-horiz', iconActive: 'more-horiz', route: '/more' },

@@ -298,6 +298,8 @@ const EN = {
   'Kamera Depan': 'Front Camera',
   'Kamera Belakang': 'Rear Camera',
   'Kategori': 'Category',
+  'Cari kategori...': 'Search categories...',
+  'Gagal memuat kategori.': 'Failed to load categories.',
   'Pengembang': 'Developer',
   'Penyimpanan': 'Storage',
   'Jaringan': 'Network',
