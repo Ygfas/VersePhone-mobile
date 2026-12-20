@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { View, ScrollView, TouchableOpacity, Switch, Share, Modal, Pressable } from 'react-native';
 import Text from '../../components/Text.jsx';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -7,7 +7,7 @@ import { Image } from 'expo-image';
 import { TopAppBar } from '../../components/TopAppBar';
 import { useThemeMode, setDarkMode } from '../../store/theme-store';
 import { useLanguage, setLanguage, useTranslatedText } from '../../store/language-store';
-import { useAuth, logout, checkSession, getAuthHeaders } from '../../store/auth';
+import { useAuth, logout, getAuthHeaders } from '../../store/auth';
 import { getApiBaseUrl } from '../../lib/api';
 import { useVerseAlert } from '../../hooks/useVerseAlert';
 
@@ -77,9 +77,7 @@ export default function More() {
   const tShareTitle = useTranslatedText('Bagikan VersePhone');
   const tVersion = useTranslatedText('Versi 1.0.0');
 
-  useEffect(() => {
-    checkSession();
-  }, []);
+  // Sesi sudah dipulihkan global oleh RootLayout (_layout.jsx).
 
   // Jumlah notifikasi belum dibaca, disegarkan tiap kali halaman Akun dibuka
   useFocusEffect(

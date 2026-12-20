@@ -5,6 +5,7 @@ import Text from '../components/Text.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { useColorScheme } from 'nativewind';
 import { useThemeMode } from '../store/theme-store';
+import { checkSession } from '../store/auth';
 import { registerPushToken, listenPushTap } from '../lib/push';
 import * as SplashScreen from 'expo-splash-screen';
 import '../global.css';
@@ -82,6 +83,12 @@ export default function RootLayout() {
       setAppReady(true);
     })();
   }, [isDark, setColorScheme]);
+
+  // Pulihkan sesi login sekali saat app dibuka supaya semua layar langsung
+  // tahu status login tanpa harus membuka tab Akun lebih dulu.
+  useEffect(() => {
+    checkSession();
+  }, []);
 
   // Daftarkan HP untuk notifikasi (push) & tangani tap notifikasi.
   useEffect(() => {

@@ -90,7 +90,7 @@ export default function Kategori() {
 
   return (
     <View className="flex-1 bg-surface dark:bg-[#0F172A]">
-      <TopAppBar title="Kategori" mode="medium" />
+      <TopAppBar title="Kategori" mode="small" />
 
       <View className="px-4 pb-3">
         <View

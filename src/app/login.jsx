@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useRef } from "react";
 import {
   View,
   TouchableOpacity,
@@ -14,7 +14,7 @@ import GoogleLogo from "../components/GoogleLogo";
 import { AuthBackground, AuthCard, AuthField, AuthButton } from "../components/auth-ui";
 import { useThemeMode } from "../store/theme-store";
 import { useTranslatedText } from "../store/language-store";
-import { useAuth, login, loginWithGoogle, checkSession } from "../store/auth";
+import { useAuth, login, loginWithGoogle } from "../store/auth";
 import { useVerseAlert } from "../hooks/useVerseAlert";
 import { useKeyboardScroll } from "../hooks/useKeyboardScroll";
 
@@ -45,10 +45,7 @@ export default function Login() {
   const tLoginFailed = useTranslatedText("Login gagal");
   const tFillAllFields = useTranslatedText("Semua field wajib diisi");
 
-  // Cek session saat pertama load
-  useEffect(() => {
-    checkSession();
-  }, []);
+  // Sesi sudah dipulihkan global oleh RootLayout (_layout.jsx).
 
   const handleLogin = async () => {
     if (!username.trim() || !password.trim()) {
