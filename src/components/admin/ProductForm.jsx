@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   TextInput,
@@ -12,7 +12,7 @@ import * as ImagePicker from 'expo-image-picker';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useAdminTokens } from '../../theme/tokens';
 import { formatIdr, toIdr } from '../../lib/format';
-import { resolveMediaUrl } from '../../lib/admin-api';
+import { adminFetch, resolveMediaUrl } from '../../lib/admin-api';
 import { validateProductForm } from '../../lib/product-form';
 
 const RAM_OPTIONS = ['3', '4', '6', '8', '12', '16', '32'];
@@ -42,10 +42,32 @@ export function ProductForm({
     charging: initialValues.charging || '',
     os: initialValues.os || 'Android',
     deskripsi: initialValues.deskripsi || '',
+    id_kategori: initialValues.id_kategori != null ? String(initialValues.id_kategori) : '',
   });
 
   const [pickedImage, setPickedImage] = useState(null);
   const [errors, setErrors] = useState({});
+  const [categories, setCategories] = useState([]);
+  const [categoriesError, setCategoriesError] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    adminFetch('/api/kategori')
+      .then((res) => {
+        if (!active) return;
+        const list = Array.isArray(res) ? res : [];
+        setCategories(list);
+        setForm((prev) => {
+          if (prev.id_kategori) return prev;
+          const fallback = list.find((k) => k.slug === 'handphone') || list[0];
+          return fallback ? { ...prev, id_kategori: String(fallback.id_kategori) } : prev;
+        });
+      })
+      .catch((err) => {
+        if (active) setCategoriesError(err.message || 'Gagal memuat kategori.');
+      });
+    return () => { active = false; };
+  }, []);
 
   const setField = (key, val) => {
     setForm((prev) => ({ ...prev, [key]: val }));
@@ -89,6 +111,11 @@ export function ProductForm({
     }
   };
 
+  const selectedKategori = categories.find(
+    (k) => String(k.id_kategori) === String(form.id_kategori)
+  );
+  const isHp = !selectedKategori || selectedKategori.slug === 'handphone';
+
   const handleSave = () => {
     if (submitting) return;
     const { errors: nextErrors, hargaNum, stokNum } = validateProductForm(form);
@@ -98,8 +125,14 @@ export function ProductForm({
       return;
     }
 
+    const payload = { ...form, harga: String(hargaNum), stok: String(stokNum) };
+    if (!isHp) {
+      ['RAM', 'ROM', 'SOC', 'jaringan', 'main_camera', 'selfie_camera', 'battery', 'charging', 'os'].forEach((k) => {
+        payload[k] = '-';
+      });
+    }
     const fd = new FormData();
-    Object.entries({ ...form, harga: String(hargaNum), stok: String(stokNum) }).forEach(([k, v]) => {
+    Object.entries(payload).forEach(([k, v]) => {
       fd.append(k, String(v ?? '').trim());
     });
 
@@ -258,6 +291,45 @@ export function ProductForm({
         <Text style={[typography.h2, { color: colors.text, marginBottom: spacing.md }]}>
           Informasi Utama
         </Text>
+        <Text style={[typography.caption, { color: colors.textSecondary, marginBottom: spacing.xs }]}>
+          Kategori *
+        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.md }}>
+          {categories.map((k) => {
+            const active = String(form.id_kategori) === String(k.id_kategori);
+            return (
+              <TouchableOpacity
+                key={k.id_kategori}
+                onPress={() => setField('id_kategori', String(k.id_kategori))}
+                accessibilityRole="button"
+                style={{
+                  minHeight: 40,
+                  paddingHorizontal: spacing.md,
+                  borderRadius: radius.sm,
+                  borderWidth: 1,
+                  borderColor: active ? colors.accent : colors.border,
+                  backgroundColor: active ? colors.accentSoft : colors.surfaceAlt,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Text style={[typography.caption, { color: active ? colors.accentText : colors.text, fontWeight: '600' }]}>
+                  {k.nama}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        {errors.id_kategori ? (
+          <Text style={[typography.caption, { color: colors.danger, marginBottom: spacing.sm }]}>
+            {errors.id_kategori}
+          </Text>
+        ) : null}
+        {categoriesError ? (
+          <Text style={[typography.caption, { color: colors.danger, marginBottom: spacing.sm }]}>
+            {categoriesError}
+          </Text>
+        ) : null}
         {renderInput('nama', 'Brand *', 'Contoh: Samsung, Apple, Xiaomi')}
         {renderInput('jenis', 'Model / Tipe *', 'Contoh: Samsung Galaxy S26 Ultra')}
         {renderInput('harga', 'Harga (dalam Juta IDR) *', 'Contoh: 21.5 untuk Rp 21.500.000', {
@@ -277,7 +349,8 @@ export function ProductForm({
         {renderInput('stok', 'Stok Awal *', 'Contoh: 25', { keyboardType: 'number-pad' })}
       </View>
 
-      {/* Spesifikasi */}
+      {/* Spesifikasi — hanya untuk Handphone */}
+      {isHp ? (
       <View
         style={{
           backgroundColor: colors.surface,
@@ -338,6 +411,7 @@ export function ProductForm({
         {renderInput('charging', 'Pengisian Daya', 'Contoh: 45W Fast Charging')}
         {renderInput('os', 'Sistem Operasi', 'Contoh: Android 16 / iOS 19')}
       </View>
+      ) : null}
 
       {/* Deskripsi Panjang */}
       <View

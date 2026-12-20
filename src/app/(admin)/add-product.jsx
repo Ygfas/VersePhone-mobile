@@ -65,7 +65,7 @@ export default function AddProduct() {
   return (
     <AdminShell
       title={duplicateId ? 'Duplikat Produk' : 'Tambah Produk'}
-      subtitle="Lengkapi detail smartphone"
+      subtitle="Lengkapi detail produk"
       showBack
     >
       {loading ? (
