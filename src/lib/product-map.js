@@ -47,6 +47,8 @@ export function petakanProdukApi(data, base) {
           slug: slugify(jenis),
           rating: Number(item?.rating_average || 0),
           reviewCount: Number(item?.review_count || 0),
+          category: item?.kategori || '',
+          categorySlug: item?.kategori_slug || '',
         };
       } catch {
         return null;

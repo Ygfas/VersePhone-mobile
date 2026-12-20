@@ -15,5 +15,9 @@ export function validateProductForm(form = {}) {
   if (!Number.isInteger(stokNum) || stokNum < 0) {
     errors.stok = 'Stok harus bilangan bulat 0 atau lebih.';
   }
+  const idKategori = Number(form.id_kategori);
+  if (!Number.isInteger(idKategori) || idKategori <= 0) {
+    errors.id_kategori = 'Pilih kategori produk.';
+  }
   return { errors, hargaNum, stokNum };
 }

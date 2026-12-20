@@ -50,7 +50,7 @@ assert.equal(resolveProductImage('', BASE), null);
 // --- petakanProdukApi / petakanBrandApi ---
 {
   const api = [
-    { id_produk: 1, nama: 'Samsung', jenis: 'Galaxy S26', harga: '31.08', stok: 5, gambar: '/api/product/image/1', rating_average: '4.5', review_count: 2 },
+    { id_produk: 1, nama: 'Samsung', jenis: 'Galaxy S26', harga: '31.08', stok: 5, gambar: '/api/product/image/1', rating_average: '4.5', review_count: 2, kategori: 'Aksesoris', kategori_slug: 'aksesoris' },
     { id_produk: 2, nama: 'Apple', jenis: null, harga: '0', stok: null },
   ];
   const mapped = petakanProdukApi(api, BASE);
@@ -60,6 +60,9 @@ assert.equal(resolveProductImage('', BASE), null);
     { id: 1, brand: 'Samsung', name: 'Galaxy S26', price: 31_080_000, slug: 'galaxy-s26', rating: 4.5, reviewCount: 2 }
   );
   assert.match(mapped[0].image, /\/api\/product\/image\/1/);
+  assert.equal(mapped[0].category, 'Aksesoris');
+  assert.equal(mapped[0].categorySlug, 'aksesoris');
+  assert.equal(mapped[1].category, '');
   assert.equal(mapped[1].name, 'Apple');
   assert.equal(mapped[1].stock, 0);
   assert.deepEqual(petakanProdukApi(null, BASE), []);
@@ -75,16 +78,18 @@ assert.equal(resolveProductImage('', BASE), null);
 
 // --- validateProductForm (admin) ---
 {
-  const ok = validateProductForm({ nama: 'Samsung', jenis: 'Galaxy S26', harga: '12.5', stok: '10' });
+  const ok = validateProductForm({ nama: 'Samsung', jenis: 'Galaxy S26', harga: '12.5', stok: '10', id_kategori: 1 });
   assert.deepEqual(ok.errors, {});
   assert.equal(ok.hargaNum, 12.5);
   assert.equal(ok.stokNum, 10);
 
   const bad = validateProductForm({ nama: 'A', jenis: '', harga: '0', stok: '-1' });
-  assert.ok(bad.errors.nama && bad.errors.jenis && bad.errors.harga && bad.errors.stok);
-  const koma = validateProductForm({ nama: 'Xiaomi', jenis: '15', harga: '12,5', stok: '0' });
+  assert.ok(bad.errors.nama && bad.errors.jenis && bad.errors.harga && bad.errors.stok && bad.errors.id_kategori);
+  const koma = validateProductForm({ nama: 'Xiaomi', jenis: '15', harga: '12,5', stok: '0', id_kategori: 1 });
   assert.deepEqual(koma.errors, {});
   assert.equal(koma.hargaNum, 12.5);
+  const tanpaKategori = validateProductForm({ nama: 'Samsung', jenis: 'Galaxy S26', harga: '12.5', stok: '10' });
+  assert.ok(tanpaKategori.errors.id_kategori);
 }
 
 // --- deskripsi-produk ---
