@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { View, ScrollView, Image, TouchableOpacity, Pressable, useWindowDimensions, Animated, FlatList, Platform, StyleSheet } from 'react-native';
 import { BlurView } from 'expo-blur';
+import { Image as ExpoImage } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import Text from '../../components/Text.jsx';
@@ -228,6 +229,12 @@ export default function Home() {
         const mappedProducts = petakanProdukApi(data, API_URL);
         productsLenRef.current = mappedProducts.length;
         setProducts(mappedProducts);
+        // Panaskan cache gambar lebih dulu supaya semua foto produk muncul
+        // bersamaan (tidak satu per satu saat kartu di-scroll).
+        ExpoImage.prefetch(
+          mappedProducts.slice(0, 12).map((item) => item.image).filter(Boolean),
+          'memory-disk'
+        ).catch(() => {});
         AsyncStorage.setItem('verse_cache_products', JSON.stringify(mappedProducts)).catch(() => {});
         setProductsError(null);
       } else if (productsLenRef.current === 0) {
@@ -314,6 +321,10 @@ export default function Home() {
         });
         articlesLenRef.current = mappedArticles.length;
         setArticles(mappedArticles);
+        ExpoImage.prefetch(
+          mappedArticles.map((item) => item.image).filter(Boolean),
+          'memory-disk'
+        ).catch(() => {});
         AsyncStorage.setItem('verse_cache_articles', JSON.stringify(mappedArticles)).catch(() => {});
         setArticlesError(null);
       } else if (articlesLenRef.current === 0) {
