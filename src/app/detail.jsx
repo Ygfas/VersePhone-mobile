@@ -55,7 +55,7 @@ export default function Detail() {
 
     // Item wishlist lama bisa saja hanya menyimpan id ("product-4" / "4").
     const lookup = String(slug).replace(/^product-/, '');
-    const cacheKey = `verse_cache_product_detail_v2_${lookup}`;
+    const cacheKey = `verse_cache_product_detail_v3_${lookup}`;
 
     // Tampilkan cache segera, lalu SELALU ambil data terbaru di belakang
     // supaya gambar/spesifikasi lama yang rusak tidak tersimpan selamanya.
@@ -210,20 +210,21 @@ export default function Detail() {
       );
       return;
     }
-      const numericPrice = typeof product?.price === 'number' ? product.price : 21999000;
+      const numericPrice = selectedVariant?.price || (typeof product?.price === 'number' ? product.price : 21999000);
       closeBuySheet();
       router.push({
         pathname: '/checkout',
         params: {
           buyDirect: '1',
           id: String(product?.id || 1),
+          id_detail_produk: String(selectedVariant?.id_detail_produk || product?.id_detail_produk || ''),
           name: productName,
           brand: productBrand,
           price: String(numericPrice),
           image: productImage,
           color: selectedColor,
-          ram: selectedRam || ramOptions[0] || '',
-          rom: selectedRom || romOptions[0] || '',
+          ram: effectiveRam,
+          rom: effectiveRom,
           qty: String(buyQty),
         },
       });
@@ -240,15 +241,15 @@ export default function Detail() {
     }
    const item = {
       id: product?.id || `product-${slug}`,
-      id_detail_produk: product?.id_detail_produk,
+      id_detail_produk: selectedVariant?.id_detail_produk ?? product?.id_detail_produk,
       slug: slug,
       brand: productBrand,
       name: productName,
-      price: product?.price || 21999000, // Simpan angka murni (number)
+      price: selectedVariant?.price || product?.price || 21999000, // Simpan angka murni (number)
       image: productImage,
       color: selectedColor,
-      ram: selectedRam || ramOptions[0],
-      rom: selectedRom || romOptions[0],
+      ram: effectiveRam,
+      rom: effectiveRom,
       qty: cartQty,
       stock: productStock,
     };
@@ -295,9 +296,6 @@ export default function Detail() {
     // Derived product data from API or fallback
     const productName = product?.title || product?.brand || 'Produk';
     const productBrand = product?.brand || '';
-    const productVariant = product?.storage?.[0] ? `${product.storage[0]}` : (product?.specs?.RAM ? `${product.specs.RAM} / ${product.specs['Internal Storage (ROM)'] || ''}` : '');
-    const productPrice = product?.price ? `Rp ${product.price.toLocaleString('id-ID')}` : '-';
-    const productStock = product?.stock ?? product?.stok ?? 0;
     const productImage = (() => {
       const raw = product?.image;
       if (!raw) return null;
@@ -312,15 +310,48 @@ export default function Detail() {
       const palet = ['#3B82F6', '#1E293B', '#94A3B8', '#EF4444', '#10B981', '#F59E0B'];
       return namaList.map((name, i) => ({ name, hex: palet[i % palet.length] }));
     })();
-    // RAM / ROM options dari DB (split koma/slash), fallback single value
-    const ramOptions = (() => {
-      const raw = product?.specs?.RAM || product?.RAM || '';
-      return [...new Set(String(raw).split(/[,/]/).map(s => s.trim()).filter(Boolean))];
+
+    // Varian RAM/ROM: tiap varian punya id_detail_produk, harga & stok sendiri.
+    const variants = (() => {
+      const dariApi = Array.isArray(product?.variants) ? product.variants : [];
+      if (dariApi.length > 0) {
+        return dariApi.map((v) => ({
+          id_detail_produk: v.id_detail_produk,
+          RAM: String(v.RAM ?? '').trim(),
+          ROM: String(v.ROM ?? '').trim(),
+          price: Number(v.price ?? Math.round(Number(v.harga || 0) * 1000000)) || 0,
+          stok: Number(v.stok ?? v.stock ?? 0),
+        }));
+      }
+      // Fallback untuk cache detail lama (belum punya variants).
+      return [{
+        id_detail_produk: product?.id_detail_produk,
+        RAM: String(product?.specs?.RAM || product?.RAM || '').replace(/\s*GB$/i, '').trim(),
+        ROM: String(product?.specs?.['Internal Storage (ROM)'] || product?.ROM || product?.storage?.[0] || '').trim(),
+        price: Number(product?.price) || 0,
+        stok: Number(product?.stock ?? product?.stok ?? 0),
+      }];
     })();
-    const romOptions = (() => {
-      const raw = product?.specs?.['Internal Storage (ROM)'] || product?.storage?.join(',') || product?.ROM || '';
-      return [...new Set(String(raw).split(/[,/]/).map(s => s.trim()).filter(Boolean))];
-    })();
+    const ramOptions = [...new Set(variants.map((v) => v.RAM).filter((r) => r && r !== '-'))];
+    const effectiveRam = selectedRam && ramOptions.includes(selectedRam) ? selectedRam : (ramOptions[0] || '');
+    const romOptions = [
+      ...new Set(
+        variants
+          .filter((v) => v.ROM && v.ROM !== '-' && (!effectiveRam || v.RAM === effectiveRam))
+          .map((v) => v.ROM)
+      ),
+    ];
+    const effectiveRom = selectedRom && romOptions.includes(selectedRom) ? selectedRom : (romOptions[0] || '');
+    const selectedVariant =
+      variants.find(
+        (v) =>
+          (!ramOptions.length || v.RAM === effectiveRam) &&
+          (!romOptions.length || v.ROM === effectiveRom)
+      ) || variants[0];
+
+    const productVariant = [effectiveRam, effectiveRom].filter(Boolean).join(' / ');
+    const productPrice = selectedVariant?.price ? `Rp ${selectedVariant.price.toLocaleString('id-ID')}` : '-';
+    const productStock = selectedVariant?.stok ?? product?.stock ?? product?.stok ?? 0;
     // Spesifikasi hanya dari API (tanpa nilai karangan) — baris kosong disembunyikan.
     const apiSpecs = product?.specs || {};
     const productSpecs = [
@@ -328,8 +359,8 @@ export default function Detail() {
       { label: 'Model', value: productName },
       { label: 'Kategori', value: product?.kategori },
       { label: 'Processor', value: apiSpecs['Processor (SoC)'] },
-      { label: 'RAM', value: apiSpecs.RAM },
-      { label: 'ROM / Storage', value: apiSpecs['Internal Storage (ROM)'] },
+      { label: 'RAM', value: effectiveRam ? `${effectiveRam} GB` : apiSpecs.RAM },
+      { label: 'ROM / Storage', value: effectiveRom || apiSpecs['Internal Storage (ROM)'] },
       { label: 'Layar', value: apiSpecs.Layar },
       { label: 'Jaringan', value: apiSpecs.Jaringan },
       { label: 'Kamera Utama', value: apiSpecs['Kamera Belakang'] || apiSpecs['Kamera Utama'] },
@@ -492,11 +523,14 @@ export default function Detail() {
                           <Text className="text-xs text-outline dark:text-[#E3F2FD] mb-1.5 font-medium">Kapasitas RAM</Text>
                           <View className="flex-row flex-wrap gap-2">
                             {ramOptions.map((ram) => {
-                              const isSelected = selectedRam === ram || (selectedRam === null && ram === ramOptions[0]);
+                              const isSelected = effectiveRam === ram;
                               return (
                                 <TouchableOpacity
                                   key={ram}
-                                  onPress={() => setSelectedRam(ram)}
+                                  onPress={() => {
+                                    setSelectedRam(ram);
+                                    setSelectedRom(null);
+                                  }}
                                   className={`px-3 py-1.5 rounded-full border ${isSelected ? 'bg-primary border-primary' : 'bg-white/70 dark:bg-[#0F172A]/60 border-white dark:border-[#334155]'}`}
                                 >
                                   <Text className={`text-xs font-bold ${isSelected ? 'text-white' : 'text-onSurface dark:text-[#E3F2FD]'}`}>{ram}</Text>
@@ -513,7 +547,7 @@ export default function Detail() {
                           <Text className="text-xs text-outline dark:text-[#E3F2FD] mb-1.5 font-medium">Kapasitas ROM</Text>
                           <View className="flex-row flex-wrap gap-2">
                             {romOptions.map((rom) => {
-                              const isSelected = selectedRom === rom || (selectedRom === null && rom === romOptions[0]);
+                              const isSelected = effectiveRom === rom;
                               return (
                                 <TouchableOpacity
                                   key={rom}
@@ -841,25 +875,26 @@ export default function Detail() {
               {/* Varian RAM / ROM (Jika Ada) */}
               {(ramOptions.length > 0 || romOptions.length > 0) && (
                 <View className="mb-4">
-                  <Text className="text-xs text-outline dark:text-[#E3F2FD] font-medium mb-1.5">Varian: <Text className="font-bold">{[selectedRam || ramOptions[0], selectedRom || romOptions[0]].filter(Boolean).join(' / ')}</Text></Text>
+                  <Text className="text-xs text-outline dark:text-[#E3F2FD] font-medium mb-1.5">Varian: <Text className="font-bold">{[effectiveRam, effectiveRom].filter(Boolean).join(' / ')}</Text></Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-                    {ramOptions.map((ram, i) => {
-                      const rom = romOptions[i] || romOptions[0];
-                      const label = [ram, rom].filter(Boolean).join(' / ');
-                      const isSelected = selectedRam === ram && selectedRom === rom;
-                      return (
-                        <TouchableOpacity
-                          key={label}
-                          onPress={() => {
-                            setSelectedRam(ram);
-                            setSelectedRom(rom);
-                          }}
-                          className={`px-4 py-2 rounded-[12px] border ${isSelected ? 'bg-primary border-primary' : 'bg-surfaceContainerLow dark:bg-[#1E293B] border-outlineVariant dark:border-[#334155]'}`}
-                        >
-                          <Text className={`text-xs font-bold ${isSelected ? 'text-white' : 'text-onSurface dark:text-[#E3F2FD]'}`}>{label}</Text>
-                        </TouchableOpacity>
-                      );
-                    })}
+                    {variants
+                      .filter((v) => v.RAM !== '-' || v.ROM !== '-')
+                      .map((v, i) => {
+                        const label = [v.RAM !== '-' ? v.RAM : '', v.ROM !== '-' ? v.ROM : ''].filter(Boolean).join(' / ');
+                        const isSelected = selectedVariant?.id_detail_produk === v.id_detail_produk;
+                        return (
+                          <TouchableOpacity
+                            key={`${v.id_detail_produk ?? i}-${label}`}
+                            onPress={() => {
+                              setSelectedRam(v.RAM);
+                              setSelectedRom(v.ROM);
+                            }}
+                            className={`px-4 py-2 rounded-[12px] border ${isSelected ? 'bg-primary border-primary' : 'bg-surfaceContainerLow dark:bg-[#1E293B] border-outlineVariant dark:border-[#334155]'}`}
+                          >
+                            <Text className={`text-xs font-bold ${isSelected ? 'text-white' : 'text-onSurface dark:text-[#E3F2FD]'}`}>{label}</Text>
+                          </TouchableOpacity>
+                        );
+                      })}
                   </ScrollView>
                 </View>
               )}

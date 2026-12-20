@@ -15,8 +15,6 @@ import { formatIdr, toIdr } from '../../lib/format';
 import { adminFetch, resolveMediaUrl } from '../../lib/admin-api';
 import { validateProductForm } from '../../lib/product-form';
 
-const RAM_OPTIONS = ['3', '4', '6', '8', '12', '16', '32'];
-
 export function ProductForm({
   initialValues = {},
   initialImageUrl = null,
@@ -47,6 +45,24 @@ export function ProductForm({
 
   const [pickedImage, setPickedImage] = useState(null);
   const [errors, setErrors] = useState({});
+  const [variants, setVariants] = useState(() => {
+    const list = Array.isArray(initialValues.variants) && initialValues.variants.length > 0 ? initialValues.variants : null;
+    if (list) {
+      return list.map((v) => ({
+        id_detail_produk: v.id_detail_produk,
+        RAM: String(v.RAM || '8'),
+        ROM: v.ROM || '256 GB',
+        harga: v.harga !== undefined && v.harga !== null ? String(v.harga) : '',
+        stok: v.stok !== undefined && v.stok !== null ? String(v.stok) : '0',
+      }));
+    }
+    return [{
+      RAM: String(initialValues.RAM || '8'),
+      ROM: initialValues.ROM || '256 GB',
+      harga: initialValues.harga !== undefined && initialValues.harga !== null ? String(initialValues.harga) : '',
+      stok: initialValues.stok !== undefined && initialValues.stok !== null ? String(initialValues.stok) : '0',
+    }];
+  });
   const [categories, setCategories] = useState([]);
   const [categoriesError, setCategoriesError] = useState(null);
 
@@ -116,25 +132,60 @@ export function ProductForm({
   );
   const isHp = !selectedKategori || selectedKategori.slug === 'handphone';
 
+  const setVariantField = (idx, key, val) => {
+    setVariants((prev) => prev.map((v, i) => (i === idx ? { ...v, [key]: val } : v)));
+    const errKey = `varian_${idx}_${key}`;
+    if (errors[errKey]) setErrors((prev) => ({ ...prev, [errKey]: null }));
+  };
+
   const handleSave = () => {
     if (submitting) return;
-    const { errors: nextErrors, hargaNum, stokNum } = validateProductForm(form);
+    const validateInput = {
+      ...form,
+      harga: isHp ? variants[0]?.harga : form.harga,
+      stok: isHp ? variants[0]?.stok : form.stok,
+      variants: isHp ? variants : undefined,
+    };
+    const { errors: nextErrors, hargaNum, stokNum } = validateProductForm(validateInput);
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
       return;
     }
 
-    const payload = { ...form, harga: String(hargaNum), stok: String(stokNum) };
-    if (!isHp) {
+    const payload = { ...form };
+    if (isHp) {
+      const first = variants[0];
+      payload.RAM = String(first.RAM).trim();
+      payload.ROM = String(first.ROM).trim();
+      payload.harga = String(Number(String(first.harga).replace(',', '.')));
+      payload.stok = String(parseInt(String(first.stok), 10));
+    } else {
+      payload.harga = String(hargaNum);
+      payload.stok = String(stokNum);
       ['RAM', 'ROM', 'SOC', 'jaringan', 'main_camera', 'selfie_camera', 'battery', 'charging', 'os'].forEach((k) => {
         payload[k] = '-';
       });
     }
     const fd = new FormData();
     Object.entries(payload).forEach(([k, v]) => {
+      if (k === 'variants') return;
       fd.append(k, String(v ?? '').trim());
     });
+    if (isHp) {
+      fd.append(
+        'variants',
+        JSON.stringify(
+          variants.map((v) => ({
+            id_detail_produk: v.id_detail_produk || undefined,
+            RAM: String(v.RAM || '').trim(),
+            ROM: String(v.ROM || '').trim(),
+            harga: Number(String(v.harga ?? '').replace(',', '.')),
+            stok: parseInt(String(v.stok ?? ''), 10),
+          }))
+        )
+      );
+    }
 
     if (pickedImage) {
       if (Platform.OS === 'web' && pickedImage.file) {
@@ -188,6 +239,39 @@ export function ProductForm({
       ) : null}
     </View>
   );
+
+  const variantInput = (idx, key, label, placeholder, keyboardType = 'default') => {
+    const errKey = `varian_${idx}_${key}`;
+    return (
+      <View style={{ flex: 1 }}>
+        <Text style={[typography.caption, { color: colors.textSecondary, marginBottom: 2 }]}>{label}</Text>
+        <TextInput
+          value={variants[idx]?.[key] ?? ''}
+          onChangeText={(t) => setVariantField(idx, key, t)}
+          placeholder={placeholder}
+          placeholderTextColor={colors.textMuted}
+          keyboardType={keyboardType}
+          style={[
+            typography.caption,
+            {
+              minHeight: 40,
+              backgroundColor: colors.surface,
+              borderWidth: 1,
+              borderColor: errors[errKey] ? colors.danger : colors.border,
+              borderRadius: radius.sm,
+              paddingHorizontal: spacing.sm,
+              color: colors.text,
+            },
+          ]}
+        />
+        {errors[errKey] ? (
+          <Text style={[typography.caption, { color: colors.danger, marginTop: 2, fontSize: 10 }]}>
+            {errors[errKey]}
+          </Text>
+        ) : null}
+      </View>
+    );
+  };
 
   return (
     <ScrollView
@@ -332,21 +416,77 @@ export function ProductForm({
         ) : null}
         {renderInput('nama', 'Brand *', 'Contoh: Samsung, Apple, Xiaomi')}
         {renderInput('jenis', 'Model / Tipe *', 'Contoh: Samsung Galaxy S26 Ultra')}
-        {renderInput('harga', 'Harga (dalam Juta IDR) *', 'Contoh: 21.5 untuk Rp 21.500.000', {
-          keyboardType: 'decimal-pad',
-        })}
-        {Number.isFinite(hargaPreview) && hargaPreview > 0 ? (
-          <Text
-            style={[
-              typography.caption,
-              typography.tabular,
-              { color: colors.accentText, marginTop: -8, marginBottom: spacing.md },
-            ]}
-          >
-            Tampilan harga: {formatIdr(toIdr(hargaPreview))}
-          </Text>
-        ) : null}
-        {renderInput('stok', 'Stok Awal *', 'Contoh: 25', { keyboardType: 'number-pad' })}
+        {isHp ? (
+          <>
+            <Text style={[typography.caption, { color: colors.textSecondary, marginBottom: spacing.xs }]}>
+              Varian RAM / ROM (harga & stok per varian) *
+            </Text>
+            {variants.map((v, idx) => (
+              <View
+                key={v.id_detail_produk ?? idx}
+                style={{
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  borderRadius: radius.sm,
+                  padding: spacing.sm,
+                  marginBottom: spacing.sm,
+                  backgroundColor: colors.surfaceAlt,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.xs }}>
+                  <Text style={[typography.caption, { color: colors.text, fontWeight: '700' }]}>Varian {idx + 1}</Text>
+                  {variants.length > 1 ? (
+                    <TouchableOpacity
+                      onPress={() => setVariants((prev) => prev.filter((_, i) => i !== idx))}
+                      accessibilityRole="button"
+                      style={{ padding: 4 }}
+                    >
+                      <MaterialIcons name="delete-outline" size={18} color={colors.danger} />
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+                <View style={{ flexDirection: 'row', gap: spacing.xs, marginBottom: spacing.xs }}>
+                  {variantInput(idx, 'RAM', 'RAM (GB)', '8', 'number-pad')}
+                  {variantInput(idx, 'ROM', 'ROM', '256 GB')}
+                </View>
+                <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+                  {variantInput(idx, 'harga', 'Harga (juta)', '12.5', 'decimal-pad')}
+                  {variantInput(idx, 'stok', 'Stok', '25', 'number-pad')}
+                </View>
+              </View>
+            ))}
+            <TouchableOpacity
+              onPress={() => setVariants((prev) => [...prev, { RAM: '8', ROM: '', harga: '', stok: '0' }])}
+              accessibilityRole="button"
+              style={{ alignSelf: 'flex-start', paddingVertical: 6, marginBottom: spacing.md }}
+            >
+              <Text style={[typography.caption, { color: colors.accentText, fontWeight: '700' }]}>+ Tambah Varian</Text>
+            </TouchableOpacity>
+            {errors.varian ? (
+              <Text style={[typography.caption, { color: colors.danger, marginBottom: spacing.sm }]}>
+                {errors.varian}
+              </Text>
+            ) : null}
+          </>
+        ) : (
+          <>
+            {renderInput('harga', 'Harga (dalam Juta IDR) *', 'Contoh: 21.5 untuk Rp 21.500.000', {
+              keyboardType: 'decimal-pad',
+            })}
+            {Number.isFinite(hargaPreview) && hargaPreview > 0 ? (
+              <Text
+                style={[
+                  typography.caption,
+                  typography.tabular,
+                  { color: colors.accentText, marginTop: -8, marginBottom: spacing.md },
+                ]}
+              >
+                Tampilan harga: {formatIdr(toIdr(hargaPreview))}
+              </Text>
+            ) : null}
+            {renderInput('stok', 'Stok Awal *', 'Contoh: 25', { keyboardType: 'number-pad' })}
+          </>
+        )}
       </View>
 
       {/* Spesifikasi — hanya untuk Handphone */}
@@ -365,43 +505,6 @@ export function ProductForm({
           Spesifikasi Perangkat
         </Text>
 
-        <Text style={[typography.caption, { color: colors.textSecondary, marginBottom: spacing.xs }]}>
-          RAM (GB)
-        </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.md }}>
-          {RAM_OPTIONS.map((ram) => {
-            const active = form.RAM === ram;
-            return (
-              <TouchableOpacity
-                key={ram}
-                onPress={() => setField('RAM', ram)}
-                style={{
-                  minWidth: 48,
-                  minHeight: 40,
-                  paddingHorizontal: spacing.md,
-                  borderRadius: radius.sm,
-                  borderWidth: 1,
-                  borderColor: active ? colors.accent : colors.border,
-                  backgroundColor: active ? colors.accentSoft : colors.surfaceAlt,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Text
-                  style={[
-                    typography.caption,
-                    typography.tabular,
-                    { color: active ? colors.accentText : colors.text, fontWeight: '600' },
-                  ]}
-                >
-                  {ram} GB
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-
-        {renderInput('ROM', 'Penyimpanan (ROM)', 'Contoh: 512 GB / 1 TB')}
         {renderInput('SOC', 'Prosesor (SoC)', 'Contoh: Snapdragon 8 Elite')}
         {renderInput('jaringan', 'Jaringan', 'Contoh: 5G / LTE')}
         {renderInput('warna', 'Pilihan Warna', 'Contoh: Titanium Black, Silver')}

@@ -90,6 +90,25 @@ assert.equal(resolveProductImage('', BASE), null);
   assert.equal(koma.hargaNum, 12.5);
   const tanpaKategori = validateProductForm({ nama: 'Samsung', jenis: 'Galaxy S26', harga: '12.5', stok: '10' });
   assert.ok(tanpaKategori.errors.id_kategori);
+
+  const varianOk = validateProductForm({
+    nama: 'Samsung', jenis: 'Galaxy S26', harga: '12.5', stok: '10', id_kategori: 1,
+    variants: [
+      { RAM: '8', ROM: '256 GB', harga: '12.5', stok: '10' },
+      { RAM: '12', ROM: '512 GB', harga: '15', stok: '5' },
+    ],
+  });
+  assert.deepEqual(varianOk.errors, {});
+  const varianBad = validateProductForm({
+    nama: 'Samsung', jenis: 'Galaxy S26', harga: '12.5', stok: '10', id_kategori: 1,
+    variants: [
+      { RAM: '8', ROM: '256 GB', harga: '12.5', stok: '10' },
+      { RAM: '8', ROM: '256 GB', harga: '0', stok: '-1' },
+      { RAM: '9', ROM: '', harga: 'x', stok: 'x' },
+    ],
+  });
+  assert.ok(varianBad.errors['varian_1_ROM'] && varianBad.errors['varian_1_harga'] && varianBad.errors['varian_1_stok']);
+  assert.ok(varianBad.errors['varian_2_RAM'] && varianBad.errors['varian_2_ROM']);
 }
 
 // --- deskripsi-produk ---

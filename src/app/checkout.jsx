@@ -37,6 +37,7 @@ export default function CheckoutScreen() {
   const isBuyDirect = params.buyDirect === '1';
   const directItem = isBuyDirect ? {
     id: params.id || 'direct-item',
+    id_detail_produk: params.id_detail_produk ? Number(params.id_detail_produk) : undefined,
     name: params.name || 'Product',
     brand: params.brand || 'Brand',
     price: Number(params.price) || 0,
@@ -252,6 +253,7 @@ export default function CheckoutScreen() {
         id_alamat: selectedAddress.id && !isNaN(Number(selectedAddress.id)) ? Number(selectedAddress.id) : null,
         items: lineItems.map(i => ({
           id: i.id,
+          id_detail_produk: i.id_detail_produk || undefined,
           name: i.name,
           price: i.price,
           qty: i.qty,
