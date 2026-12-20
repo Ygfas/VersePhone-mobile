@@ -25,6 +25,7 @@ const PRIMARY_TABS = [
 const DRAWER_MENU = [
   { key: 'overview', label: 'Overview', icon: 'dashboard', route: '/(admin)/overview' },
   { key: 'produk', label: 'Produk & Stok', icon: 'smartphone', route: '/(admin)/produk' },
+  { key: 'kategori', label: 'Kategori Produk', icon: 'category', route: '/(admin)/kategori' },
   { key: 'invoice', label: 'Invoice & Pesanan', icon: 'receipt-long', route: '/(admin)/invoice' },
   { key: 'pembayaran', label: 'Review Pembayaran', icon: 'fact-check', route: '/(admin)/pembayaran' },
   { key: 'laporan', label: 'Laporan & Excel', icon: 'analytics', route: '/(admin)/laporan' },
