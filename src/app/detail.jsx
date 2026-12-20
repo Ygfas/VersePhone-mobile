@@ -202,6 +202,10 @@ export default function Detail() {
   };
   
   const handleDirectBuy = () => {
+    if (productStock <= 0) {
+      alert('Stok Habis', 'Varian ini sedang tidak tersedia.');
+      return;
+    }
     if (!user) {
       alert(
         'Login Diperlukan',
@@ -231,6 +235,10 @@ export default function Detail() {
     };
 
   const handleAddToCart = () => {
+    if (productStock <= 0) {
+      alert('Stok Habis', 'Varian ini sedang tidak tersedia.');
+      return;
+    }
     if (!user) {
       alert(
         'Login Diperlukan',
@@ -333,7 +341,12 @@ export default function Detail() {
       }];
     })();
     const ramOptions = [...new Set(variants.map((v) => v.RAM).filter((r) => r && r !== '-'))];
-    const effectiveRam = selectedRam && ramOptions.includes(selectedRam) ? selectedRam : (ramOptions[0] || '');
+    const defaultVariant = variants.find((v) => v.stok > 0) || variants[0];
+    const effectiveRam = selectedRam && ramOptions.includes(selectedRam)
+      ? selectedRam
+      : (defaultVariant?.RAM && ramOptions.includes(defaultVariant.RAM)
+        ? defaultVariant.RAM
+        : (ramOptions[0] || ''));
     const romOptions = [
       ...new Set(
         variants
@@ -341,13 +354,17 @@ export default function Detail() {
           .map((v) => v.ROM)
       ),
     ];
-    const effectiveRom = selectedRom && romOptions.includes(selectedRom) ? selectedRom : (romOptions[0] || '');
+    const effectiveRom = selectedRom && romOptions.includes(selectedRom)
+      ? selectedRom
+      : (defaultVariant?.ROM && romOptions.includes(defaultVariant.ROM)
+        ? defaultVariant.ROM
+        : (romOptions[0] || ''));
     const selectedVariant =
       variants.find(
         (v) =>
           (!ramOptions.length || v.RAM === effectiveRam) &&
           (!romOptions.length || v.ROM === effectiveRom)
-      ) || variants[0];
+      ) || defaultVariant || variants[0];
 
     const productVariant = [effectiveRam, effectiveRom].filter(Boolean).join(' / ');
     const productPrice = selectedVariant?.price ? `Rp ${selectedVariant.price.toLocaleString('id-ID')}` : '-';
@@ -524,14 +541,17 @@ export default function Detail() {
                           <View className="flex-row flex-wrap gap-2">
                             {ramOptions.map((ram) => {
                               const isSelected = effectiveRam === ram;
+                              const habis = !variants.some((v) => v.RAM === ram && v.stok > 0);
                               return (
                                 <TouchableOpacity
                                   key={ram}
+                                  disabled={habis}
                                   onPress={() => {
                                     setSelectedRam(ram);
                                     setSelectedRom(null);
                                   }}
                                   className={`px-3 py-1.5 rounded-full border ${isSelected ? 'bg-primary border-primary' : 'bg-white/70 dark:bg-[#0F172A]/60 border-white dark:border-[#334155]'}`}
+                                  style={habis ? { opacity: 0.4 } : undefined}
                                 >
                                   <Text className={`text-xs font-bold ${isSelected ? 'text-white' : 'text-onSurface dark:text-[#E3F2FD]'}`}>{ram}</Text>
                                 </TouchableOpacity>
@@ -548,11 +568,16 @@ export default function Detail() {
                           <View className="flex-row flex-wrap gap-2">
                             {romOptions.map((rom) => {
                               const isSelected = effectiveRom === rom;
+                              const habis = !variants.some(
+                                (v) => v.ROM === rom && (!effectiveRam || v.RAM === effectiveRam) && v.stok > 0
+                              );
                               return (
                                 <TouchableOpacity
                                   key={rom}
+                                  disabled={habis}
                                   onPress={() => setSelectedRom(rom)}
                                   className={`px-3 py-1.5 rounded-full border ${isSelected ? 'bg-primary border-primary' : 'bg-white/70 dark:bg-[#0F172A]/60 border-white dark:border-[#334155]'}`}
+                                  style={habis ? { opacity: 0.4 } : undefined}
                                 >
                                   <Text className={`text-xs font-bold ${isSelected ? 'text-white' : 'text-onSurface dark:text-[#E3F2FD]'}`}>{rom}</Text>
                                 </TouchableOpacity>
@@ -882,16 +907,19 @@ export default function Detail() {
                       .map((v, i) => {
                         const label = [v.RAM !== '-' ? v.RAM : '', v.ROM !== '-' ? v.ROM : ''].filter(Boolean).join(' / ');
                         const isSelected = selectedVariant?.id_detail_produk === v.id_detail_produk;
+                        const habis = v.stok <= 0;
                         return (
                           <TouchableOpacity
                             key={`${v.id_detail_produk ?? i}-${label}`}
+                            disabled={habis}
                             onPress={() => {
                               setSelectedRam(v.RAM);
                               setSelectedRom(v.ROM);
                             }}
                             className={`px-4 py-2 rounded-[12px] border ${isSelected ? 'bg-primary border-primary' : 'bg-surfaceContainerLow dark:bg-[#1E293B] border-outlineVariant dark:border-[#334155]'}`}
+                            style={habis ? { opacity: 0.4 } : undefined}
                           >
-                            <Text className={`text-xs font-bold ${isSelected ? 'text-white' : 'text-onSurface dark:text-[#E3F2FD]'}`}>{label}</Text>
+                            <Text className={`text-xs font-bold ${isSelected ? 'text-white' : 'text-onSurface dark:text-[#E3F2FD]'}`}>{label}{habis ? ' (Habis)' : ''}</Text>
                           </TouchableOpacity>
                         );
                       })}
