@@ -326,6 +326,7 @@ export default function Detail() {
     const productSpecs = [
       { label: 'Brand', value: productBrand },
       { label: 'Model', value: productName },
+      { label: 'Kategori', value: product?.kategori },
       { label: 'Processor', value: apiSpecs['Processor (SoC)'] },
       { label: 'RAM', value: apiSpecs.RAM },
       { label: 'ROM / Storage', value: apiSpecs['Internal Storage (ROM)'] },

@@ -79,6 +79,7 @@ export default function Home() {
     }, [user])
   );
   const [productTab, setProductTab] = useState('Semua');
+  const [productCategory, setProductCategory] = useState('Semua');
     // const [selectedVideo, setSelectedVideo] = useState(null); // video home dimatikan
 
     // Snackbar & Success Popup states (mirip detail screen)
@@ -430,14 +431,27 @@ export default function Home() {
 
   // --- TAB PRODUK (geser horizontal, gaya riwayat) ---
   const PRODUCT_TABS = ['Semua', 'Terbaru', 'Terlaris', 'Promo'];
+  const categoryList = useMemo(() => {
+    const seen = new Map();
+    for (const p of products) {
+      if (p.categorySlug && !seen.has(p.categorySlug)) {
+        seen.set(p.categorySlug, p.category || p.categorySlug);
+      }
+    }
+    return Array.from(seen, ([slug, nama]) => ({ slug, nama }));
+  }, [products]);
+
   const filteredProducts = useMemo(() => {
-    if (productTab === 'Semua') return products;
-    if (products.length === 0) return [];
-    if (productTab === 'Terbaru') return [...products].slice(-8).reverse();
-    if (productTab === 'Terlaris') return [...products].sort((a, b) => (b.stock ?? 0) - (a.stock ?? 0)).slice(0, 8);
-    if (productTab === 'Promo') return [...products].sort((a, b) => (a.price ?? 0) - (b.price ?? 0)).slice(0, 8);
-    return products;
-  }, [products, productTab]);
+    const base = productCategory === 'Semua'
+      ? products
+      : products.filter((p) => p.categorySlug === productCategory);
+    if (productTab === 'Semua') return base;
+    if (base.length === 0) return [];
+    if (productTab === 'Terbaru') return [...base].slice(-8).reverse();
+    if (productTab === 'Terlaris') return [...base].sort((a, b) => (b.stock ?? 0) - (a.stock ?? 0)).slice(0, 8);
+    if (productTab === 'Promo') return [...base].sort((a, b) => (a.price ?? 0) - (b.price ?? 0)).slice(0, 8);
+    return base;
+  }, [products, productTab, productCategory]);
 
   // Data grid produk: skeleton saat loading, produk terfilter saat siap.
   const gridData = productsLoading ? SKELETON_ROWS : filteredProducts;
@@ -946,6 +960,35 @@ export default function Home() {
             })}
           </ScrollView>
         </View>
+
+        {/* CHIP KATEGORI — filter produk per kategori */}
+        {categoryList.length > 0 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 10, gap: 8 }}
+          >
+            {[{ slug: 'Semua', nama: 'Semua Kategori' }, ...categoryList].map((c) => {
+              const active = productCategory === c.slug;
+              return (
+                <TouchableOpacity
+                  key={c.slug}
+                  onPress={() => setProductCategory(c.slug)}
+                  activeOpacity={0.8}
+                  className={`px-3 py-1.5 rounded-full border ${
+                    active
+                      ? 'bg-primary border-primary'
+                      : 'bg-surfaceContainerLow dark:bg-[#1E293B] border-outlineVariant dark:border-[#334155]'
+                  }`}
+                >
+                  <Text className={`text-xs font-semibold ${active ? 'text-onPrimary' : 'text-onSurface dark:text-[#E3F2FD]'}`}>
+                    {c.nama}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        ) : null}
 
                         <View style={{ height: 16 }} />
                       </>
