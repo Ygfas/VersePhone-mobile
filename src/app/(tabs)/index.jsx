@@ -271,6 +271,7 @@ export default function Home() {
         });
         iklanLenRef.current = mapped.length;
         setIklan(mapped);
+        mapped.forEach((m) => { if (m.image) Image.prefetch(m.image).catch(() => {}); });
         AsyncStorage.setItem('verse_cache_iklan', JSON.stringify(mapped)).catch(() => {});
       }
     } catch (_e) {
@@ -402,6 +403,17 @@ export default function Home() {
   useEffect(() => {
     let aktif = true;
     (async () => {
+      const simpan = (list) => {
+        if (!aktif || !Array.isArray(list) || list.length === 0) return;
+        setCarouselData(list);
+        list.forEach((s) => { if (s.image) Image.prefetch(s.image).catch(() => {}); });
+      };
+      try {
+        const cached = await AsyncStorage.getItem('verse_cache_carousel');
+        if (cached) simpan(JSON.parse(cached));
+      } catch (_e) {
+        // abaikan cache rusak
+      }
       try {
         const API_URL = getApiBaseUrl();
         const controller = new AbortController();
@@ -411,19 +423,17 @@ export default function Home() {
         const data = await response.json();
         if (!aktif) return;
         if (response.ok && Array.isArray(data) && data.length > 0) {
-          setCarouselData(
-            data.map((slide, index) => ({
-              id: slide.id ?? index,
-              image: String(slide.image || '').startsWith('http')
-                ? slide.image
-                : `${API_URL}${slide.image}`,
-            }))
-          );
-        } else {
-          setCarouselData([]);
+          const mapped = data.map((slide, index) => ({
+            id: slide.id ?? index,
+            image: String(slide.image || '').startsWith('http')
+              ? slide.image
+              : `${API_URL}${slide.image}`,
+          }));
+          simpan(mapped);
+          AsyncStorage.setItem('verse_cache_carousel', JSON.stringify(mapped)).catch(() => {});
         }
       } catch {
-        if (aktif) setCarouselData([]);
+        // gagal fetch -> tetap pakai cache
       }
     })();
     return () => {
@@ -811,7 +821,13 @@ export default function Home() {
                     ListHeaderComponent={
                       <>
                     {/* AUTO BANNER CAROUSEL */}
-                    <AutoBannerCarousel data={carouselData} />
+                    {carouselData.length > 0 ? (
+                      <AutoBannerCarousel data={carouselData} />
+                    ) : (
+                      <View style={{ height: screenHeight * 0.65, padding: 16 }}>
+                        <Skeleton className="w-full h-full rounded-[20px]" />
+                      </View>
+                    )}
 
                     {/* FLOW PILLS - posisi normal di bawah carousel, fade saat sampai header */}
                     <Animated.View

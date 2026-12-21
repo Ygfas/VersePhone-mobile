@@ -4,21 +4,19 @@
     "slug": "versephone",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/logo-verse.png",
+    "icon": "./assets/images/icon.png",
     "scheme": "testreactnative",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.versephone.app",
-      "icon": "./assets/expo.icon"
+      "bundleIdentifier": "com.versephone.app"
     },
     "android": {
       "package": "com.versephone.app",
-      "versionCode": 2,
+      "versionCode": 3,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
