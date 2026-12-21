@@ -88,6 +88,9 @@ export default function CheckoutScreen() {
   const [voucherApplied, setVoucherApplied] = useState(false);
   const [voucherChecking, setVoucherChecking] = useState(false);
 
+  // Snapshot total saat pesanan dibuat: keranjang sudah dikosongkan sebelum
+  // kembali dari Chrome, jadi totalPayment yang dihitung ulang akan ikut rusak.
+  const [paidTotal, setPaidTotal] = useState(null);
   // Success modal state
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
@@ -261,6 +264,7 @@ export default function CheckoutScreen() {
       };
 
       console.log('[Checkout] Submitting payment to API:', payload);
+      setPaidTotal(totalPayment);
 
       const response = await fetch(`${getApiBaseUrl()}/api/payment`, {
         method: 'POST',
@@ -658,7 +662,7 @@ export default function CheckoutScreen() {
               </View>
               <View className="flex-row justify-between">
                 <Text className="text-xs text-outline">Total Tagihan</Text>
-                <Text className="text-xs font-bold text-primary">Rp {totalPayment.toLocaleString('id-ID')}</Text>
+                <Text className="text-xs font-bold text-primary">Rp {(paidTotal ?? totalPayment).toLocaleString('id-ID')}</Text>
               </View>
             </View>
             <TouchableOpacity
