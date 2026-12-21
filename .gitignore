@@ -35,9 +35,6 @@ yarn-error.*
 .env
 .env*
 
-# json
-app.json
-
 # typescript
 *.tsbuildinfo
 
