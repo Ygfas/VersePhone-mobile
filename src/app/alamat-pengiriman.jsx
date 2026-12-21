@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { View, ScrollView, TouchableOpacity, Modal, Pressable } from 'react-native';
 import Text from '../components/Text.jsx';
 import TextInput from '../components/TextInput';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { TopAppBar } from '../components/TopAppBar';
 import { useThemeMode } from '../store/theme-store';
 import { useAddresses, addAddress, updateAddress, deleteAddress, setDefaultAddress, detectCurrentLocationAddress, getPendingMapLocation } from '../store/address';
@@ -12,32 +12,29 @@ import { tr } from '../store/language-store';
 import { useAuth } from '../store/auth';
 import LoginGate from '../components/LoginGate';
 
+const FORM_KOSONG = { name: '', phone: '', label: 'Rumah', detail: '', isDefault: false, latitude: undefined, longitude: undefined };
+
 export default function AlamatPengirimanScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams();
   const isDark = useThemeMode();
   const { alert } = useVerseAlert();
   const { user } = useAuth();
   const addresses = useAddresses();
-  // Lokasi dari peta (kalau ada) dibaca sekali saat mount, langsung buka form.
-  const [pending] = useState(() => getPendingMapLocation());
-  const [showAddModal, setShowAddModal] = useState(!!pending);
+  const [showAddModal, setShowAddModal] = useState(false);
   const [editingAddress, setEditingAddress] = useState(null);
   const [detectingLocation, setDetectingLocation] = useState(false);
-  const [formData, setFormData] = useState({
-    name: '',
-    phone: '',
-    label: pending?.label || 'Rumah',
-    detail: pending?.detail || '',
-    isDefault: false,
-  });
+  const [formData, setFormData] = useState(FORM_KOSONG);
+  const awaitingMap = useRef(false);
+  const handledEditId = useRef(null);
 
-  const handleAddAddress = () => {
+  function handleAddAddress() {
     setEditingAddress(null);
-    setFormData({ name: '', phone: '', label: 'Rumah', detail: '', isDefault: false });
+    setFormData({ ...FORM_KOSONG });
     setShowAddModal(true);
-  };
+  }
 
-  const handleEditAddress = (addr) => {
+  function handleEditAddress(addr) {
     setEditingAddress(addr);
     setFormData({
       name: addr.name,
@@ -45,9 +42,44 @@ export default function AlamatPengirimanScreen() {
       label: addr.label,
       detail: addr.detail,
       isDefault: addr.isDefault,
+      latitude: addr.latitude,
+      longitude: addr.longitude,
     });
     setShowAddModal(true);
-  };
+  }
+
+  // Buka/ubah alamat dari checkout: /alamat-pengiriman?editId=<id>.
+  useEffect(() => {
+    if (!user) return;
+    const rawId = params.editId;
+    if (!rawId || handledEditId.current === String(rawId)) return;
+    const addr = addresses.find(a => String(a.id) === String(rawId));
+    if (!addr) return;
+    handledEditId.current = String(rawId);
+    handleEditAddress(addr);
+  }, [params.editId, addresses, user]);
+
+  // Hasil pilih titik peta & kembalinya modal form (Modal ditutup saat buka peta).
+  useFocusEffect(
+    useCallback(() => {
+      const pendingLoc = getPendingMapLocation();
+      if (pendingLoc) {
+        setFormData(prev => ({
+          ...prev,
+          detail: pendingLoc.detail || prev.detail,
+          latitude: pendingLoc.latitude,
+          longitude: pendingLoc.longitude,
+        }));
+        setShowAddModal(true);
+        awaitingMap.current = false;
+        return;
+      }
+      if (awaitingMap.current) {
+        awaitingMap.current = false;
+        setShowAddModal(true);
+      }
+    }, [])
+  );
 
   const handleDetectLocation = async () => {
     setDetectingLocation(true);
@@ -55,13 +87,21 @@ export default function AlamatPengirimanScreen() {
       const detected = await detectCurrentLocationAddress();
       setFormData(prev => ({
         ...prev,
-        ...detected,
-        name: prev.name || detected.name,
-        phone: prev.phone || detected.phone,
+        detail: detected.detail || prev.detail,
+        latitude: detected.latitude,
+        longitude: detected.longitude,
       }));
+    } catch (e) {
+      alert('Gagal Mendeteksi Lokasi', e?.message || 'Lokasi tidak dapat dideteksi.');
     } finally {
       setDetectingLocation(false);
     }
+  };
+
+  const openMapPicker = () => {
+    awaitingMap.current = true;
+    setShowAddModal(false);
+    router.push('/pilih-lokasi-peta');
   };
 
   const handleSave = async () => {
@@ -78,8 +118,8 @@ export default function AlamatPengirimanScreen() {
       }
       setShowAddModal(false);
       setEditingAddress(null);
-    } catch {
-      alert('Error', 'Gagal menyimpan alamat');
+    } catch (e) {
+      alert('Error', e?.message || 'Gagal menyimpan alamat');
     }
   };
 
@@ -213,7 +253,7 @@ export default function AlamatPengirimanScreen() {
                 <TextInput
                   value={formData.name}
                   onChangeText={(v) => setFormData(prev => ({ ...prev, name: v }))}
-                  placeholder={tr('Nama lengkap penerima')}
+                  placeholder={tr('Nama penerima')}
                   className="bg-surfaceContainerLow dark:bg-[#1E293B] px-4 py-3 rounded-[12px] text-sm text-onSurface dark:text-[#E3F2FD] border border-outlineVariant dark:border-[#334155]"
                 />
               </View>
@@ -223,7 +263,7 @@ export default function AlamatPengirimanScreen() {
                 <TextInput
                   value={formData.phone}
                   onChangeText={(v) => setFormData(prev => ({ ...prev, phone: v }))}
-                  placeholder="08xxxxxxxxxx"
+                  placeholder={tr('Nomor telepon')}
                   keyboardType="phone-pad"
                   className="bg-surfaceContainerLow dark:bg-[#1E293B] px-4 py-3 rounded-[12px] text-sm text-onSurface dark:text-[#E3F2FD] border border-outlineVariant dark:border-[#334155]"
                 />
@@ -250,7 +290,7 @@ export default function AlamatPengirimanScreen() {
                 <TextInput
                   value={formData.detail}
                   onChangeText={(v) => setFormData(prev => ({ ...prev, detail: v }))}
-                  placeholder={tr('Jalan, RT/RW, Kelurahan, Kecamatan, Kota, Provinsi, Kode Pos')}
+                  placeholder={tr('Alamat lengkap pengiriman')}
                   multiline
                   numberOfLines={3}
                   className="bg-surfaceContainerLow dark:bg-[#1E293B] px-4 py-3 rounded-[12px] text-sm text-onSurface dark:text-[#E3F2FD] border border-outlineVariant dark:border-[#334155]"
@@ -268,7 +308,7 @@ export default function AlamatPengirimanScreen() {
               </TouchableOpacity>
 
               <TouchableOpacity
-                onPress={() => router.push('/pilih-lokasi-peta')}
+                onPress={openMapPicker}
                 activeOpacity={0.7}
                 className="flex-row items-center justify-center gap-2 bg-primary/10 px-4 py-3 rounded-[12px] border border-primary"
               >

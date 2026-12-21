@@ -43,6 +43,7 @@ const stubs = {
   `,
 };
 
+globalThis.__DEV__ = false;
 globalThis.__mockStorage = storage;
 globalThis.__mockSecure = new Map();
 
@@ -69,6 +70,7 @@ registerHooks({
 const cart = await import('../src/store/cart.js');
 const auth = await import('../src/store/auth.js');
 const wishlist = await import('../src/store/wishlist.js');
+const address = await import('../src/store/address.js');
 const searchHistory = await import('../src/store/search-history.js');
 
 const barang = {
@@ -165,6 +167,50 @@ test('wishlist: tambah tanpa duplikat, hapus, tersimpan', async () => {
   const raw = storage.get('verse_wishlist_guest');
   assert.ok(raw, 'wishlist guest tersimpan di AsyncStorage');
   assert.equal(JSON.parse(raw)[0].id, 'product-2');
+});
+
+test('address: tersinkron ke /api/alamat per user (GET/POST/PUT)', async () => {
+  const calls = [];
+  let nextId = 56;
+  globalThis.fetch = async (url, opts = {}) => {
+    calls.push({ url: String(url), method: opts.method || 'GET', body: opts.body, headers: opts.headers });
+    if (opts.method === 'POST') return { ok: true, json: async () => ({ id_alamat: nextId }) };
+    if (opts.method === 'PUT' || opts.method === 'DELETE') return { ok: true, json: async () => ({ ok: true }) };
+    return {
+      ok: true,
+      json: async () => ([{
+        id_alamat: 55, label_alamat: 'Kantor', nama_penerima: 'Budi', no_hp_penerima: '0812',
+        alamat_lengkap: 'Jl A', kota_kecamatan: '', kode_pos: '', latitude: '-6.2', longitude: '106.8', is_primary: 1,
+      }]),
+    };
+  };
+
+  await address.clearAddressUser();
+  await address.setAddressUser({ id_user: 9 }, 'tok-addr');
+  const initial = address.getAddresses();
+  assert.equal(initial.length, 1);
+  assert.equal(initial[0].name, 'Budi');
+  assert.equal(initial[0].serverId, 55);
+  assert.equal(calls[0].method, 'GET');
+  assert.equal(calls[0].headers.Authorization, 'Bearer tok-addr');
+
+  const added = await address.addAddress({ name: 'Sari', phone: '0813', label: 'Rumah', detail: 'Jl B', latitude: -6.1, longitude: 106.7 });
+  assert.equal(added.id, '56');
+  const post = calls.find((c) => c.method === 'POST');
+  const body = JSON.parse(post.body);
+  assert.equal(body.nama_penerima, 'Sari');
+  assert.equal(body.alamat_lengkap, 'Jl B');
+  assert.equal(body.latitude, -6.1);
+  assert.equal(body.longitude, 106.7);
+
+  await address.updateAddress('55', { name: 'Budi', phone: '0812', label: 'Kantor', detail: 'Jl A baru', isDefault: true });
+  const put = calls.find((c) => c.method === 'PUT');
+  assert.ok(put.url.endsWith('/api/alamat/55'));
+  assert.equal(JSON.parse(put.body).alamat_lengkap, 'Jl A baru');
+});
+
+test('address: GPS gagal tidak mengisi nama/telepon palsu', async () => {
+  await assert.rejects(() => address.detectCurrentLocationAddress(), /Izin lokasi ditolak/);
 });
 
 test('search-history: dedupe case-insensitive, max 10, hapus & clear', () => {

@@ -59,36 +59,59 @@ export function PaymentPickerModal({ visible, onClose, paymentMethods, selectedP
   );
 }
 
-export function AddressPickerModal({ visible, onClose, addresses, selectedAddress, onSelect, onAddAddress }) {
+export function AddressPickerModal({ visible, onClose, addresses, selectedAddress, onSelect, onAddAddress, onEditAddress }) {
   return (
     <Modal visible={visible} transparent animationType="slide">
       <Pressable className="flex-1 justify-end bg-black/50" onPress={onClose}>
-        <Pressable className="bg-surface dark:bg-[#0F172A] rounded-t-[24px] p-6 gap-3">
+        <Pressable className="bg-surface dark:bg-[#0F172A] rounded-t-[24px] p-6 gap-3 max-h-[85%]">
           <Text className="text-lg font-bold text-onSurface dark:text-[#E3F2FD] mb-2">Pilih Alamat Pengiriman</Text>
           {addresses.length > 0 ? (
-            addresses.map(addr => {
-              const isSelected = selectedAddress && selectedAddress.id === addr.id;
-              return (
-                <TouchableOpacity
-                  key={addr.id}
-                  onPress={() => onSelect(addr)}
-                  className={`p-4 rounded-[16px] border ${isSelected ? 'border-primary bg-primary/10' : 'border-outlineVariant dark:border-[#334155] bg-surfaceContainerLow dark:bg-[#0F172A]'}`}
-                >
-                  <View className="flex-row items-center justify-between mb-1">
-                    <View className="flex-row items-center gap-2">
-                      <Text className="font-bold text-sm text-onSurface dark:text-[#E3F2FD]">{addr.name}</Text>
-                      <View className={`px-2 py-0.5 rounded ${isSelected ? 'bg-primary' : 'bg-surfaceContainerHigh'}`}>
-                        <Text className={`text-[10px] font-bold ${isSelected ? 'text-white' : 'text-outline'}`}>{addr.label}</Text>
+            <ScrollView contentContainerStyle={{ gap: 10 }}>
+              {addresses.map(addr => {
+                const isSelected = selectedAddress && selectedAddress.id === addr.id;
+                return (
+                  <TouchableOpacity
+                    key={addr.id}
+                    onPress={() => onSelect(addr)}
+                    className={`p-4 rounded-[16px] border ${isSelected ? 'border-primary bg-primary/10' : 'border-outlineVariant dark:border-[#334155] bg-surfaceContainerLow dark:bg-[#0F172A]'}`}
+                  >
+                    <View className="flex-row items-center justify-between mb-1">
+                      <View className="flex-row items-center gap-2 flex-1 mr-2 flex-wrap">
+                        <Text className="font-bold text-sm text-onSurface dark:text-[#E3F2FD]">{addr.name}</Text>
+                        <View className={`px-2 py-0.5 rounded ${isSelected ? 'bg-primary' : 'bg-surfaceContainerHigh'}`}>
+                          <Text className={`text-[10px] font-bold ${isSelected ? 'text-white' : 'text-outline'}`}>{addr.label}</Text>
+                        </View>
+                      </View>
+                      <View className="flex-row items-center gap-1">
+                        {isSelected && <MaterialIcons name="check-circle" size={20} color="#2196F3" />}
+                        <TouchableOpacity
+                          onPress={() => onEditAddress && onEditAddress(addr)}
+                          activeOpacity={0.7}
+                          accessibilityRole="button"
+                          accessibilityLabel="Edit Alamat"
+                          className="p-1.5"
+                        >
+                          <MaterialIcons name="edit" size={20} color="#2196F3" />
+                        </TouchableOpacity>
                       </View>
                     </View>
-                    {isSelected && <MaterialIcons name="check-circle" size={20} color="#2196F3" />}
-                  </View>
-                  <Text className="text-xs text-onSurfaceVariant dark:text-[#90CAF9] mt-1" numberOfLines={2}>
-                    {addr.detail}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })
+                    <Text className="text-xs text-onSurfaceVariant dark:text-[#90CAF9] mt-1" numberOfLines={2}>
+                      {addr.detail}
+                    </Text>
+                    <Text className="text-[11px] text-outline dark:text-[#90CAF9] mt-1">{addr.phone}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+              <TouchableOpacity
+                onPress={onAddAddress}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Tambah Alamat"
+                className="border border-primary rounded-[16px] py-3 items-center mt-1"
+              >
+                <Text className="text-sm font-bold text-primary">Tambah Alamat</Text>
+              </TouchableOpacity>
+            </ScrollView>
           ) : (
             <View className="items-center py-6">
               <MaterialIcons name="location-off" size={48} color="#80756C" />

@@ -64,7 +64,8 @@ export default function CheckoutScreen() {
   // Address state - use address store
   // Alamat terpilih; kalau belum dipilih pakai alamat utama (atau yang pertama).
   const [chosenAddress, setChosenAddress] = useState(null);
-  const selectedAddress = chosenAddress ?? (addresses.find(a => a.isDefault) || addresses[0] || null);
+  const chosenFresh = chosenAddress ? addresses.find(a => a.id === chosenAddress.id) : null;
+  const selectedAddress = chosenFresh ?? (addresses.find(a => a.isDefault) || addresses[0] || null);
 
   const [showAddressModal, setShowAddressModal] = useState(false);
 
@@ -825,6 +826,7 @@ export default function CheckoutScreen() {
         selectedAddress={selectedAddress}
         onSelect={(addr) => { setChosenAddress(addr); setShowAddressModal(false); }}
         onAddAddress={() => { setShowAddressModal(false); router.push('/alamat-pengiriman'); }}
+        onEditAddress={(addr) => { setShowAddressModal(false); router.push(`/alamat-pengiriman?editId=${addr.id}`); }}
       />
 
     </View>

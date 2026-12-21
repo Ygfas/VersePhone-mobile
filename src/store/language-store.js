@@ -746,7 +746,14 @@ const EN = {
   'Aplikasi': 'App',
 
   // Alamat & peta
+  'Gagal menyinkronkan alamat.': 'Failed to sync address.',
+  'Gagal menyimpan alamat.': 'Failed to save address.',
+  'Izin lokasi ditolak.': 'Location permission denied.',
   'Nama lengkap penerima': 'Recipient full name',
+  'Nama penerima': 'Recipient name',
+  'Alamat lengkap pengiriman': 'Full shipping address',
+  'Gagal Mendeteksi Lokasi': 'Failed to Detect Location',
+  'Lokasi tidak dapat dideteksi.': 'Location could not be detected.',
   'Jalan, RT/RW, Kelurahan, Kecamatan, Kota, Provinsi, Kode Pos':
     'Street, RT/RW, Village, District, City, Province, Postal Code',
   'Kantor': 'Office',

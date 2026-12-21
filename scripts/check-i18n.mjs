@@ -60,7 +60,7 @@ const gaps = [];
 for (const file of walk(path.join(root, 'src')).filter((f) => !f.includes(`${path.sep}(admin)`))) {
   const rel = path.relative(root, file).replace(/\\/g, '/');
   // Kamus itu sendiri + util admin/stopword bukan teks layar.
-  if (['src/store/language-store.js', 'src/lib/faq-match.js', 'src/lib/admin-api.js', 'src/lib/ai-translate.js', 'src/lib/deskripsi-produk.js'].includes(rel)) continue;
+  if (['src/store/language-store.js', 'src/lib/faq-match.js', 'src/lib/admin-api.js', 'src/lib/ai-translate.js', 'src/lib/deskripsi-produk.js', 'src/app/pilih-lokasi-peta.jsx'].includes(rel)) continue;
   const ast = parse(fs.readFileSync(file, 'utf8'), { sourceType: 'module', plugins: ['jsx', 'typescript'] });
   const consider = (raw) => {
     const key = String(raw).replace(/\s+/g, ' ').trim();

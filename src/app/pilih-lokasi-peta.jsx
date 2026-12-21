@@ -1,12 +1,11 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { View, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, ActivityIndicator, TouchableOpacity } from 'react-native';
 import Text from '../components/Text.jsx';
 import { WebView } from 'react-native-webview';
 import { TopAppBar } from '../components/TopAppBar';
 import { useThemeMode } from '../store/theme-store';
 import { useRouter } from 'expo-router';
-import { setPendingMapLocation } from '../store/address';
-import { useVerseAlert } from '../hooks/useVerseAlert';
+import { setPendingMapLocation, reverseGeocode } from '../store/address';
 import { tr, useLanguage } from '../store/language-store';
 import { useAuth } from '../store/auth';
 import LoginGate from '../components/LoginGate';
@@ -48,40 +47,48 @@ const buildMapHtml = (t) => `
     // Default to Jakarta
     const DEFAULT_LAT = -6.2088;
     const DEFAULT_LNG = 106.8456;
-    
-    let map = L.map('map').setView([DEFAULT_LAT, DEFAULT_LNG], 13);
+
+    let map = null;
     let marker = null;
     let selectedLat = DEFAULT_LAT;
     let selectedLng = DEFAULT_LNG;
-    
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19,
-    }).addTo(map);
+    let hasSelection = false;
 
     const infoPanel = document.getElementById('infoPanel');
     const coordsDisplay = document.getElementById('coordsDisplay');
     const confirmBtn = document.getElementById('confirmBtn');
 
+    if (typeof L !== 'undefined') {
+      map = L.map('map').setView([DEFAULT_LAT, DEFAULT_LNG], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19,
+      }).addTo(map);
+    } else {
+      coordsDisplay.textContent = '${t('Gagal memuat peta. Coba lagi atau gunakan GPS otomatis.')}';
+    }
+
     function updateMarker(lat, lng) {
       selectedLat = lat;
       selectedLng = lng;
-      
-      if (marker) {
-        marker.setLatLng([lat, lng]);
-      } else {
-        marker = L.marker([lat, lng], { draggable: true }).addTo(map);
-        marker.on('dragend', function(e) {
-          const pos = e.target.getLatLng();
-          updateMarker(pos.lat, pos.lng);
-        });
+      hasSelection = true;
+
+      if (map) {
+        if (marker) {
+          marker.setLatLng([lat, lng]);
+        } else {
+          marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+          marker.on('dragend', function(e) {
+            const pos = e.target.getLatLng();
+            updateMarker(pos.lat, pos.lng);
+          });
+        }
+        map.panTo([lat, lng], { animate: true });
       }
-      
-      map.panTo([lat, lng], { animate: true });
       coordsDisplay.textContent = 'Lat: ' + lat.toFixed(6) + ', Lng: ' + lng.toFixed(6);
       confirmBtn.disabled = false;
-      
-      // Reverse geocode using Nominatim
+
+      // Reverse geocode using Nominatim (hanya untuk tampilan; alamat final diambil di aplikasi)
       fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + lat + '&lon=' + lng + '&addressdetails=1&accept-language=id')
         .then(r => r.json())
         .then(data => {
@@ -95,10 +102,11 @@ const buildMapHtml = (t) => `
         .catch(() => {});
     }
 
-    // Click on map to set marker
-    map.on('click', function(e) {
-      updateMarker(e.latlng.lat, e.latlng.lng);
-    });
+    if (map) {
+      map.on('click', function(e) {
+        updateMarker(e.latlng.lat, e.latlng.lng);
+      });
+    }
 
     // Get user's current location
     if (navigator.geolocation) {
@@ -106,7 +114,7 @@ const buildMapHtml = (t) => `
         const lat = pos.coords.latitude;
         const lng = pos.coords.longitude;
         updateMarker(lat, lng);
-        map.setView([lat, lng], 16);
+        if (map) map.setView([lat, lng], 16);
       }, function() {
         // Use default
       }, { enableHighAccuracy: true, timeout: 10000 });
@@ -114,7 +122,7 @@ const buildMapHtml = (t) => `
 
     // Confirm button
     confirmBtn.addEventListener('click', function() {
-      if (selectedLat && selectedLng) {
+      if (hasSelection) {
         window.ReactNativeWebView.postMessage(JSON.stringify({
           type: 'LOCATION_SELECTED',
           latitude: selectedLat,
@@ -128,7 +136,7 @@ const buildMapHtml = (t) => `
     document.addEventListener('message', function(e) {
       try {
         const data = JSON.parse(e.data);
-        if (data.type === 'SET_LOCATION') {
+        if (data.type === 'SET_LOCATION' && map) {
           updateMarker(data.latitude, data.longitude);
           map.setView([data.latitude, data.longitude], 16);
         }
@@ -148,27 +156,33 @@ export default function PilihLokasiPetaScreen() {
   // `lang` sengaja jadi pemicu meski tidak dipakai langsung di callback.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const mapHtml = useMemo(() => buildMapHtml(tr), [lang]);
-  const { alert } = useVerseAlert();
   const webViewRef = useRef(null);
+  const submitting = useRef(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [webKey, setWebKey] = useState(0);
 
   useEffect(() => {
     // Set dark mode CSS if needed
   }, [isDark]);
 
-  const onMessage = (event) => {
+  const onMessage = async (event) => {
     try {
       const data = JSON.parse(event.nativeEvent.data);
-      if (data.type === 'LOCATION_SELECTED') {
-        const loc = {
-          name: 'Lokasi Peta (GPS/Manual)',
-          phone: '081234567890',
-          label: 'Lokasi Peta',
-          detail: data.address,
-          latitude: data.latitude,
-          longitude: data.longitude,
-        };
-        setPendingMapLocation(loc);
+      if (data.type === 'LOCATION_SELECTED' && !submitting.current) {
+        submitting.current = true;
+        const latitude = Number(data.latitude);
+        const longitude = Number(data.longitude);
+        // Alamat diambil lewat jalur yang sama dengan "Lokasi Saat Ini" (expo-location).
+        let detail = await reverseGeocode(latitude, longitude);
+        if ((!detail || detail.startsWith('Lat:')) && data.address && !String(data.address).startsWith('Lat:')) {
+          detail = String(data.address);
+        }
+        setPendingMapLocation({
+          detail: detail || '',
+          latitude,
+          longitude,
+        });
         router.back();
       }
     } catch (e) {
@@ -177,13 +191,20 @@ export default function PilihLokasiPetaScreen() {
   };
 
   const onLoad = () => {
+    setLoadError(false);
     setLoading(false);
   };
 
   const onError = (err) => {
     console.warn('WebView error:', err);
     setLoading(false);
-    alert('Error', 'Gagal memuat peta. Coba lagi atau gunakan GPS otomatis.');
+    setLoadError(true);
+  };
+
+  const retryLoad = () => {
+    setLoadError(false);
+    setLoading(true);
+    setWebKey((k) => k + 1);
   };
 
   if (!user) {
@@ -199,13 +220,8 @@ export default function PilihLokasiPetaScreen() {
     <View style={styles.container}>
       <TopAppBar title="Pilih di Peta" leftIcon="arrow-back" />
       <View style={styles.webViewContainer}>
-        {loading && (
-          <View style={styles.loadingOverlay}>
-            <ActivityIndicator size="large" color="#2196F3" />
-            <Text style={styles.loadingText}>Memuat peta...</Text>
-          </View>
-        )}
         <WebView
+          key={webKey}
           ref={webViewRef}
           originWhitelist={['*']}
           source={{ html: mapHtml }}
@@ -214,12 +230,27 @@ export default function PilihLokasiPetaScreen() {
           onError={onError}
           javaScriptEnabled={true}
           domStorageEnabled={true}
+          geolocationEnabled={true}
           mixedContentMode="always"
           style={styles.webView}
           scalesPageToFit={true}
           scrollEnabled={true}
           allowsInlineMediaPlayback={true}
         />
+        {loading && !loadError && (
+          <View style={styles.loadingOverlay}>
+            <ActivityIndicator size="large" color="#2196F3" />
+            <Text style={styles.loadingText}>Memuat peta...</Text>
+          </View>
+        )}
+        {loadError && (
+          <View style={styles.loadingOverlay}>
+            <Text style={styles.errorTitle}>Gagal memuat peta. Coba lagi atau gunakan GPS otomatis.</Text>
+            <TouchableOpacity onPress={retryLoad} activeOpacity={0.8} style={styles.retryBtn}>
+              <Text style={styles.retryText}>Coba Lagi</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -235,7 +266,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: '#fff',
+    paddingHorizontal: 24,
     zIndex: 100,
   },
   loadingText: { marginTop: 12, fontSize: 14, color: '#666' },
+  errorTitle: { fontSize: 14, color: '#666', textAlign: 'center' },
+  retryBtn: {
+    marginTop: 16,
+    backgroundColor: '#2196F3',
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    borderRadius: 12,
+  },
+  retryText: { color: '#fff', fontWeight: '700', fontSize: 14 },
 });

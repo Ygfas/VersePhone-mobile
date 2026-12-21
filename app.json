@@ -30,9 +30,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FFFFFF",
-          "image": "./assets/images/logo-verse-mark.png",
-          "imageWidth": 132
+          "backgroundColor": "#FFFFFF"
         }
       ],
       [

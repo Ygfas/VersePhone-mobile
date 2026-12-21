@@ -135,7 +135,7 @@ export function setAuth(user, error = null, token = authState.token) {
   if (user) {
     setWishlistUser(user, token);
     setCartUser(user, token);
-    setAddressUser(user);
+    setAddressUser(user, token);
     persistAuth(user, token);
   }
   emit();
