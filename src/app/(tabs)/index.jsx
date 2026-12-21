@@ -1100,7 +1100,8 @@ export default function Home() {
             position: 'absolute',
             left: 16,
             right: 16,
-            bottom: insets.bottom + 16,
+            bottom: (insets.bottom || 0) + 180,
+            zIndex: 60,
             opacity: snackAnim,
             transform: [
               {

@@ -9,7 +9,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useWishlist, addToWishlist, removeFromWishlist } from '../store/wishlist';
-import { addToCart } from '../store/cart';
+import { addToCart, removeFromCart, updateCartQty, getCart } from '../store/cart';
 import { useAuth } from '../store/auth';
 import { useThemeMode } from '../store/theme-store';
 import { tr, useTranslatedText, useAiTranslatedText } from '../store/language-store';
@@ -261,9 +261,14 @@ export default function Detail() {
       qty: cartQty,
       stock: productStock,
     };
+    const cartKey = `${item.id}-${item.color || 'default'}-${item.ram || ''}-${item.rom || ''}`;
+    const prevQty = getCart().find((c) => (c.cartKey || c.id) === cartKey)?.qty || 0;
     addToCart(item);
     closeCartSheet();
-    showSnackbar('Berhasil ditambahkan ke keranjang');
+    showSnackbar('Berhasil ditambahkan ke keranjang', () => {
+      if (prevQty > 0) updateCartQty(cartKey, prevQty);
+      else removeFromCart(cartKey);
+    });
   };
 
   // Snackbar dengan aksi undo

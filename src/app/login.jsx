@@ -143,7 +143,7 @@ export default function Login() {
           {/* Logo pengguna tetap dipertahankan */}
           <View className="items-center mb-5">
             <View
-              className={`w-[96px] h-[96px] rounded-[28px] items-center justify-center ${
+              className={`w-[96px] h-[96px] rounded-[28px] items-center justify-center overflow-hidden ${
                 isDark ? "bg-[#111C2D]" : "bg-white"
               }`}
               style={{
@@ -157,9 +157,9 @@ export default function Login() {
               }}
             >
               <Image
-                source={require("../../assets/images/logo-verse.png")}
-                resizeMode="contain"
-                style={{ width: 66, height: 66 }}
+                source={require("../../assets/images/logo-app.png")}
+                resizeMode="cover"
+                style={{ width: "100%", height: "100%" }}
               />
             </View>
             <Text className="text-xl font-extrabold text-onSurface dark:text-[#E3F2FD] mt-3 tracking-[3px] uppercase">

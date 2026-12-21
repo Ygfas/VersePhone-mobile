@@ -11,13 +11,13 @@ import Text from './Text.jsx';
 import TextInput from './TextInput';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
+import { useRouter, useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeMode } from '../store/theme-store';
 import { useAuth } from '../store/auth';
 import { findAnswer, FAQS_EN } from '../lib/faq-search';
 import { askSupport } from '../lib/support-ai';
-import { useLanguage } from '../store/language-store';
+import { useLanguage, tr } from '../store/language-store';
 import { closeSupportChat, openSupportChat, useSupportChat } from '../lib/support-chat-store';
 
 const GREETING =
@@ -72,6 +72,9 @@ export default function SupportChat() {
   const isDark = useThemeMode();
   const lang = useLanguage();
   const router = useRouter();
+  const segments = useSegments();
+  // Bot hanya untuk layar user — sembunyikan di admin dan checkout.
+  const hidden = segments[0] === '(admin)' || segments.includes('checkout');
   const insets = useSafeAreaInsets();
   const { open, preset, seq: openSeq } = useSupportChat();
   const { user } = useAuth();
@@ -272,6 +275,7 @@ export default function SupportChat() {
 
   const shell = isDark ? ['#22304A', '#16233A'] : ['#FFFFFF', '#EAF2FC'];
   const winH = Dimensions.get('window').height;
+  if (hidden) return null;
   const sheetHeight = Math.round(
     Math.max(280, Math.min(winH * 0.78, winH - kbHeight - (insets.top || 0) - 12))
   );
@@ -440,10 +444,13 @@ export default function SupportChat() {
                   style={{ flexGrow: 0, flexShrink: 0 }}
                   contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 2, paddingBottom: 8, gap: 8 }}
                 >
-                  {QUICK.map((q) => (
+                  {QUICK.map((q) => {
+                    // Di mode EN chip & pertanyaan yang dikirim ikut bahasa Inggris.
+                    const qLabel = lang === 'en' ? tr(q) : q;
+                    return (
                     <TouchableOpacity
                       key={q}
-                      onPress={() => send(q)}
+                      onPress={() => send(qLabel)}
                       style={{
                         paddingHorizontal: 12,
                         paddingVertical: 7,
@@ -454,10 +461,11 @@ export default function SupportChat() {
                       }}
                     >
                       <Text style={{ fontSize: 12, color: isDark ? '#90CAF9' : '#0D47A1', fontWeight: '600' }}>
-                        {q}
+                        {qLabel}
                       </Text>
                     </TouchableOpacity>
-                  ))}
+                    );
+                  })}
                 </ScrollView>
 
                 {/* Input */}

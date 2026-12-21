@@ -130,13 +130,13 @@ export default function RatingAplikasi() {
         >
           <View className="w-16 h-16 rounded-[18px] overflow-hidden bg-white items-center justify-center border border-white">
             <Image
-              source={require("../../assets/images/logo-verse.png")}
-              style={{ width: 48, height: 48 }}
-              resizeMode="contain"
+              source={require("../../assets/images/logo-app.png")}
+              style={{ width: "100%", height: "100%" }}
+              resizeMode="cover"
             />
           </View>
           <Text className="text-base font-bold text-onSurface dark:text-[#E3F2FD] mt-3">
-            versephone
+            VersePhone
           </Text>
           <Text className="text-xs text-outline dark:text-[#9CA3AF] mt-0.5">
             Marketplace ponsel

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "versephone",
+    "name": "VersePhone",
     "slug": "versephone",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -12,10 +12,10 @@
     },
     "android": {
       "package": "com.versephone.app",
-      "versionCode": 4,
+      "versionCode": 5,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "backgroundColor": "#FFFFFF",
+        "backgroundColor": "#101010",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
@@ -35,7 +35,12 @@
           "imageWidth": 132
         }
       ],
-      "@react-native-google-signin/google-signin",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.56321620017-2krv8i276t5nn77f0r4fd38392oi1871"
+        }
+      ],
       "expo-sharing",
       [
         "expo-notifications",
@@ -51,6 +56,7 @@
     ],
     "extra": {
       "Google_client_auth": "56321620017-urs0kl8hr0lghilh2h6sie3o51s3pijv.apps.googleusercontent.com",
+      "Google_client_auth_ios": "56321620017-2krv8i276t5nn77f0r4fd38392oi1871.apps.googleusercontent.com",
       "router": {},
       "eas": {
         "projectId": "7cbaffed-d8ec-455c-8301-89ec1370c698"
